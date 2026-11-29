@@ -4,7 +4,7 @@ export default function NotFound() {
   return (
     <main className="mx-auto flex min-h-[70vh] w-full max-w-lg flex-col items-center justify-center px-6 text-center">
       <p className="text-meta tracking-[0.22em] text-accent">404</p>
-      <h1 className="mt-3 font-serif text-[24px] leading-tight text-ink">
+      <h1 className="mt-3 font-serif text-h2 leading-tight text-ink">
         这条路不在漫城的图里
       </h1>
       <p className="mt-3 text-body leading-relaxed text-ink-soft">

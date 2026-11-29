@@ -33,6 +33,12 @@ import {
 import PlaceCatalog from "./PlaceCatalog";
 import PlanPanel from "./PlanPanel";
 import DayWorkspace from "./plan/DayWorkspace";
+import VersionSwitch from "./plan/VersionSwitch";
+import {
+  DEFAULT_VARIANT,
+  VARIANTS,
+  type VariantId,
+} from "@/lib/plan/variants";
 import SetupPanel from "./SetupPanel";
 import { cn } from "./ui";
 
@@ -56,6 +62,8 @@ type PlanOverrides = Partial<{
   children: number;
   seniors: number;
   seed: number;
+  /** 行程版本（经典 / 小众 / 轻松）。 */
+  variant: VariantId;
   fixedPlaces: FixedPlace[];
   farDays: number | null;
   selectedPlaces: Place[];
@@ -121,7 +129,9 @@ function defaultRecipe(date: string): TripRecipe {
     budgetTier: DEFAULT_TRIP.budgetTier,
     adults: DEFAULT_TRIP.adults,
     children: DEFAULT_TRIP.children,
+    seniors: DEFAULT_TRIP.seniors,
     seed: DEFAULT_TRIP.seed,
+    variant: DEFAULT_VARIANT,
     farDays: null,
   };
 }
@@ -148,6 +158,8 @@ export default function PlannerApp({
   const [children, setChildren] = useState(DEFAULT_TRIP.children);
   const [seniors, setSeniors] = useState(DEFAULT_TRIP.seniors);
   const [seed, setSeed] = useState(DEFAULT_TRIP.seed);
+  /** 行程版本：取代「换一版 = 换随机种子」。同一版永远排出同一份行程。 */
+  const [variant, setVariant] = useState<VariantId>(DEFAULT_VARIANT);
   const [farDays, setFarDays] = useState<number | null>(null);
   const [fixedPlaces, setFixedPlaces] = useState<FixedPlace[]>([]);
   /** 单点锁定：重排时这些点必须留在原定的那天。 */
@@ -367,7 +379,9 @@ export default function PlannerApp({
       budgetTier: overrides.budgetTier ?? budgetTier,
       adults: overrides.adults ?? adults,
       children: overrides.children ?? children,
+      seniors: overrides.seniors ?? seniors,
       seed: overrides.seed ?? seed,
+      variant: overrides.variant ?? variant,
       farDays: overrides.farDays !== undefined ? overrides.farDays : farDays,
     };
   }
@@ -413,6 +427,7 @@ export default function PlannerApp({
     const nextChildren = overrides.children ?? children;
     const nextSeniors = overrides.seniors ?? seniors;
     const nextSeed = overrides.seed ?? seed;
+    const nextVariant = overrides.variant ?? variant;
     const nextFixed = overrides.fixedPlaces ?? fixedPlaces;
     const nextSelected = overrides.selectedPlaces ?? selectedPlaces;
     const nextLocked = overrides.lockedPlaces ?? lockedPlaces;
@@ -437,6 +452,7 @@ export default function PlannerApp({
       children: nextChildren,
       seniors: nextSeniors,
       seed: nextSeed,
+      variant: nextVariant,
       hotelPrice: nextHotel?.cost,
       fixedPlaces: nextFixed.length ? nextFixed : undefined,
       selectedPlaces: nextSelected.length ? nextSelected : undefined,
@@ -508,7 +524,9 @@ export default function PlannerApp({
     setBudgetTier(shared.budgetTier);
     setAdults(shared.adults);
     setChildren(shared.children);
+    setSeniors(shared.seniors);
     setSeed(shared.seed);
+    setVariant(shared.variant);
     setFarDays(shared.farDays);
     setToast("已按分享链接恢复这一版行程。");
     void requestPlan(shared);
@@ -766,10 +784,18 @@ export default function PlannerApp({
     setCatalogKey((value) => value + 1);
   }
 
-  function handleShuffle() {
-    const nextSeed = (seed + 1 + Math.floor(Math.random() * 997)) % 2147483646;
-    setSeed(nextSeed);
-    commitChange({ seed: nextSeed });
+  /**
+   * 换版本：经典 / 小众 / 轻松。
+   *
+   * 以前的「换一版」是换随机种子——同一个输入能排出「07:30 出门」和
+   * 「14:30 出门、没有午饭」两种结果，等于让运气决定质量。现在换的是权重，
+   * 结果可解释，也能分享：地址里带 v=offbeat 就能给别人同一版。
+   */
+  function handleVariant(next: VariantId) {
+    if (next === variant) return;
+    setVariant(next);
+    setToast(`已切到「${VARIANTS[next].label}」版：${VARIANTS[next].blurb}。`);
+    commitChange({ variant: next });
   }
 
   function focusStop(placeId: string) {
@@ -942,21 +968,22 @@ export default function PlannerApp({
           </span>
           <div className="min-w-0 leading-none">
             <div className="flex items-baseline gap-2">
-              <p className="font-serif text-[19px] tracking-[0.22em] text-ink">
+              {/* 整站的主标题：读屏与「跳到正文」靠它定位，视觉上与原来的品牌字一致。 */}
+              <h1 className="font-serif text-h3 tracking-[0.22em] text-ink">
                 漫城
-              </p>
+              </h1>
               <span className="hidden text-micro tracking-[0.28em] text-ink-faint sm:inline">
                 MANCHENG
               </span>
             </div>
-            <p className="mt-1.5 truncate text-[12px] tracking-[0.14em] text-ink-faint">
+            <p className="mt-1.5 truncate text-micro tracking-[0.14em] text-ink-faint">
               从一间酒店出发的城市漫游计划
             </p>
           </div>
           <div className="ml-auto flex items-center gap-2">
             <Link
               href="/chat"
-              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card/80 px-2.5 py-1 text-[12px] text-ink-soft transition hover:border-accent/40 hover:text-accent"
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card/80 px-2.5 py-1 text-micro text-ink-soft transition hover:border-accent/40 hover:text-accent"
               title="对话定制：像聊天一样说需求，直接排出路线"
             >
               <Icon name="sparkles" size={11} />
@@ -964,17 +991,17 @@ export default function PlannerApp({
             </Link>
             <Link
               href="/journal"
-              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card/80 px-2.5 py-1 text-[12px] text-ink-soft transition hover:border-jade/40 hover:text-jade"
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card/80 px-2.5 py-1 text-micro text-ink-soft transition hover:border-jade/40 hover:text-jade"
               title="旅行记录：去过哪、花了多少、分享给别人一键排同款"
             >
               <Icon name="footprints" size={11} />
               <span className="hidden sm:inline">旅行记录</span>
             </Link>
-            <span className="hidden items-center gap-1.5 rounded-full border border-line bg-card/80 px-2.5 py-1 text-[12px] text-ink-soft sm:inline-flex">
+            <span className="hidden items-center gap-1.5 rounded-full border border-line bg-card/80 px-2.5 py-1 text-micro text-ink-soft sm:inline-flex">
               <span className={cn("h-1.5 w-1.5 rounded-full", sourceDot)} />
               {sourceLabel}
             </span>
-            <span className="hidden text-[12px] tracking-wide text-ink-faint md:inline">
+            <span className="hidden text-micro tracking-wide text-ink-faint md:inline">
               {view === "catalog"
                 ? "点标记看介绍 · 加入想去的景点"
                 : "点 = 停留 · 线 = 路程"}
@@ -1002,17 +1029,17 @@ export default function PlannerApp({
               {prefsOpen ? (
                 <div className="sticky top-0 z-20 -mx-3 mb-2 flex items-center justify-between gap-3 border-b border-line/70 bg-paper/95 px-4 py-2.5 backdrop-blur lg:hidden">
                   <div className="min-w-0">
-                    <p className="font-serif text-[16px] tracking-wide text-ink">
+                    <p className="font-serif text-body-lg tracking-wide text-ink">
                       调整行程偏好
                     </p>
-                    <p className="mt-0.5 text-[12px] text-ink-faint">
+                    <p className="mt-0.5 text-micro text-ink-faint">
                       改动会立即重排路线
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setPrefsOpen(false)}
-                    className="shrink-0 rounded-full bg-ink px-4 py-2 text-[13px] text-paper transition hover:bg-ink/85"
+                    className="shrink-0 rounded-full bg-ink px-4 py-2 text-meta text-paper transition hover:bg-ink/85"
                   >
                     完成
                   </button>
@@ -1105,7 +1132,7 @@ export default function PlannerApp({
                 type="button"
                 onClick={() => handleViewChange("plan")}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] transition",
+                  "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-micro transition",
                   view === "plan"
                     ? "bg-ink text-paper shadow-[0_8px_18px_-14px_rgba(35,42,36,0.8)]"
                     : "text-ink-soft hover:text-ink",
@@ -1119,7 +1146,7 @@ export default function PlannerApp({
                 disabled={!plan}
                 onClick={() => handleViewChange("workspace")}
                 className={cn(
-                  "hidden items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] transition disabled:cursor-not-allowed disabled:opacity-50 xl:inline-flex",
+                  "hidden items-center gap-1.5 rounded-full px-3.5 py-1.5 text-micro transition disabled:cursor-not-allowed disabled:opacity-50 xl:inline-flex",
                   view === "workspace"
                     ? "bg-ink text-paper shadow-[0_8px_18px_-14px_rgba(35,42,36,0.8)]"
                     : "text-ink-soft hover:text-ink",
@@ -1132,7 +1159,7 @@ export default function PlannerApp({
                 type="button"
                 onClick={() => handleViewChange("catalog")}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] transition",
+                  "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-micro transition",
                   view === "catalog"
                     ? "bg-ink text-paper shadow-[0_8px_18px_-14px_rgba(35,42,36,0.8)]"
                     : "text-ink-soft hover:text-ink",
@@ -1211,7 +1238,8 @@ export default function PlannerApp({
                 hotelName={hotel?.name ?? "落脚片区"}
                 onActiveDay={handleActiveDay}
                 onFocusStop={handleFocusStop}
-                onShuffle={handleShuffle}
+                variant={variant}
+                onVariant={handleVariant}
                 onSaveJournal={handleSaveJournal}
                 onGenerate={() => void requestPlan()}
                 lockedIds={lockedPlaces.map((item) => item.place.id)}
@@ -1241,7 +1269,7 @@ export default function PlannerApp({
           </div>
         </div>
 
-        <footer className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3 text-[12px] text-ink-faint">
+        <footer className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3 text-micro text-ink-faint">
           <p>漫城 MANCHENG · 用真实地图，把旅行排成一个圈</p>
           <p>数据来自高德 / OpenStreetMap / OSRM / Open-Meteo · 时间与价格请以现场为准</p>
         </footer>
@@ -1252,7 +1280,7 @@ export default function PlannerApp({
           <button
             type="button"
             onClick={() => setPrefsOpen(true)}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-paper/70 px-3 py-2.5 text-[13px] text-ink-soft transition active:scale-[0.99]"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-paper/70 px-3 py-2.5 text-meta text-ink-soft transition active:scale-[0.99]"
           >
             <Icon name="compass" size={14} />
             调整偏好
@@ -1262,7 +1290,7 @@ export default function PlannerApp({
               type="button"
               onClick={handlePlanSelected}
               disabled={busy || !selectedPlaces.length}
-              className="flex flex-[1.3] items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2.5 text-[13px] font-medium text-paper transition hover:bg-accent-deep disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex flex-[1.3] items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2.5 text-meta font-medium text-paper transition hover:bg-accent-deep disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Icon name="route" size={14} />
               {busy
@@ -1272,21 +1300,22 @@ export default function PlannerApp({
                   : "先选几个景点"}
             </button>
           ) : (
-            <button
-              type="button"
-              onClick={handleShuffle}
-              disabled={busy}
-              className="flex flex-[1.3] items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2.5 text-[13px] font-medium text-paper transition hover:bg-accent-deep disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <Icon name="shuffle" size={14} />
-              {busy ? "重排中…" : "换一版"}
-            </button>
+            <div className="flex flex-[1.3] items-center justify-center gap-2">
+              {busy ? (
+                <span className="text-micro text-ink-faint">重排中…</span>
+              ) : null}
+              <VersionSwitch
+                value={variant}
+                onChange={handleVariant}
+                busy={busy}
+              />
+            </div>
           )}
         </div>
       </div>
 
       {toast ? (
-        <div className="fixed bottom-20 left-1/2 z-[60] max-w-[calc(100vw-2rem)] -translate-x-1/2 animate-fade-up rounded-full border border-white/20 bg-ink/92 px-4 py-2 text-center text-[12px] text-paper shadow-lift backdrop-blur lg:bottom-5">
+        <div className="fixed bottom-20 left-1/2 z-[60] max-w-[calc(100vw-2rem)] -translate-x-1/2 animate-fade-up rounded-full border border-white/20 bg-ink/92 px-4 py-2 text-center text-micro text-paper shadow-lift backdrop-blur lg:bottom-5">
           {toast}
         </div>
       ) : null}

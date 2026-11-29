@@ -70,7 +70,7 @@ export default function JournalPage() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-meta text-ink-faint">漫城 · 旅行记录</p>
-          <h1 className="mt-1 font-serif text-[26px] leading-tight text-ink">
+          <h1 className="mt-1 font-serif text-h2 leading-tight text-ink">
             走过的路，可以再走一遍
           </h1>
           <p className="mt-2 max-w-lg text-body text-ink-soft">
@@ -98,7 +98,7 @@ export default function JournalPage() {
         <p className="mt-10 text-meta text-ink-faint">正在读取本地记录…</p>
       ) : journals.length === 0 ? (
         <section className="mt-10 rounded-2xl border border-line/70 bg-card px-5 py-10 text-center shadow-soft">
-          <p className="font-serif text-[18px] text-ink">还没有记录</p>
+          <p className="font-serif text-body-lg text-ink">还没有记录</p>
           <p className="mx-auto mt-2 max-w-sm text-body text-ink-soft">
             排完一程后，在行程面板点「记下这趟」，这里就会出现它。
             不写感想也能存，记录是自动归档的。
@@ -128,7 +128,7 @@ export default function JournalPage() {
                   className="flex w-full items-start justify-between gap-4 px-5 py-4 text-left"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-serif text-[18px] text-ink">
+                    <p className="truncate font-serif text-body-lg text-ink">
                       {journal.title}
                     </p>
                     <p className="mt-1 text-meta text-ink-faint">

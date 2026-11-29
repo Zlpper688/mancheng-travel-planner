@@ -165,6 +165,12 @@ export interface TripInput {
    * 愿不愿意走、怕不怕人多、要不要出片。不传时对打分零影响。
    */
   prefs?: import("./plan/prefs").TripVector;
+  /**
+   * 行程版本：经典 / 小众 / 轻松（见 plan/variants.ts）。
+   * 只改软偏好取向，不碰硬约束；用户自己填了 prefs 时以用户为准。
+   * 取代原先「换一版 = 换随机种子」的抽奖做法。
+   */
+  variant?: import("./plan/variants").VariantId;
 }
 
 export interface WishlistGoal {
@@ -412,6 +418,8 @@ export interface PlanMeta {
   isFixed: boolean;
   fixedKind?: "guide" | "selected" | "mixed";
   archetype?: { id: string; label: string; summary: string };
+  /** 这一版用的是哪个版本（经典 / 小众 / 轻松）。旧计划没有这个字段。 */
+  variant?: { id: import("./plan/variants").VariantId; label: string };
   generatedAt: string;
 }
 

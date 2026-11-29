@@ -1,4 +1,5 @@
 import { BUDGET_TIERS, PACES, STYLES, TRANSPORT_OPTIONS } from "./constants";
+import { DEFAULT_VARIANT, isVariantId, type VariantId } from "./plan/variants";
 import { minutesToTime } from "./geo";
 import type {
   BudgetTier,
@@ -15,7 +16,11 @@ import type {
  *
  * 刻意不含 lockedPlaces / excludeIds / fixedPlaces —— 那是用户在这一次
  * 会话里的微调，不是他要分享的东西；而且锁定点需要完整 Place 对象，
- * 塞进 URL 会长到没法看。分享的是「城市 + 落脚点 + 偏好 + seed」。
+ * 塞进 URL 会长到没法看。分享的是「城市 + 落脚点 + 偏好 + 版本 + 同行人」。
+ *
+ * `seed` 仍然保留在配方里：老链接带着它，解出来也不会报错；但排线已经不再
+ * 依赖它（同输入必得同结果，见 plan/variants.ts），它的唯一作用是让地址
+ * 与历史链接保持同构。
  */
 export type TripRecipe = {
   city: CityOption;
@@ -28,7 +33,11 @@ export type TripRecipe = {
   budgetTier: BudgetTier;
   adults: number;
   children: number;
+  /** 同行的 60 岁以上人数：影响节奏与「避开爬山」的自动取舍。 */
+  seniors: number;
   seed: number;
+  /** 行程版本：经典 / 小众 / 轻松。老链接没有这个字段，一律回经典。 */
+  variant: VariantId;
   farDays: number | null;
 };
 
@@ -99,7 +108,10 @@ export function encodeRecipe(recipe: TripRecipe): string {
   params.set("b", recipe.budgetTier);
   params.set("a", String(recipe.adults));
   params.set("k", String(recipe.children));
+  if (recipe.seniors > 0) params.set("g", String(recipe.seniors));
   params.set("sd", String(recipe.seed));
+  // 经典版是默认值，不写进地址，链接短一点；小众/轻松才带 v。
+  if (recipe.variant !== DEFAULT_VARIANT) params.set("v", recipe.variant);
   if (recipe.farDays) params.set("f", String(recipe.farDays));
   return params.toString();
 }
@@ -182,6 +194,13 @@ export function decodeRecipe(
 
   const seed = readInt(params.get("sd"), 1, MAX_SEED);
   if (seed !== null) next.seed = seed;
+
+  const seniors = readInt(params.get("g"), 0, 10);
+  if (seniors !== null) next.seniors = seniors;
+
+  // 版本：非法值退回兜底（经典），不让一条手改过的链接把页面打崩。
+  const variant = params.get("v");
+  next.variant = isVariantId(variant) ? variant : fallback.variant;
 
   const farDays = readInt(params.get("f"), 1, 15);
   next.farDays = farDays;

@@ -3,7 +3,7 @@ import {
   bearing,
   estimateModeMinutes,
   placeDistance,
-  seededJitter,
+  stableJitter,
 } from "../../geo";
 import type { Category, Place, StyleId } from "../../types";
 import { DEFAULT_PARAMS, type PlanParams } from "../params";
@@ -197,7 +197,6 @@ export function pickFarGroups(
   count: number,
   capacity: number,
   hotel: Place,
-  seed: number,
   city: string,
   styles: StyleId[],
   valueFloor: number = FAR_VALUE_FLOOR.normal,
@@ -236,7 +235,7 @@ export function pickFarGroups(
       let value =
         item.score +
         Math.min(3, company) * 0.45 +
-        seededJitter(seed, `far-${day}-${item.place.id}`, 0.5);
+        stableJitter(`far-${day}-${item.place.id}`, 0.5);
       // 大景点优先：名山、国家公园这类旗舰点位比同分的村镇街巷更值得占一个远足日。
       if (isBigOutdoor(item.place) && isFlagship(item.place)) value += 1.2;
       if (previousDir !== null && angleDistance(dir, previousDir) < 55) {

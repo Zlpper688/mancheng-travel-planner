@@ -15,6 +15,7 @@ import type {
 import { EXPERIENCE_DEFS } from "./experience";
 import { sanitizeParams } from "./params";
 import { sanitizePrefs } from "./prefs";
+import { isVariantId } from "./variants";
 
 const CATEGORIES: Category[] = [
   "attraction",
@@ -327,5 +328,7 @@ export function sanitizeTripInput(raw: unknown): TripInput {
       : undefined,
     // 连续偏好同理：非法值一律退回 0.5（中性），不传时对打分零影响。
     prefs: data.prefs !== undefined ? sanitizePrefs(data.prefs) : undefined,
+    // 行程版本：经典 / 小众 / 轻松。非法值退回经典，旧请求不带这个字段也照常。
+    variant: isVariantId(data.variant) ? data.variant : undefined,
   };
 }

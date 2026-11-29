@@ -15,6 +15,12 @@ import {
 } from "../providers/knowledge";
 import { DEFAULT_PARAMS } from "./params";
 import { describePrefs } from "./prefs";
+import {
+  applyVariantParams,
+  describeVariant,
+  prefsForVariant,
+  variantOf,
+} from "./variants";
 import { withSlots } from "./slots";
 import { selectRegionDays } from "./select-region";
 import { isRegionSpan } from "./segments";
@@ -235,6 +241,8 @@ function buildMeta(
   lodging?: PlanResult["lodging"],
 ): PlanMeta {
   const holiday = getHoliday(input.date);
+  // 与 planTrip 同一条解析口径：版本预设 + 用户偏好 → 实际生效的偏好。
+  const prefs = prefsForVariant(variantOf(input.variant), input.prefs);
   const selectedCount = input.selectedPlaces?.length ?? 0;
   const guideCount = input.fixedPlaces?.length ?? 0;
   const isFixed = Boolean(guideCount || selectedCount);
@@ -282,7 +290,7 @@ function buildMeta(
     dataNotes.push(`按你的补充要求安排：${input.notes.slice(0, 120)}`);
   }
   // 连续偏好：说清引擎到底收到什么。没有这句，用户永远不知道「骑行」有没有被听进去。
-  const prefLine = describePrefs(input.prefs);
+  const prefLine = describePrefs(prefs);
   if (prefLine) dataNotes.push(prefLine);
   if (selectedCount) {
     dataNotes.push(
@@ -338,6 +346,9 @@ function buildMeta(
   }
   dataNotes.push("预算为带区间的估算，房价与门票以预订页和现场为准。");
 
+  // 版本回显：看得见这一版凭什么和别的不一样，而不是「又抽了一次」。
+  dataNotes.push(describeVariant(variantOf(input.variant)));
+
   return {
     city,
     title: `${city} · ${input.days} 日${styleTitle}`,
@@ -359,6 +370,7 @@ function buildMeta(
           summary: archetype.summary,
         }
       : undefined,
+    variant: { id: variantOf(input.variant).id, label: variantOf(input.variant).label },
     generatedAt: new Date().toISOString(),
   };
 }
@@ -400,8 +412,18 @@ export async function planTrip(input: TripInput): Promise<PlanResult> {
   const crowd = crowdFactor(input.date);
   const pace = seniorPace(input);
   const avoidSteep = avoidSteepFor(input);
+  // 行程版本：经典 / 轻松。只影响软偏好与每日容量，不碰硬约束。
+  // 排线本身已经完全确定（见 variants.ts 与 geo.stableJitter）：
+  // 同一个输入永远得到同一份行程，想要另一版就换结构，不换运气。
+  const variant = variantOf(input.variant);
+  const prefs = prefsForVariant(variant, input.prefs);
   // LLM 只改这一层软参数；不传时 DEFAULT_PARAMS 与原有硬编码行为完全一致。
-  const params = input.planParams ?? DEFAULT_PARAMS;
+  // 版本的容量位移落在这里，之后一路上看到的都是同一份参数（含体检）。
+  const params = applyVariantParams(
+    input.planParams ?? DEFAULT_PARAMS,
+    variant,
+    pace,
+  );
   // 自动选点、心愿单、备选和空档补位共用同一套“避开爬坡”口径，
   // 否则手册里仍会推荐爬山点，和行程自相矛盾。
   // 用户手动移除 / 替换掉的点位，在进入选点与餐食插入之前就剔掉，
@@ -468,7 +490,7 @@ export async function planTrip(input: TripInput): Promise<PlanResult> {
     fixedPlaces,
     fixedSource,
     params,
-    prefs: input.prefs,
+    prefs,
     lockedPlaces: input.lockedPlaces,
     slimDays: input.slimDays,
     farDays: input.farDays,
@@ -574,7 +596,7 @@ export async function planTrip(input: TripInput): Promise<PlanResult> {
       weather: core,
       spares: planSights.filter((place) => !usedPlaceIds.has(place.id)),
       // restFreq 在这里才用得上：说「走一会要歇」的人，站间缓冲放宽。
-      prefs: input.prefs,
+      prefs,
     });
     days.push(result.plan);
     for (const stop of result.plan.stops) {

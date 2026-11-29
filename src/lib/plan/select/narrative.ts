@@ -1,4 +1,4 @@
-import { bearing, directionLabel, meanPoint, seededJitter } from "../../geo";
+import { bearing, directionLabel, meanPoint, stableJitter } from "../../geo";
 import type { Place } from "../../types";
 import { placeWaterKind } from "../../water";
 import { rhythmOf } from "../rhythm/profile";
@@ -116,7 +116,7 @@ export function describeTheme(
     }
   }
   const variants = THEME_VARIANTS[winner];
-  const jitter = seededJitter(seed, `theme-${dayIndex}-${winner}`, 1);
+  const jitter = stableJitter(`theme-${dayIndex}-${winner}`, 1);
   const base = Math.floor((jitter + 1) * 0.5 * variants.length);
   // 叠加日期偏移，保证连续两天的同主题永远不会落到同一个说法。
   const pick = (base + Math.max(0, dayIndex - 1)) % variants.length;

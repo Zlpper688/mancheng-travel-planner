@@ -181,7 +181,7 @@ export default function PlacePhoto({
             <span
               className={cn(
                 "font-serif leading-none",
-                compact ? "text-[20px]" : "text-[38px]",
+                compact ? "text-h3" : "text-display",
               )}
               style={{ color: tint.ink, opacity: 0.5 }}
             >
@@ -198,7 +198,7 @@ export default function PlacePhoto({
           </div>
           {compact ? null : (
             <span
-              className="absolute bottom-2.5 left-3 inline-flex items-center gap-1 text-[12px]"
+              className="absolute bottom-2.5 left-3 inline-flex items-center gap-1 text-micro"
               style={{ color: tint.ink, opacity: 0.8 }}
             >
               <Icon name={CATEGORY_ICONS[category]} size={10} />
