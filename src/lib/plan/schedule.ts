@@ -48,6 +48,7 @@ import {
 } from "./rhythm";
 import { restBufferOf, type TripVector } from "./prefs";
 import { isSameStop } from "./same-place";
+import { describeArea } from "./select/narrative";
 import type { DaySeed } from "./select";
 
 type MealSlot = "lunch" | "dinner" | "cafe";
@@ -1853,6 +1854,60 @@ export function lunchFix(
   return null;
 }
 
+/**
+ * 当天该标哪个片区。
+ *
+ * 选点阶段算好 area 之后，排程还会砍点（时间不够、给日落让位、撤茶歇），
+ * 标签却停在那里 —— 实测厦门 D1 标着「鼓浪屿」，点位却是厦大 + 海湾公园 + 咖啡，
+ * 当天压根没上岛。用户第一眼看到「鼓浪屿」却找不到岛，信任从一开始就没了。
+ *
+ * 这里按最终留下的景点重算。只在还剩 ≥2 个景点时替换：只剩一个点时
+ * describeArea 会退化成「西南方向」，还不如原来的具体地名有用。
+ * 远足日的「远足 · 」前缀保留。
+ *
+ * 还有一层保护：知识库里的景点地址常常是一段介绍文字（「位于厦门岛南端…」），
+ * 拿它算不出区名，describeArea 就退成「东南方向」。那种兜底名比候选集算出来的
+ * 具体片区更没用，所以**只有真算出地名时才替换**；实在算不出，再从地址里的
+ * 「XX 区 / XX 县」取一个占多数的。
+ */
+export function dayAreaOf(
+  stops: StopPlan[],
+  hotel: Place,
+  seedArea: string,
+): string {
+  const seen = new Set<string>();
+  const places: Place[] = [];
+  for (const stop of stops) {
+    if (stop.kind !== "sight" || stop.splitPart === 2) continue;
+    if (seen.has(stop.place.id)) continue;
+    seen.add(stop.place.id);
+    places.push(stop.place);
+  }
+  if (places.length < 2) return seedArea;
+  const prefix = seedArea.startsWith("远足") ? "远足 · " : "";
+
+  const computed = describeArea(places, hotel);
+  if (!computed.endsWith("方向")) return `${prefix}${computed}`;
+
+  // 方向名不算「算出片区」：地址里能读出同一个区/县（≥2 处占多数）时用区名，
+  // 读不出来就保留原标签——宁可沿用候选集的具体地名，也不要「东南方向」。
+  const district = dominantDistrict(places);
+  return district ? `${prefix}${district}` : seedArea;
+}
+
+/** 从地址里读「XX 区 / XX 县」：同一区名出现 ≥2 次且占多数才算数。 */
+function dominantDistrict(places: Place[]): string | null {
+  const counts = new Map<string, number>();
+  for (const place of places) {
+    const match = place.address?.match(/([\u4e00-\u9fa5]{2,4}?)(?:区|县)/);
+    if (!match) continue;
+    counts.set(match[1], (counts.get(match[1]) ?? 0) + 1);
+  }
+  const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+  if (!top || top[1] < 2 || top[1] * 2 < places.length) return null;
+  return top[0];
+}
+
 export async function scheduleDay(input: ScheduleInput): Promise<ScheduleResult> {
   const warnings: string[] = [];
   const far = Boolean(input.seedDay.far);
@@ -2147,7 +2202,7 @@ export async function scheduleDay(input: ScheduleInput): Promise<ScheduleResult>
     index: input.seedDay.index,
     date: input.date,
     theme: input.seedDay.theme,
-    area: input.seedDay.area,
+    area: dayAreaOf(built.stops, input.hotel, input.seedDay.area),
     color: input.color,
     stops: built.stops,
     legs: built.legs,
