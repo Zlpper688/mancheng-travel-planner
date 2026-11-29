@@ -1048,11 +1048,13 @@ export function selectDays(input: SelectInput): SelectResult {
     }
     for (const change of deduped.changes) {
       warnings.push(
-        change.reason === "same-area"
-          ? `「${change.name}」和${change.replacedBy ?? "另一天"}在同一片区域，第 ${change.day} 天不再重复去。`
-          : change.replacedBy
-            ? `「${change.name}」前一天已经去过，第 ${change.day} 天换成了「${change.replacedBy}」。`
-            : `「${change.name}」前一天已经去过，第 ${change.day} 天不再重复。`,
+        change.reason === "same-day"
+          ? `第 ${change.day} 天的「${change.name}」和当天另一处其实是同一个地方，只保留了一处。`
+          : change.reason === "same-area"
+            ? `「${change.name}」和${change.replacedBy ?? "另一天"}在同一片区域，第 ${change.day} 天不再重复去。`
+            : change.replacedBy
+              ? `「${change.name}」前一天已经去过，第 ${change.day} 天换成了「${change.replacedBy}」。`
+              : `「${change.name}」前一天已经去过，第 ${change.day} 天不再重复。`,
       );
     }
   }

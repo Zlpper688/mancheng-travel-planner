@@ -47,6 +47,7 @@ import {
   type DayNarrative,
 } from "./rhythm";
 import { restBufferOf, type TripVector } from "./prefs";
+import { isSameStop } from "./same-place";
 import type { DaySeed } from "./select";
 
 type MealSlot = "lunch" | "dinner" | "cafe";
@@ -1712,6 +1713,11 @@ async function fillAfternoonHole(
     (prevCat === category && nextCat === category);
   const candidates = spares
     .filter((place) => !usedIds.has(place.id))
+    // 补位点不能是当天已有的某一处「换个名字的同一点」：实测厦门 D2 补完
+    // 尾段空洞后成了「鼓浪屿 → 午饭 → 鼓浪屿（接上段）→ 鼓浪屿万国建筑群」，
+    // 万国建筑群的坐标录成了整座岛的坐标，两条数据相距 22 米。
+    // 判重口径与选点层一致，用 isSameStop（键相同，或近且名字相关）。
+    .filter((place) => !attempt.some((stop) => isSameStop(stop.place, place)))
     .filter((place) => !makesTriple(place.category))
     .filter((place) =>
       supportFits(

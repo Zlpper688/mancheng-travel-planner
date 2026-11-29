@@ -20,10 +20,15 @@
  *   · 远足日（frozen）整组不动，那是成组算好的一整天；
  *   · 一天只剩一个点时不碰，宁可留一处重复也不能把那天清空；
  *   · 换进来的点必须在当天剩余点位的片区半径内，且类别同族，不把路线拆散。
+ *
+ * 同一天内部另有一道**更窄**的清理（见文件末尾）：只认「同一个点」——
+ * 键相同，或「离得极近且名字相关」。同一天里「鼓浪屿」+「岛上的一片」
+ * 是正常逛法，按名字包含去砍会把好行程砍瘦；而同一个点被两条数据重复录入
+ * 排进去两次，则是必须掐掉的数据噪声。
  */
 import { placeDistance } from "../../geo";
 import type { Place } from "../../types";
-import { placeKeyOf, nearSamePlace } from "../same-place";
+import { isSameStop, namesRelate, nearSamePlace } from "../same-place";
 import type { ScoredPlace } from "./shared";
 
 export interface CrossDayInput {
@@ -40,7 +45,7 @@ export interface CrossDayChange {
   name: string;
   /** 被谁顶掉/挪到哪；为空表示这个点直接删掉。 */
   replacedBy?: string;
-  reason: "same-spot" | "same-area";
+  reason: "same-spot" | "same-area" | "same-day";
 }
 
 export interface CrossDayResult {
@@ -57,17 +62,10 @@ function familyOf(place: Place): string {
   return "other";
 }
 
-/** 名字互相包含（至少 3 个字，避免「中山路」这种两字通用词误伤）。 */
-function nameNests(a: Place, b: Place): boolean {
-  if (a.name === b.name) return true;
-  const [short, long] = a.name.length <= b.name.length ? [a.name, b.name] : [b.name, a.name];
-  return short.length >= 3 && long.includes(short);
-}
-
 /** 同一片：名字互相包含，或坐标 150 m 内。 */
 function sameArea(a: Place, b: Place): boolean {
   if (a.id === b.id) return false;
-  return nameNests(a, b) || nearSamePlace(a, b);
+  return namesRelate(a, b) || nearSamePlace(a, b);
 }
 
 export function dedupeAcrossDays(input: CrossDayInput): CrossDayResult {
@@ -202,6 +200,39 @@ export function dedupeAcrossDays(input: CrossDayInput): CrossDayResult {
         changes.push({ day, name: member.place.name, reason: "same-spot" });
       }
     }
+  }
+
+  // 同一天内部的「同一个点」。
+  //
+  // 上面那套只管跨天；同一天里换个数据源录法就能绕过它：实测厦门松弛 D2 是
+  // 「鼓浪屿 → 午饭 → 鼓浪屿（接上段）→ 鼓浪屿万国建筑群」，第三条不是拆段，
+  // 而是万国建筑群的坐标被录成了整座岛的坐标，两者相距 22 米。
+  //
+  // 跨天那套「名字包含」在这里**不能用**：同一天里「鼓浪屿」+「岛上的一片」
+  // 是正常逛法，按名字包含去砍会把一天砍瘦。所以只认 isSameStop
+  // （键相同，或「离得极近且名字相关」），砍掉排序靠后的那个。
+  //
+  // 远足日也照样清：frozen 挡的是「跨天换点把成组的远足拆散」，
+  // 而同一个点在同一天去两次本身是数据噪声，跟成组逻辑无关。
+  // 实测青岛崂山远足日就有「太清宫-财神殿」和「观海亭」——相距 66 米，
+  // 名字毫不相干，这里不会误砍。
+  for (const [day, places] of days) {
+    if (places.length <= 1) continue;
+    const removed = new Set<number>();
+    for (let i = 0; i < places.length; i += 1) {
+      for (let j = i + 1; j < places.length; j += 1) {
+        if (!isSameStop(places[i], places[j])) continue;
+        removed.add(better(places[i], places[j]) ? j : i);
+      }
+    }
+    if (!removed.size) continue;
+    const next = places.filter((_, index) => !removed.has(index));
+    // 砍完一个不剩就不砍：宁可留一处重复，也别把那天变空。
+    if (!next.length) continue;
+    days.set(day, next);
+    removed.forEach((index) => {
+      changes.push({ day, name: places[index].name, reason: "same-day" });
+    });
   }
 
   return { days, changes };
