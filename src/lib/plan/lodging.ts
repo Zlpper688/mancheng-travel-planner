@@ -299,6 +299,7 @@ function optionalForCluster(
     lng: anchor.lng,
     role: "optional",
     nights: [],
+    island: anchor.island,
     reason: isCity
       ? `主城也有值得看的点位，离主落脚点单程约 ${oneWay} 分钟；如果市区安排更多，可以换回市中心住 1 晚。`
       : `「${anchor.name}」离主落脚点单程约 ${oneWay} 分钟。想赶早或看日落，可以把当晚换到这一带，第二天不用再折返。`,
@@ -327,6 +328,9 @@ function islandOption(
     lng: island.lng,
     role: "optional",
     nights: [],
+    // 岛名必须带出去：引擎的换宿基地靠它判断「回住处」是不是跨海，
+    // 少了这一个字段，住岛的那天会被排一段不存在的返程轮渡。
+    island: island.island,
     reason: `想拍到没有游客的清晨或夜晚，在${island.name}住 1 晚最值；住在对岸只能白天上岛。`,
     tradeoff: "岛上房源少、行李搬运麻烦，只带一晚的东西。",
   };

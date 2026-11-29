@@ -190,6 +190,11 @@ export async function discoverForTrip(input: TripInput): Promise<DiscoverResult>
           `已并入 ${merged.added} 个本地核实的必去/知名景点（攻略语料 + 联网查证坐标）。`,
         );
       }
+      if (merged.upgraded > 0) {
+        notes.push(
+          `候选池里 ${merged.upgraded} 个地方与核实的必去点同名，已按必去点对待：优先当主景、放宽单程、带上门票与简介。`,
+        );
+      }
       if (discovered.sights.length === 0) {
         notes.push("实时地图这次没返回点位，行程由本地核实知识库支撑。");
       }
@@ -513,6 +518,9 @@ export async function planTrip(input: TripInput): Promise<PlanResult> {
         lat: candidate.lat,
         lng: candidate.lng,
         category: "hotel",
+        // 岛屿信息必须跟着基地走：住「鼓浪屿岛上」时，回岛上的酒店不是跨海，
+        // 少了这一个字段，引擎会给当天排一段 50 分钟的「返程轮渡」。
+        island: candidate.island,
       };
       const km = placeDistance(anchor, spot);
       if (km < bestKm) {
@@ -739,14 +747,21 @@ export async function planTrip(input: TripInput): Promise<PlanResult> {
       .map((place) => place.id),
   );
   const enrichStarted = Date.now();
-  await enrichPlacesFromWikidata(enrichTargets, {
+  // 维基补全只锦上添花：简介本地知识库都有兜底，不该挡在响应路径上
+  // （实测厦门这一步 2.4 秒）。给响应一个 600ms 预算，超时的补全继续在后台跑，
+  // 结果会写进 place 对象，下一轮缓存命中时自然带上。
+  const enrichDone = enrichPlacesFromWikidata(enrichTargets, {
     maxNames: 40,
     city: input.city,
     budgetMs: 6_000,
-  });
+  }).catch(() => {});
+  await Promise.race([
+    enrichDone,
+    new Promise<void>((resolve) => setTimeout(resolve, 600)),
+  ]);
   if (timing) {
     console.error(
-      `[timing] ${input.city} enrichPlacesFromWikidata ${Date.now() - enrichStarted}ms 目标 ${enrichTargets.length} 个`,
+      `[timing] ${input.city} enrichPlacesFromWikidata ${Date.now() - enrichStarted}ms（响应只等 600ms）目标 ${enrichTargets.length} 个`,
     );
   }
   cursor = phase("enrich", cursor);
