@@ -26,6 +26,7 @@ import {
   variantOf,
 } from "../src/lib/plan/variants";
 import { NEUTRAL_PREFS, type TripVector } from "../src/lib/plan/prefs";
+import { planKey } from "../src/lib/plan/prefetch-trip";
 import { selectDays } from "../src/lib/plan/select";
 import { decodeRecipe, encodeRecipe, type TripRecipe } from "../src/lib/share";
 import type { Place } from "../src/lib/types";
@@ -165,7 +166,32 @@ ok(
   !new URLSearchParams(encodeRecipe({ ...recipe, variant: "classic" })).has("v"),
 );
 
-console.log("\n6) 已知限制：只改偏好权重改不动选点（可升级信号，不算失败）");
+console.log("\n6) 单飞键：版本要区分，种子不该区分");
+const keyInput = {
+  city: "厦门",
+  center: [118.073, 24.456] as [number, number],
+  days: 3,
+  date: "2026-12-02",
+  pace,
+  styles: ["citywalk"] as const,
+  transport: "auto" as const,
+  budgetTier: "comfort" as const,
+  adults: 2,
+  children: 0,
+  seed: 42,
+};
+ok(
+  "同输入换种子 → 同一个单飞键（内容一样，不该算两遍）",
+  planKey({ ...keyInput, styles: [...keyInput.styles] }) ===
+    planKey({ ...keyInput, styles: [...keyInput.styles], seed: 7 }),
+);
+ok(
+  "换成轻松版 → 不同的单飞键（否则会串版）",
+  planKey({ ...keyInput, styles: [...keyInput.styles] }) !==
+    planKey({ ...keyInput, styles: [...keyInput.styles], variant: "easy" }),
+);
+
+console.log("\n7) 已知限制：只改偏好权重改不动选点（可升级信号，不算失败）");
 const weightOnly = selectDays({
   ...base,
   styles: [...base.styles],

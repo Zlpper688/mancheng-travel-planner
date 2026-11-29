@@ -37,8 +37,17 @@ export function defaultTripInput(city: string, center: [number, number]): TripIn
  * 预热不但没省时间，还让服务器多干一份活。有了它，用户点下去时
  * 直接挂到已经在跑的那次计算上，等的是剩余时间而不是从头再来。
  */
-/** 参与「算不算同一次」的字段。与缓存键口径一致：影响结果的都要进。 */
-function planKey(input: TripInput): string {
+/**
+ * 参与「算不算同一次」的字段。与缓存键口径一致：影响结果的都要进。
+ *
+ * 两条口径变化（2026-11）：
+ *   · `seed` 移出——排线已经不读它了（同输入必得同结果，见 plan/variants.ts），
+ *     留在键里只会让「内容完全一样」的两次请求各算一遍。
+ *   · `variant` 加入——版本会改变每天的点数；漏掉它，两版请求会并到同一次
+ *     计算上，用户切到「轻松」却拿到「经典」的结果。
+ * 导出只为回归断言用（scripts/check-variants.ts）。
+ */
+export function planKey(input: TripInput): string {
   return JSON.stringify([
     input.city,
     input.center?.[0]?.toFixed(3),
@@ -52,7 +61,7 @@ function planKey(input: TripInput): string {
     input.adults,
     input.children,
     input.seniors ?? 0,
-    input.seed,
+    input.variant ?? "classic",
     input.farDays ?? null,
     (input.fixedPlaces ?? []).map((entry) => `${entry.place.name}@${entry.day}`).sort(),
     (input.selectedPlaces ?? []).map((place) => place.name).sort(),
