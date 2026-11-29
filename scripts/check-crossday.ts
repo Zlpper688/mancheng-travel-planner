@@ -7,7 +7,7 @@
  * 断言的重点是「换得守规矩」，不是「换得多」：
  *   1. 名字互相包含就算同一片（高德 POI 没有 island 字段，只能靠名字）
  *   2. 名字短的是上位：去掉的是「万国建筑群」，不是「鼓浪屿」
- *   3. 同一天里的重复不归这里管，不该被误删
+ *   3. 同一天只清「同一个点」（同 id / 150 m），不清「岛 + 岛上的一片」
  *   4. 远足日整组不动
  *   5. 一天只剩一个点时不碰，宁可留重复也不把那天清空
  *   6. 补位点不能落进别的天已经占住的片区
@@ -100,7 +100,7 @@ ok(
 ok("换进来的是鼓浪屿之外的点位", d1.every((p) => p.id !== "g"));
 ok("记了一条改动", r1.changes.length === 1, JSON.stringify(r1.changes));
 
-console.log("\n2) 同一天里的重复不归这里管");
+console.log("\n2) 同一天的「同一个点」只留一个");
 const r2 = dedupeAcrossDays({
   days: [
     { day: 1, places: [xmu, xmu], frozen: false },
@@ -109,8 +109,64 @@ const r2 = dedupeAcrossDays({
   scored: pool,
   clusterKm: 6,
 });
-ok("原样返回", (r2.days.get(1) ?? []).length === 2);
-ok("没有改动记录", r2.changes.length === 0);
+ok("重复的厦大只留一个", (r2.days.get(1) ?? []).length === 1);
+ok(
+  "记了一条 same-day 改动",
+  r2.changes.length === 1 && r2.changes[0].reason === "same-day",
+  JSON.stringify(r2.changes),
+);
+
+console.log("\n2b) 同一天的「岛 + 岛上的一片」不算重复");
+const r2b = dedupeAcrossDays({
+  days: [{ day: 1, places: [gulangyu, villas], frozen: false }],
+  scored: pool,
+  clusterKm: 6,
+});
+ok(
+  "鼓浪屿和万国建筑群都留着（一天逛一座岛是正常排法）",
+  (r2b.days.get(1) ?? []).length === 2,
+  (r2b.days.get(1) ?? []).map((p) => p.name).join(" / "),
+);
+ok("没有改动记录", r2b.changes.length === 0);
+
+console.log("\n2c) 同一天不同名、但相距几十米：留名字短的那个");
+const eastGate = place("e", "胡里山炮台东门", "attraction", 24.4307, 118.0787, {
+  popularity: 4.2,
+});
+const r2c = dedupeAcrossDays({
+  days: [{ day: 1, places: [huli, eastGate], frozen: false }],
+  scored: pool,
+  clusterKm: 6,
+});
+const day1c = r2c.days.get(1) ?? [];
+ok("只剩一个", day1c.length === 1, day1c.map((p) => p.name).join(" / "));
+ok("留的是「胡里山炮台」而不是「东门」", day1c[0]?.id === "h", day1c[0]?.name);
+
+console.log("\n2d) 远足日的同日同点照样清（frozen 只挡跨天换点）");
+const r2d = dedupeAcrossDays({
+  days: [{ day: 1, places: [xmu, xmu], frozen: true }],
+  scored: pool,
+  clusterKm: 6,
+});
+ok("重复的只留一个", (r2d.days.get(1) ?? []).length === 1);
+
+console.log("\n2e) 同一天离得近、但名字毫不相干：两个都留（景区里相邻的真景点）");
+const caidian = place("c", "崂山太清宫-财神殿", "temple", 36.1407, 120.6711, {
+  popularity: 4.4,
+});
+const guanhaiting = place("t", "观海亭", "viewpoint", 36.1413, 120.671, {
+  popularity: 4.1,
+});
+const r2e = dedupeAcrossDays({
+  days: [{ day: 1, places: [caidian, guanhaiting], frozen: false }],
+  scored: pool,
+  clusterKm: 6,
+});
+ok(
+  "两个都留着（相距 66 m 但不是同一个点）",
+  (r2e.days.get(1) ?? []).length === 2,
+  (r2e.days.get(1) ?? []).map((p) => p.name).join(" / "),
+);
 
 console.log("\n3) 远足日整组不动");
 const r3 = dedupeAcrossDays({
@@ -154,7 +210,7 @@ ok("没有把皓月园补进第 1 天", !day1Names.includes("皓月园"), day1Na
 
 console.log(
   failed === 0
-    ? "\n通过：名字包含、上位优先、冻结保护、不清空、片区约束都对"
+    ? "\n通过：名字包含、上位优先、同日同点、冻结保护、不清空、片区约束都对"
     : `\n失败 ${failed} 项`,
 );
 process.exit(failed === 0 ? 0 : 1);

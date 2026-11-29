@@ -9,7 +9,7 @@ import {
   MAX_SAME_CATEGORY_RUN,
 } from "./limits";
 import { DEFAULT_PARAMS, type PlanParams } from "./params";
-import { nearSamePlace, placeKeyOf } from "./same-place";
+import { isSameStop, nearSamePlace, placeKeyOf } from "./same-place";
 
 /**
  * 行程体检。
@@ -209,16 +209,28 @@ export function auditDay(day: DayPlan, options: AuditOptions): AuditIssue[] {
     }
   }
 
-  const seen = new Set<string>();
+  const seenKeys = new Set<string>();
+  /** 只拿景点做「150 m 内算同一处」的比较：饭点没有真实店时会落在锚点坐标上， 
+   * 两顿饭共用一个坐标是正常的，不该报重复。 */
+  const keptSights: typeof day.stops = [];
   for (const stop of day.stops) {
+    // 一个点占掉大半天时，午饭会把它切成前后两段（splitPart 2 是后半段）。
+    // 那不是「排重了」，是同一段体验被吃饭分开，不算重复。
+    if (stop.splitPart === 2) continue;
     const key = placeKeyOf(stop.place);
-    if (seen.has(key)) {
-      // 一个点占掉大半天时，午饭会把它切成前后两段（splitPart 2 是后半段）。
-      // 那不是「排重了」，是同一段体验被吃饭分开，不算重复。
-      if (stop.splitPart === 2) continue;
-      push("DUPLICATE_PLACE", "error", `「${stop.place.name}」在同一天出现两次`);
+    // 只比名字不够：「胡里山炮台」和「胡里山炮台东门」是两条记录、相距几十米，
+    // 排进去等于同一个地方去两次。判重口径与选点层共用 `isSameStop`：
+    // 键相同，或「离得极近且名字互相包含」——近但名字无关的两处是景区里相邻的
+    // 两个真景点（太清宫财神殿 / 观海亭，66 m），不该报重复。
+    const duplicate =
+      seenKeys.has(key) ||
+      (stop.kind === "sight" &&
+        keptSights.some((other) => isSameStop(other.place, stop.place)));
+    if (duplicate) {
+      push("DUPLICATE_PLACE", "error", `「${stop.place.name}」在同一天排了同一处两次`);
     }
-    seen.add(key);
+    seenKeys.add(key);
+    if (stop.kind === "sight") keptSights.push(stop);
   }
 
   return issues;
