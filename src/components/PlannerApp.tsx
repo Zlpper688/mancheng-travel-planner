@@ -33,6 +33,12 @@ import {
 import PlaceCatalog from "./PlaceCatalog";
 import PlanPanel from "./PlanPanel";
 import DayWorkspace from "./plan/DayWorkspace";
+import VersionSwitch from "./plan/VersionSwitch";
+import {
+  DEFAULT_VARIANT,
+  VARIANTS,
+  type VariantId,
+} from "@/lib/plan/variants";
 import SetupPanel from "./SetupPanel";
 import { cn } from "./ui";
 
@@ -56,6 +62,8 @@ type PlanOverrides = Partial<{
   children: number;
   seniors: number;
   seed: number;
+  /** 行程版本（经典 / 小众 / 轻松）。 */
+  variant: VariantId;
   fixedPlaces: FixedPlace[];
   farDays: number | null;
   selectedPlaces: Place[];
@@ -121,7 +129,9 @@ function defaultRecipe(date: string): TripRecipe {
     budgetTier: DEFAULT_TRIP.budgetTier,
     adults: DEFAULT_TRIP.adults,
     children: DEFAULT_TRIP.children,
+    seniors: DEFAULT_TRIP.seniors,
     seed: DEFAULT_TRIP.seed,
+    variant: DEFAULT_VARIANT,
     farDays: null,
   };
 }
@@ -148,6 +158,8 @@ export default function PlannerApp({
   const [children, setChildren] = useState(DEFAULT_TRIP.children);
   const [seniors, setSeniors] = useState(DEFAULT_TRIP.seniors);
   const [seed, setSeed] = useState(DEFAULT_TRIP.seed);
+  /** 行程版本：取代「换一版 = 换随机种子」。同一版永远排出同一份行程。 */
+  const [variant, setVariant] = useState<VariantId>(DEFAULT_VARIANT);
   const [farDays, setFarDays] = useState<number | null>(null);
   const [fixedPlaces, setFixedPlaces] = useState<FixedPlace[]>([]);
   /** 单点锁定：重排时这些点必须留在原定的那天。 */
@@ -367,7 +379,9 @@ export default function PlannerApp({
       budgetTier: overrides.budgetTier ?? budgetTier,
       adults: overrides.adults ?? adults,
       children: overrides.children ?? children,
+      seniors: overrides.seniors ?? seniors,
       seed: overrides.seed ?? seed,
+      variant: overrides.variant ?? variant,
       farDays: overrides.farDays !== undefined ? overrides.farDays : farDays,
     };
   }
@@ -413,6 +427,7 @@ export default function PlannerApp({
     const nextChildren = overrides.children ?? children;
     const nextSeniors = overrides.seniors ?? seniors;
     const nextSeed = overrides.seed ?? seed;
+    const nextVariant = overrides.variant ?? variant;
     const nextFixed = overrides.fixedPlaces ?? fixedPlaces;
     const nextSelected = overrides.selectedPlaces ?? selectedPlaces;
     const nextLocked = overrides.lockedPlaces ?? lockedPlaces;
@@ -437,6 +452,7 @@ export default function PlannerApp({
       children: nextChildren,
       seniors: nextSeniors,
       seed: nextSeed,
+      variant: nextVariant,
       hotelPrice: nextHotel?.cost,
       fixedPlaces: nextFixed.length ? nextFixed : undefined,
       selectedPlaces: nextSelected.length ? nextSelected : undefined,
@@ -508,7 +524,9 @@ export default function PlannerApp({
     setBudgetTier(shared.budgetTier);
     setAdults(shared.adults);
     setChildren(shared.children);
+    setSeniors(shared.seniors);
     setSeed(shared.seed);
+    setVariant(shared.variant);
     setFarDays(shared.farDays);
     setToast("已按分享链接恢复这一版行程。");
     void requestPlan(shared);
@@ -766,10 +784,18 @@ export default function PlannerApp({
     setCatalogKey((value) => value + 1);
   }
 
-  function handleShuffle() {
-    const nextSeed = (seed + 1 + Math.floor(Math.random() * 997)) % 2147483646;
-    setSeed(nextSeed);
-    commitChange({ seed: nextSeed });
+  /**
+   * 换版本：经典 / 小众 / 轻松。
+   *
+   * 以前的「换一版」是换随机种子——同一个输入能排出「07:30 出门」和
+   * 「14:30 出门、没有午饭」两种结果，等于让运气决定质量。现在换的是权重，
+   * 结果可解释，也能分享：地址里带 v=offbeat 就能给别人同一版。
+   */
+  function handleVariant(next: VariantId) {
+    if (next === variant) return;
+    setVariant(next);
+    setToast(`已切到「${VARIANTS[next].label}」版：${VARIANTS[next].blurb}。`);
+    commitChange({ variant: next });
   }
 
   function focusStop(placeId: string) {
@@ -1211,7 +1237,8 @@ export default function PlannerApp({
                 hotelName={hotel?.name ?? "落脚片区"}
                 onActiveDay={handleActiveDay}
                 onFocusStop={handleFocusStop}
-                onShuffle={handleShuffle}
+                variant={variant}
+                onVariant={handleVariant}
                 onSaveJournal={handleSaveJournal}
                 onGenerate={() => void requestPlan()}
                 lockedIds={lockedPlaces.map((item) => item.place.id)}
@@ -1272,15 +1299,16 @@ export default function PlannerApp({
                   : "先选几个景点"}
             </button>
           ) : (
-            <button
-              type="button"
-              onClick={handleShuffle}
-              disabled={busy}
-              className="flex flex-[1.3] items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2.5 text-[13px] font-medium text-paper transition hover:bg-accent-deep disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <Icon name="shuffle" size={14} />
-              {busy ? "重排中…" : "换一版"}
-            </button>
+            <div className="flex flex-[1.3] items-center justify-center gap-2">
+              {busy ? (
+                <span className="text-[12px] text-ink-faint">重排中…</span>
+              ) : null}
+              <VersionSwitch
+                value={variant}
+                onChange={handleVariant}
+                busy={busy}
+              />
+            </div>
           )}
         </div>
       </div>

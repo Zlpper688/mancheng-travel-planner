@@ -26,7 +26,9 @@ const recipe: TripRecipe = {
   budgetTier: "comfort",
   adults: 2,
   children: 0,
+  seniors: 0,
   seed: 42,
+  variant: "classic",
   farDays: null,
 };
 

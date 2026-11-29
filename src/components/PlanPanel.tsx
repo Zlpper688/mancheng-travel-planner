@@ -28,6 +28,8 @@ import type {
   TransportMode,
 } from "@/lib/types";
 import GuidePanel from "./GuidePanel";
+import VersionSwitch from "./plan/VersionSwitch";
+import type { VariantId } from "@/lib/plan/variants";
 import { Icon } from "./Icon";
 import PlanRhythmChips from "./PlanRhythmChips";
 import { Spinner, cn } from "./ui";
@@ -48,7 +50,11 @@ export interface PlanPanelProps {
   hotelName: string;
   onActiveDay: (day: number | "all") => void;
   onFocusStop: (day: number, placeId: string) => void;
-  onShuffle: () => void;
+  /** 旧接口：换一版（换种子）。只有没接版本切换的调用方还会用。 */
+  onShuffle?: () => void;
+  /** 行程版本与切换；与 onShuffle 二选一，优先版本切换。 */
+  variant?: VariantId;
+  onVariant?: (next: VariantId) => void;
   /** 记下这趟：把当前行程归档成旅行记录（宪法 C 闭环）。不传则不显示按钮。 */
   onSaveJournal?: () => void;
   /** 已锁定的点位 id，重排时这些点必须留在原定的那一天。 */
@@ -669,6 +675,8 @@ export default function PlanPanel({
   onActiveDay,
   onFocusStop,
   onShuffle,
+  variant,
+  onVariant,
   onSaveJournal,
   onGenerate,
   lockedIds = [],
@@ -751,15 +759,25 @@ export default function PlanPanel({
                   记下这趟
                 </button>
               ) : null}
-              <button
-                type="button"
-                onClick={onShuffle}
-                disabled={loading}
-                className="hidden shrink-0 items-center gap-1.5 rounded-full border border-line bg-card px-3.5 py-2 text-[12px] text-ink-soft transition hover:border-ink/25 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50 sm:inline-flex"
-              >
-                <Icon name="shuffle" size={12} />
-                换一版
-              </button>
+              {variant && onVariant ? (
+                <span className="hidden shrink-0 sm:inline-flex">
+                  <VersionSwitch
+                    value={variant}
+                    onChange={onVariant}
+                    busy={loading}
+                  />
+                </span>
+              ) : onShuffle ? (
+                <button
+                  type="button"
+                  onClick={onShuffle}
+                  disabled={loading}
+                  className="hidden shrink-0 items-center gap-1.5 rounded-full border border-line bg-card px-3.5 py-2 text-[12px] text-ink-soft transition hover:border-ink/25 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50 sm:inline-flex"
+                >
+                  <Icon name="shuffle" size={12} />
+                  换一版
+                </button>
+              ) : null}
             </div>
           ) : null}
         </div>

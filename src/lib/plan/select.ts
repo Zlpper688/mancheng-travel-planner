@@ -4,7 +4,7 @@ import {
   directionLabel,
   estimateModeMinutes,
   placeDistance,
-  seededJitter,
+  stableJitter,
 } from "../geo";
 import {
   autoSightBlocked,
@@ -205,7 +205,6 @@ function scorePlace(
   place: Place,
   hotel: Place,
   styles: StyleId[],
-  seed: number,
   radiusKm: number,
   transport: TransportPref,
   city: string,
@@ -266,7 +265,9 @@ function scorePlace(
           : 1.6
         : 0
     : 0;
-  const jitter = seededJitter(seed, place.id, 0.28);
+  // 同分点位的先后由点位自身决定，不再由种子决定：同一个输入永远得到同一份行程。
+  // 变体（经典/小众/轻松）通过偏好与点数权重区分，不靠掷骰子。
+  const jitter = stableJitter(place.id, 0.28);
   // 连续偏好（愿不愿意走 / 怕不怕人多 / 要不要出片）。
   // 中性向量下这个值恒等于 0，所以「不传 prefs」与旧行为逐字节一致。
   const prefBonus = prefsDelta(prefs, prefContextOf(place, { steep }));
@@ -646,7 +647,6 @@ export function selectDays(input: SelectInput): SelectResult {
         place,
         hotel,
         styles,
-        seed,
         input.radiusKm,
         transport,
         city,
@@ -733,7 +733,6 @@ export function selectDays(input: SelectInput): SelectResult {
           farCount,
           capacity,
           hotel,
-          seed,
           city,
           styles,
           valueFloor,

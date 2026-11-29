@@ -8,7 +8,7 @@ import {
   minutesToTime,
   placeDistance,
   roundToFive,
-  seededJitter,
+  stableJitter,
   straightLine,
 } from "../geo";
 import type { PlaceProvider, RawRoute } from "../providers/types";
@@ -1565,7 +1565,7 @@ async function buildOnce(
       "午饭和茶歇都在路线上，走累了就坐下。",
       "不必赶点，沿路的小巷也值得拐进去。",
     ];
-    const jitter = seededJitter(context.seed, `tip-${context.dayIndex}`, 1);
+    const jitter = stableJitter(`tip-${context.dayIndex}`, 1);
     tips.push(fallbacks[Math.floor((jitter + 1) * 0.5 * fallbacks.length) % fallbacks.length]);
   }
 
