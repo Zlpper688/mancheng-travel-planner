@@ -455,7 +455,7 @@ export default function DiscoverApp() {
             <span className="text-[11px] tracking-[0.28em] text-white/80">
               {current.motif}
             </span>
-            <span className="mt-2 text-[9px] tracking-[0.18em] text-white/55">
+            <span className="mt-2 text-micro tracking-[0.18em] text-white/55">
               MEDIA PLACEHOLDER
             </span>
           </div>
@@ -593,7 +593,7 @@ export default function DiscoverApp() {
                 >
                   <div className="flex h-full w-full items-center justify-center rounded-xl border-[5px] border-[#48372b] bg-gradient-to-br from-[#ba8050] via-[#8f5b39] to-[#553a2b] p-2 shadow-[inset_0_2px_8px_rgba(255,230,190,0.28),0_18px_38px_rgba(0,0,0,0.4)]">
                     <div className="flex h-full w-full flex-col items-center justify-center rounded-lg border border-[#d6b088]/50 bg-gradient-to-br from-[#6e342e] to-[#3f211f] text-[#f3d9bb] shadow-[inset_0_0_20px_rgba(0,0,0,0.55)]">
-                      <span className="whitespace-nowrap text-[8px] tracking-[0.12em] text-[#e2bd98]/75">
+                      <span className="whitespace-nowrap text-micro tracking-[0.12em] text-[#e2bd98]/75">
                         MANCHENG · {stamp.direction === "like" ? "APPROVED" : "REJECTED"}
                       </span>
                       <span className="mt-2 h-1 w-12 rounded-full bg-[#a96c4b]/70" />
