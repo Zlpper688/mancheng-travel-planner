@@ -33,7 +33,9 @@ import {
 import PlaceCatalog from "./PlaceCatalog";
 import PlanPanel from "./PlanPanel";
 import AppRail, { type AppView } from "./AppRail";
+import { resolveViewTarget } from "@/lib/view-target";
 import DayWorkspace from "./plan/DayWorkspace";
+import NeedsPlan, { type NeedsPlanView } from "./plan/NeedsPlan";
 import OverviewView from "./plan/OverviewView";
 import type { VariantOption } from "@/lib/plan/variant-summary";
 import HealthView from "./plan/HealthView";
@@ -785,6 +787,8 @@ export default function PlannerApp({
 
   function handleViewChange(next: AppView) {
     setView(next);
+    // 抽屉开着时换页：顺手收起来，否则新页面被压在遮罩下面。
+    setPrefsOpen(false);
     // 换视图回到顶部：细节页很长，停在上一页的滚动位置会看到半截内容。
     if (typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1025,6 +1029,38 @@ export default function PlannerApp({
       ? plan.days.find((item) => item.index === activeDay)
       : undefined;
 
+  /**
+   * 页签版行程面板的公共入参。
+   *
+   * 两处用到：概览页还没有行程时的「生成」引导卡，以及窄屏（<xl）的逐日页签。
+   * 抽成一份是为了不再出现「改了 A 处忘 B 处」——这两处读的是同一份状态。
+   */
+  const planPanelProps = {
+    loading,
+    error,
+    activeDay,
+    focus,
+    hotelName: hotel?.name ?? "落脚片区",
+    onActiveDay: handleActiveDay,
+    onFocusStop: handleFocusStop,
+    variant,
+    onVariant: handleVariant,
+    onSaveJournal: handleSaveJournal,
+    onGenerate: () => void requestPlan(),
+    lockedIds: lockedPlaces.map((item) => item.place.id),
+    onToggleLock: handleToggleLock,
+    onReplaceStop: handleReplaceStop,
+    onRemoveStop: handleRemoveStop,
+    onShare: handleShare,
+    onCopyGuide: handleCopyGuide,
+  };
+
+  /** 当前该渲染哪一页：判定写在 lib/view-target.ts，可被回归测试直接断言。 */
+  const target = resolveViewTarget(view, Boolean(plan), wide);
+  /** 只有这三页需要行程；收窄成联合类型，交给 NeedsPlan 用。 */
+  const needsPlanView: NeedsPlanView | null =
+    view === "workspace" || view === "todo" || view === "health" ? view : null;
+
   return (
     <div className="min-h-screen xl:flex xl:items-start">
       {/* xl 以上的外壳：左侧 68px 竖栏 + 右侧内容。窄屏见下方手机底栏。 */}
@@ -1033,7 +1069,7 @@ export default function PlannerApp({
         onView={handleViewChange}
         hasPlan={Boolean(plan)}
         accent={dayOfPlan?.color}
-        onPrefs={() => setPrefsOpen(true)}
+        onPrefs={() => setPrefsOpen((open) => !open)}
       />
       <div className="min-w-0 flex-1">
       <header className="sticky top-0 z-40 border-b border-line/60 bg-paper/85 backdrop-blur-md">
@@ -1141,31 +1177,42 @@ export default function PlannerApp({
         </div>
       </header>
 
-      {/* 偏好抽屉的遮罩：只压在内容上，点一下关掉。 */}
+      {/* 偏好抽屉的遮罩：只压在内容上，点一下关掉。
+          设置抽屉不盖竖栏（left-[68px]）：换页时顺手把抽屉关掉，比「先点空白再点导航」少一步。
+          向导那张仍压满屏——那是分步引导，跨到别页看半截没有意义。 */}
       {(prefsOpen || guideActive) && wide ? (
         <div
           aria-hidden
           onClick={() => setPrefsOpen(false)}
-          className="fixed inset-0 z-40 hidden bg-ink/25 xl:block"
+          className={cn(
+            "fixed inset-0 z-40 hidden bg-ink/25 xl:block",
+            !guideActive && "xl:left-[68px]",
+          )}
         />
       ) : null}
 
       <main className="mx-auto w-full max-w-[1560px] px-3 pb-24 pt-3 sm:px-4 lg:px-6 lg:pb-8">
         <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[392px_minmax(0,1fr)] lg:items-start xl:grid-cols-[minmax(0,1fr)_440px]">
           {/* 手机上首次向导放在最前面：地图这时还是空的，先让人把三件事选完。 */}
+          {/*
+            优先级：向导 > 设置抽屉 > 整幅页 > 收起。
+            `immersive` 必须排在 `prefsOpen` **后面**：逐日/待办/诊断在 xl 是整幅页面，
+            上一版把 hidden 放在最前，于是在这些页点「设置」什么也不发生（状态变了、面板不出现），
+            看着就是「按钮点了没反应」。
+          */}
           <aside
             className={cn(
               "order-3 lg:order-none lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-stretch xl:row-span-1",
-              immersive
-                ? "hidden"
-                : guideActive
-                  ? // 首次三步向导在 xl 也必须是主角：收成左侧抽屉，内容区让位
-                    "order-1 max-lg:block xl:fixed xl:inset-y-0 xl:left-[68px] xl:z-50 xl:w-[480px] xl:overflow-y-auto xl:overscroll-contain xl:border-r xl:border-line xl:bg-paper xl:px-4 xl:pb-10 xl:pt-4 xl:shadow-lift"
-                  : prefsOpen
-                    ? wide
-                      ? // xl：偏好面板不再是常驻第三栏，改成从竖栏「设置」拉出来的抽屉
-                        "max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:bg-paper max-lg:px-3 max-lg:pb-28 xl:fixed xl:inset-y-0 xl:left-[68px] xl:z-50 xl:w-[440px] xl:overflow-y-auto xl:overscroll-contain xl:border-r xl:border-line xl:bg-paper xl:px-4 xl:pb-10 xl:pt-3 xl:shadow-lift"
-                      : "max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:bg-paper max-lg:px-3 max-lg:pb-28"
+              guideActive
+                ? // 首次三步向导在 xl 也必须是主角：收成左侧抽屉，内容区让位
+                  "order-1 max-lg:block xl:fixed xl:inset-y-0 xl:left-[68px] xl:z-50 xl:w-[480px] xl:overflow-y-auto xl:overscroll-contain xl:border-r xl:border-line xl:bg-paper xl:px-4 xl:pb-10 xl:pt-4 xl:shadow-lift"
+                : prefsOpen
+                  ? wide
+                    ? // xl：偏好面板不再是常驻第三栏，改成从竖栏「设置」拉出来的抽屉
+                      "max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:bg-paper max-lg:px-3 max-lg:pb-28 xl:fixed xl:inset-y-0 xl:left-[68px] xl:z-50 xl:w-[440px] xl:overflow-y-auto xl:overscroll-contain xl:border-r xl:border-line xl:bg-paper xl:px-4 xl:pb-10 xl:pt-3 xl:shadow-lift"
+                    : "max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:bg-paper max-lg:px-3 max-lg:pb-28"
+                  : immersive
+                    ? "hidden"
                     : "max-lg:hidden xl:hidden",
             )}
           >
@@ -1293,10 +1340,9 @@ export default function PlannerApp({
               </button>
               <button
                 type="button"
-                disabled={!plan}
                 onClick={() => handleViewChange("workspace")}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-micro transition disabled:cursor-not-allowed disabled:opacity-50",
+                  "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-micro transition",
                   view === "workspace"
                     ? "bg-ink text-paper shadow-[0_8px_18px_-14px_rgba(35,42,36,0.8)]"
                     : "text-ink-soft hover:text-ink",
@@ -1343,28 +1389,68 @@ export default function PlannerApp({
               </button>
             </div>
 
-            {!plan ? (
-              <PlanPanel
-                plan={null}
-                loading={loading}
-                error={error}
-                activeDay={activeDay}
+            {/*
+              渲染哪一页由 `target` 决定（判定见 lib/view-target.ts）。
+              这里只做「target → 组件」的映射，不再自己判断先后。
+
+              以前这段是 `!plan ? <PlanPanel/> : …` 打头：只要没行程，后面所有分支都进不去。
+              于是竖栏会亮起「图鉴」、地图也切了模式，内容区却还是那张「生成行程」的卡片
+              （图鉴本来不需要行程，是最该能进的一页）；逐日/待办/诊断则干脆是 disabled。
+              用户看到的就叫「这几个按钮没用了」。
+            */}
+            {target === "catalog" ? (
+              <PlaceCatalog
+                city={city.name}
+                catalog={catalog}
+                loading={catalogLoading}
+                error={catalogError}
+                selectedIds={selectedIds}
                 focus={focus}
-                hotelName={hotel?.name ?? "落脚片区"}
-                onActiveDay={handleActiveDay}
-                onFocusStop={handleFocusStop}
+                onToggle={handleToggleCatalog}
+                onClear={handleClearSelected}
+                onRefresh={handleCatalogRefresh}
+                onPlan={handlePlanSelected}
+                onFocus={(placeId) => focusStop(placeId)}
+                scanning={catalogScanning}
+                scanNote={catalogScanNote}
+              />
+            ) : null}
+
+            {target === "overview" && plan ? (
+              <OverviewView
+                plan={plan}
                 variant={variant}
                 onVariant={handleVariant}
-                onSaveJournal={handleSaveJournal}
-                onGenerate={() => void requestPlan()}
-                lockedIds={lockedPlaces.map((item) => item.place.id)}
-                onToggleLock={handleToggleLock}
-                onReplaceStop={handleReplaceStop}
-                onRemoveStop={handleRemoveStop}
-                onShare={handleShare}
-                onCopyGuide={handleCopyGuide}
+                briefs={variantBriefs}
+                styles={styles}
+                paceLabel={PACES[pace].label}
+                hotelName={hotel?.name ?? mainBase?.name ?? "落脚片区"}
+                loading={loading}
+                onPrefs={() => setPrefsOpen((open) => !open)}
+                onOpenDay={(day) => {
+                  handleActiveDay(day);
+                  handleViewChange("workspace");
+                }}
+                onOpenView={handleViewChange}
               />
-            ) : view === "workspace" && wide ? (
+            ) : null}
+
+            {/* 还没有行程：概览先给「生成」引导卡，不摆一堆空模块。 */}
+            {target === "overviewEmpty" ? (
+              <PlanPanel plan={null} {...planPanelProps} />
+            ) : null}
+
+            {/* 逐日 / 待办 / 诊断读的是 PlanResult：没行程时给落地页，而不是一张空白。 */}
+            {target === "needsPlan" && needsPlanView ? (
+              <NeedsPlan
+                view={needsPlanView}
+                loading={loading}
+                onGenerate={() => void requestPlan()}
+                onOpenCatalog={() => handleViewChange("catalog")}
+              />
+            ) : null}
+
+            {target === "dayWorkspace" && plan ? (
               <DayWorkspace
                 plan={plan}
                 activeDay={activeDay}
@@ -1399,68 +1485,21 @@ export default function PlannerApp({
                   </div>
                 }
               />
-            ) : view === "workspace" ? (
-              /* 窄屏没有三栏空间：逐日改用页签版（时间轴 / 图文攻略 / 预算），
-                 其中「图文攻略」在 xl 上已经并入逐日页（每站带图），只有这里还留着整页版本。 */
-              <PlanPanel
-                plan={plan}
-                loading={loading}
-                error={error}
-                activeDay={activeDay}
-                focus={focus}
-                initialTab="plan"
-                hotelName={hotel?.name ?? "落脚片区"}
-                onActiveDay={handleActiveDay}
-                onFocusStop={handleFocusStop}
-                variant={variant}
-                onVariant={handleVariant}
-                onSaveJournal={handleSaveJournal}
-                onGenerate={() => void requestPlan()}
-                lockedIds={lockedPlaces.map((item) => item.place.id)}
-                onToggleLock={handleToggleLock}
-                onReplaceStop={handleReplaceStop}
-                onRemoveStop={handleRemoveStop}
-                onShare={handleShare}
-                onCopyGuide={handleCopyGuide}
-              />
-            ) : view === "todo" ? (
+            ) : null}
+
+            {/* 窄屏没有三栏空间：逐日改用页签版（时间轴 / 图文攻略 / 预算），
+                其中「图文攻略」在 xl 上已经并入逐日页（每站带图），只有这里还留着整页版本。 */}
+            {target === "dayTabs" && plan ? (
+              <PlanPanel plan={plan} {...planPanelProps} initialTab="plan" />
+            ) : null}
+
+            {target === "todo" && plan ? (
               <TodoView plan={plan} city={city.name} hotelName={hotel?.name ?? "落脚片区"} loading={loading} />
-            ) : view === "health" ? (
+            ) : null}
+
+            {target === "health" && plan ? (
               <HealthView plan={plan} refine={refine} loading={loading} />
-            ) : view === "overview" ? (
-              <OverviewView
-                plan={plan}
-                variant={variant}
-                onVariant={handleVariant}
-                briefs={variantBriefs}
-                styles={styles}
-                paceLabel={PACES[pace].label}
-                hotelName={hotel?.name ?? mainBase?.name ?? "落脚片区"}
-                loading={loading}
-                onPrefs={() => setPrefsOpen(true)}
-                onOpenDay={(day) => {
-                  handleActiveDay(day);
-                  handleViewChange("workspace");
-                }}
-                onOpenView={handleViewChange}
-              />
-            ) : (
-              <PlaceCatalog
-                city={city.name}
-                catalog={catalog}
-                loading={catalogLoading}
-                error={catalogError}
-                selectedIds={selectedIds}
-                focus={focus}
-                onToggle={handleToggleCatalog}
-                onClear={handleClearSelected}
-                onRefresh={handleCatalogRefresh}
-                onPlan={handlePlanSelected}
-                onFocus={(placeId) => focusStop(placeId)}
-                scanning={catalogScanning}
-                scanNote={catalogScanNote}
-              />
-            )}
+            ) : null}
           </div>
         </div>
 
