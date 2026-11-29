@@ -942,6 +942,33 @@ function metroRawRoute(
   };
 }
 
+/**
+ * 短途步行的路线兜底。
+ *
+ * 步行路线本该和直线差不多；差出两倍以上，多半不是「真有障碍」，而是图商缺步道：
+ * 实测「鼓浪屿 → 皓月园」直线 1.9 km，返回的步行路线是 4.8 km / 100 分钟
+ * （沿环岛路绕了大半圈，图上根本没画岛内小巷）。这种数字既不真实，还会让体检
+ * 报 `LEG_TOO_LONG`，把好好的一天判成硬伤。
+ *
+ * 只在「步行 + 直线 ≤3 km + 路线超过直线 2 倍」时启用，按直线估算并标 estimated。
+ * 长距离、跨江跨海一律不动——那些地方的绕路是真实存在的。
+ */
+function clampShortWalk(
+  from: Place,
+  to: Place,
+  mode: TransportMode,
+  route: RawRoute,
+  city: string,
+): RawRoute {
+  if (mode !== "walk") return route;
+  const straightKm = placeDistance(from, to);
+  if (straightKm > 3 || route.distanceKm <= straightKm * 2) return route;
+  return {
+    ...fallbackRoute(from, to, mode, city),
+    note: "步行路线绕远（疑似缺步道数据），按直线估算",
+  };
+}
+
 async function safeRoute(
   provider: PlaceProvider,
   from: Place,
@@ -950,7 +977,8 @@ async function safeRoute(
   city: string,
 ): Promise<RawRoute> {
   try {
-    return await provider.route(from, to, mode, city);
+    const route = await provider.route(from, to, mode, city);
+    return clampShortWalk(from, to, mode, route, city);
   } catch {
     return fallbackRoute(from, to, mode, city);
   }
