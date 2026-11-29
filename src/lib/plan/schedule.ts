@@ -47,6 +47,7 @@ import {
   type DayNarrative,
 } from "./rhythm";
 import { restBufferOf, type TripVector } from "./prefs";
+import { describeArea } from "./select/narrative";
 import type { DaySeed } from "./select";
 
 type MealSlot = "lunch" | "dinner" | "cafe";
@@ -941,6 +942,33 @@ function metroRawRoute(
   };
 }
 
+/**
+ * 短途步行的路线兜底。
+ *
+ * 步行路线本该和直线差不多；差出两倍以上，多半不是「真有障碍」，而是图商缺步道：
+ * 实测「鼓浪屿 → 皓月园」直线 1.9 km，返回的步行路线是 4.8 km / 100 分钟
+ * （沿环岛路绕了大半圈，图上根本没画岛内小巷）。这种数字既不真实，还会让体检
+ * 报 `LEG_TOO_LONG`，把好好的一天判成硬伤。
+ *
+ * 只在「步行 + 直线 ≤3 km + 路线超过直线 2 倍」时启用，按直线估算并标 estimated。
+ * 长距离、跨江跨海一律不动——那些地方的绕路是真实存在的。
+ */
+function clampShortWalk(
+  from: Place,
+  to: Place,
+  mode: TransportMode,
+  route: RawRoute,
+  city: string,
+): RawRoute {
+  if (mode !== "walk") return route;
+  const straightKm = placeDistance(from, to);
+  if (straightKm > 3 || route.distanceKm <= straightKm * 2) return route;
+  return {
+    ...fallbackRoute(from, to, mode, city),
+    note: "步行路线绕远（疑似缺步道数据），按直线估算",
+  };
+}
+
 async function safeRoute(
   provider: PlaceProvider,
   from: Place,
@@ -949,7 +977,8 @@ async function safeRoute(
   city: string,
 ): Promise<RawRoute> {
   try {
-    return await provider.route(from, to, mode, city);
+    const route = await provider.route(from, to, mode, city);
+    return clampShortWalk(from, to, mode, route, city);
   } catch {
     return fallbackRoute(from, to, mode, city);
   }
@@ -1819,6 +1848,35 @@ export function lunchFix(
   return null;
 }
 
+/**
+ * 当天该标哪个片区。
+ *
+ * 选点阶段算好 area 之后，排程还会砍点（时间不够、给日落让位、撤茶歇），
+ * 标签却停在那里 —— 实测厦门 D1 标着「鼓浪屿」，实际排的是厦大 + 海湾公园，
+ * 一天下来压根没上岛。用户第一眼就会觉得引擎「连自己在哪个区都没搞清」。
+ *
+ * 这里按最终留下的景点重算。只在还剩 ≥2 个景点时替换：只剩一个点时
+ * describeArea 会退化成「西南方向」，还不如原来的具体地名有用。
+ * 远足日的「远足 · 」前缀保留。
+ */
+export function dayAreaOf(
+  stops: StopPlan[],
+  hotel: Place,
+  seedArea: string,
+): string {
+  const seen = new Set<string>();
+  const places: Place[] = [];
+  for (const stop of stops) {
+    if (stop.kind !== "sight" || stop.splitPart === 2) continue;
+    if (seen.has(stop.place.id)) continue;
+    seen.add(stop.place.id);
+    places.push(stop.place);
+  }
+  if (places.length < 2) return seedArea;
+  const prefix = seedArea.startsWith("远足") ? "远足 · " : "";
+  return `${prefix}${describeArea(places, hotel)}`;
+}
+
 export async function scheduleDay(input: ScheduleInput): Promise<ScheduleResult> {
   const warnings: string[] = [];
   const far = Boolean(input.seedDay.far);
@@ -2113,7 +2171,7 @@ export async function scheduleDay(input: ScheduleInput): Promise<ScheduleResult>
     index: input.seedDay.index,
     date: input.date,
     theme: input.seedDay.theme,
-    area: input.seedDay.area,
+    area: dayAreaOf(built.stops, input.hotel, input.seedDay.area),
     color: input.color,
     stops: built.stops,
     legs: built.legs,
