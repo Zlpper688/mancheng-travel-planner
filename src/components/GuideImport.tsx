@@ -268,11 +268,11 @@ export default function GuideImport({
           <span className="block text-[13px] font-medium text-ink">
             导入现成攻略
           </span>
-          <span className="mt-0.5 block text-[11px] text-ink-faint">
+          <span className="mt-0.5 block text-[12px] text-ink-faint">
             从攻略库选一条路线，或粘贴游记复刻
           </span>
         </span>
-        <span className="ml-auto flex items-center gap-1.5 text-[11px] text-ink-faint">
+        <span className="ml-auto flex items-center gap-1.5 text-[12px] text-ink-faint">
           {appliedCount > 0 ? `已采用 ${appliedCount} 个` : open ? "收起" : "展开"}
           <Icon
             name="chevron-down"
@@ -285,12 +285,12 @@ export default function GuideImport({
       {open ? (
         <div className="space-y-3 border-t border-line/70 px-3.5 py-3">
           {appliedCount > 0 ? (
-            <div className="flex items-center gap-2 rounded-lg bg-jade-soft px-2.5 py-2 text-[11.5px] leading-relaxed text-jade">
+            <div className="flex items-center gap-2 rounded-lg bg-jade-soft px-2.5 py-2 text-[12px] leading-relaxed text-jade">
               <Icon name="check" size={12} className="shrink-0" />
               <span className="min-w-0 flex-1">
                 已采用 {appliedCount} 个攻略点，行程已按攻略日期与顺序重排。
                 {appliedGuide ? (
-                  <span className="mt-0.5 block text-[10.5px] opacity-75">
+                  <span className="mt-0.5 block text-[12px] opacity-75">
                     来源《{appliedGuide.title}》·{" "}
                     {appliedGuide.routeTitle ??
                       `路线 ${appliedGuide.routeId.replace(/^r/, "")}`}
@@ -307,7 +307,7 @@ export default function GuideImport({
             </div>
           ) : null}
 
-          <div className="grid grid-cols-2 gap-1 rounded-full bg-paper p-0.5 text-[11.5px]">
+          <div className="grid grid-cols-2 gap-1 rounded-full bg-paper p-0.5 text-[12px]">
             <button
               type="button"
               onClick={() => setMode("library")}
@@ -337,25 +337,25 @@ export default function GuideImport({
           {mode === "library" ? (
             <div className="space-y-2">
               {loadingGuides ? (
-                <p className="flex items-center gap-2 text-[11.5px] text-ink-faint">
+                <p className="flex items-center gap-2 text-[12px] text-ink-faint">
                   <Spinner className="h-3 w-3" />
                   正在翻攻略库…
                 </p>
               ) : null}
               {libraryError ? (
-                <p className="rounded-lg bg-accent-soft px-2.5 py-2 text-[11.5px] leading-relaxed text-accent-deep">
+                <p className="rounded-lg bg-accent-soft px-2.5 py-2 text-[12px] leading-relaxed text-accent-deep">
                   {libraryError}
                 </p>
               ) : null}
               {guides && guides.length === 0 && !loadingGuides ? (
-                <p className="rounded-lg bg-paper px-2.5 py-2 text-[11.5px] leading-relaxed text-ink-soft">
+                <p className="rounded-lg bg-paper px-2.5 py-2 text-[12px] leading-relaxed text-ink-soft">
                   攻略库里还没有「{city}」的路线。可以切到「粘贴游记」，或换一座城市。
                 </p>
               ) : null}
               {guides && guides.length > 0 && activeGuide ? (
                 <>
                   <label className="block">
-                    <span className="mb-1 block text-[10.5px] tracking-[0.16em] text-ink-faint">
+                    <span className="mb-1 block text-[12px] tracking-[0.16em] text-ink-faint">
                       攻略
                     </span>
                     <select
@@ -390,7 +390,7 @@ export default function GuideImport({
                           type="button"
                           onClick={() => setActiveRouteId(route.id)}
                           className={cn(
-                            "rounded-full border px-2.5 py-1 text-[11px] transition",
+                            "rounded-full border px-2.5 py-1 text-[12px] transition",
                             active
                               ? "border-ink bg-ink text-paper"
                               : "border-line bg-card text-ink-soft hover:border-ink/25 hover:text-ink",
@@ -403,13 +403,13 @@ export default function GuideImport({
                   </div>
 
                   {activeRoute?.needsReview ? (
-                    <p className="text-[10.5px] leading-relaxed text-amber">
+                    <p className="text-[12px] leading-relaxed text-amber">
                       这条路线是从旧攻略里自动抽出来的，个别顺序可能需要你核对。
                     </p>
                   ) : null}
 
                   <div className="flex items-center gap-2">
-                    <span className="text-[10.5px] text-ink-faint">
+                    <span className="text-[12px] text-ink-faint">
                       {city}共 {guides.length} 份攻略
                     </span>
                     <button
@@ -441,7 +441,7 @@ export default function GuideImport({
                   placeholder="把游记或攻略整段贴进来，例如：Day 1 上午先去八市吃沙茶面，然后逛中山路……"
                   className="scroll-thin w-full resize-y rounded-xl border border-line bg-paper/60 px-3 py-2.5 text-[13px] leading-relaxed text-ink placeholder:text-ink-faint/85 focus:border-ink/25 focus:outline-none"
                 />
-                <span className="pointer-events-none absolute bottom-2 right-3 text-[10.5px] tabular-nums text-ink-faint">
+                <span className="pointer-events-none absolute bottom-2 right-3 text-[12px] tabular-nums text-ink-faint">
                   {text.length} / 8000
                 </span>
               </div>
@@ -472,14 +472,14 @@ export default function GuideImport({
           )}
 
           {error ? (
-            <p className="rounded-lg bg-accent-soft px-2.5 py-2 text-[11.5px] leading-relaxed text-accent-deep">
+            <p className="rounded-lg bg-accent-soft px-2.5 py-2 text-[12px] leading-relaxed text-accent-deep">
               {error}
             </p>
           ) : null}
 
           {result ? (
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2 text-[11px] text-ink-faint">
+              <div className="flex flex-wrap items-center gap-2 text-[12px] text-ink-faint">
                 <span className="rounded-full bg-paper px-2 py-0.5 text-ink-soft">
                   识别出 {result.days} 天
                 </span>
@@ -499,7 +499,7 @@ export default function GuideImport({
                       <span className="font-serif text-[13px] text-ink">
                         Day {day}
                       </span>
-                      <span className="text-[10.5px] text-ink-faint">
+                      <span className="text-[12px] text-ink-faint">
                         {stops.length} 个点
                       </span>
                     </div>
@@ -535,7 +535,7 @@ export default function GuideImport({
                                   </span>
                                 ) : null}
                               </span>
-                              <span className="mt-0.5 block truncate text-[10.5px] text-ink-faint">
+                              <span className="mt-0.5 block truncate text-[12px] text-ink-faint">
                                 {CATEGORY_LABELS[stop.place.category]} · 原文「
                                 {stop.query}」
                               </span>
@@ -549,7 +549,7 @@ export default function GuideImport({
               </div>
 
               {result.unmatched.length > 0 ? (
-                <p className="text-[10.5px] leading-relaxed text-ink-faint">
+                <p className="text-[12px] leading-relaxed text-ink-faint">
                   未在数据里找到：
                   {result.unmatched
                     .slice(0, 6)
@@ -562,13 +562,13 @@ export default function GuideImport({
               ) : null}
 
               {result.notes.length > 0 ? (
-                <p className="text-[10.5px] leading-relaxed text-ink-faint">
+                <p className="text-[12px] leading-relaxed text-ink-faint">
                   {result.notes.slice(0, 2).join(" ")}
                 </p>
               ) : null}
 
               <div className="flex items-center gap-2">
-                <span className="text-[11px] text-ink-faint">
+                <span className="text-[12px] text-ink-faint">
                   已选 {selectedStops.length} 个
                 </span>
                 <button

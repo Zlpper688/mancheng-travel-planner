@@ -106,7 +106,7 @@ export default function PlaceCatalog({
           <h2 className="font-serif text-[18px] tracking-wide text-ink">
             景点图鉴
           </h2>
-          <p className="mt-0.5 text-[10.5px] text-ink-faint">
+          <p className="mt-0.5 text-[12px] text-ink-faint">
             {catalog
               ? `${city} · 共 ${catalog.total} 个景点 · ${
                   catalog.sourceNote || "自动汇总"
@@ -116,7 +116,7 @@ export default function PlaceCatalog({
         </div>
         <div className="ml-auto flex items-center gap-2">
           {catalog ? (
-            <span className="hidden text-[10px] tabular-nums text-ink-faint sm:inline">
+            <span className="hidden text-[12px] tabular-nums text-ink-faint sm:inline">
               更新于{" "}
               {new Date(catalog.updatedAt).toLocaleTimeString("zh-CN", {
                 hour: "2-digit",
@@ -128,7 +128,7 @@ export default function PlaceCatalog({
             type="button"
             onClick={onRefresh}
             disabled={loading}
-            className="flex items-center gap-1 rounded-full border border-line bg-paper/70 px-2.5 py-1.5 text-[11px] text-ink-soft transition hover:border-ink/30 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex items-center gap-1 rounded-full border border-line bg-paper/70 px-2.5 py-1.5 text-[12px] text-ink-soft transition hover:border-ink/30 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Icon name="refresh" size={11} />
             刷新
@@ -137,7 +137,7 @@ export default function PlaceCatalog({
       </div>
 
       {catalog?.sniff ? (
-        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] leading-relaxed text-ink-faint">
+        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-relaxed text-ink-faint">
           <span className="rounded-full bg-paper-deep/70 px-2 py-0.5 font-medium text-ink-soft">
             {catalog.sniff.stage === "deep" ? "全城深挖" : "快速扫描"}
           </span>
@@ -159,14 +159,14 @@ export default function PlaceCatalog({
       ) : null}
 
       {scanning ? (
-        <div className="mt-2 flex items-center gap-2 rounded-xl border border-accent/25 bg-accent-soft/30 px-3 py-2 text-[11px] text-ink-soft">
+        <div className="mt-2 flex items-center gap-2 rounded-xl border border-accent/25 bg-accent-soft/30 px-3 py-2 text-[12px] text-ink-soft">
           <Spinner className="h-3 w-3 text-accent" />
           正在深挖全市，已显示 {catalog?.total ?? 0} 个景点，完成后自动补全…
         </div>
       ) : null}
 
       {scanNote ? (
-        <div className="mt-2 rounded-xl border border-amber/25 bg-amber-soft/35 px-3 py-2 text-[10.5px] leading-relaxed text-ink-soft">
+        <div className="mt-2 rounded-xl border border-amber/25 bg-amber-soft/35 px-3 py-2 text-[12px] leading-relaxed text-ink-soft">
           {scanNote}
         </div>
       ) : null}
@@ -258,7 +258,7 @@ export default function PlaceCatalog({
             <>
               已选 <span className="font-medium text-accent-deep">{selectedIds.length}</span>{" "}
               个景点
-              <span className="ml-1 hidden text-[10.5px] text-ink-faint sm:inline">
+              <span className="ml-1 hidden text-[12px] text-ink-faint sm:inline">
                 · 会按位置分组、分配到每天，其余时间照常自动补全
               </span>
             </>
@@ -271,7 +271,7 @@ export default function PlaceCatalog({
             <button
               type="button"
               onClick={onClear}
-              className="rounded-full px-2.5 py-1.5 text-[11.5px] text-ink-faint transition hover:text-ink"
+              className="rounded-full px-2.5 py-1.5 text-[12px] text-ink-faint transition hover:text-ink"
             >
               清空
             </button>
@@ -294,7 +294,7 @@ export default function PlaceCatalog({
           <p className="text-[12.5px] text-ink-soft">
             正在扫描 {city} 全市的景点…
           </p>
-          <p className="text-[10.5px] text-ink-faint">
+          <p className="text-[12px] text-ink-faint">
             先出快速结果，再自动深挖全城；第一次通常需要几秒到十几秒
           </p>
         </div>
@@ -302,14 +302,14 @@ export default function PlaceCatalog({
         <div className="mt-6 mb-4 rounded-xl border border-amber/30 bg-amber-soft/40 px-3 py-3 text-center">
           <p className="text-[12.5px] text-ink-soft">{error.message}</p>
           {error.hint ? (
-            <p className="mt-1 text-[10.5px] leading-relaxed text-ink-faint">
+            <p className="mt-1 text-[12px] leading-relaxed text-ink-faint">
               {error.hint}
             </p>
           ) : null}
           <button
             type="button"
             onClick={onRefresh}
-            className="mt-2 rounded-full border border-ink/15 bg-card px-3 py-1.5 text-[11.5px] text-ink transition hover:border-ink/30"
+            className="mt-2 rounded-full border border-ink/15 bg-card px-3 py-1.5 text-[12px] text-ink transition hover:border-ink/30"
           >
             再试一次
           </button>
@@ -321,7 +321,7 @@ export default function PlaceCatalog({
               {catalog.notes.slice(0, 2).map((note) => (
                 <li
                   key={note}
-                  className="flex items-start gap-1 text-[10.5px] leading-relaxed text-ink-faint"
+                  className="flex items-start gap-1 text-[12px] leading-relaxed text-ink-faint"
                 >
                   <Icon name="info" size={10} className="mt-0.5 shrink-0" />
                   {note}
@@ -362,7 +362,7 @@ export default function PlaceCatalog({
                     setTheme("all");
                     setOnlySelected(false);
                   }}
-                  className="mt-2 rounded-full border border-ink/15 bg-card px-3 py-1.5 text-[11.5px] text-ink transition hover:border-ink/30"
+                  className="mt-2 rounded-full border border-ink/15 bg-card px-3 py-1.5 text-[12px] text-ink transition hover:border-ink/30"
                 >
                   清空筛选
                 </button>
@@ -374,13 +374,13 @@ export default function PlaceCatalog({
             <button
               type="button"
               onClick={() => setLimit((value) => value + PAGE_SIZE * 2)}
-              className="mt-3 w-full rounded-xl border border-dashed border-line py-2 text-[11.5px] text-ink-soft transition hover:border-ink/30 hover:text-ink"
+              className="mt-3 w-full rounded-xl border border-dashed border-line py-2 text-[12px] text-ink-soft transition hover:border-ink/30 hover:text-ink"
             >
               展开其余 {filtered.length - visible.length} 个景点
             </button>
           ) : null}
 
-          <p className="mt-3 text-[10px] leading-relaxed text-ink-faint">
+          <p className="mt-3 text-[12px] leading-relaxed text-ink-faint">
             分类、标签、一句话介绍与热门分级均由地图数据自动派生；全城扫描会持续补全小众点位，刷新即可同步最新数据。
           </p>
         </>
@@ -407,7 +407,7 @@ function FilterChip({
       type="button"
       onClick={onClick}
       className={cn(
-        "flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] leading-none transition",
+        "flex items-center gap-1 rounded-full border px-2.5 py-1 text-[12px] leading-none transition",
         active
           ? "border-ink bg-ink text-paper"
           : "border-line bg-card/70 text-ink-soft hover:border-ink/30 hover:text-ink",
@@ -481,13 +481,13 @@ function CatalogCard({
               {tierMeta.label}
             </span>
           </div>
-          <p className="mt-1 text-[10px] text-ink-faint">
+          <p className="mt-1 text-[12px] text-ink-faint">
             {CATALOG_THEME_LABELS[entry.theme]} ·{" "}
             {CATEGORY_LABELS[entry.place.category]} · 人气{" "}
             {entry.popularity.toFixed(1)}
             {entry.duration ? ` · ${entry.duration}` : ""}
           </p>
-          <p className="mt-1 line-clamp-2 text-[11.5px] leading-relaxed text-ink-soft">
+          <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-ink-soft">
             {entry.intro}
           </p>
           {entry.tags.length ? (
@@ -526,7 +526,7 @@ function CatalogCard({
         }}
         disabled={disabled}
         className={cn(
-          "mt-2 flex w-full items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-[11px] leading-none transition",
+          "mt-2 flex w-full items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-[12px] leading-none transition",
           selected
             ? "border-accent/40 bg-card text-accent-deep hover:bg-accent-soft/50"
             : "border-line bg-paper/60 text-ink-soft hover:border-ink/30 hover:text-ink",

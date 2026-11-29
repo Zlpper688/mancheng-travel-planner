@@ -631,7 +631,7 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
           <button
             type="button"
             onClick={openWalk}
-            className="absolute bottom-[100px] right-3 z-20 inline-flex items-center gap-1.5 rounded-full border border-line/70 bg-card/94 px-3.5 py-2 text-[11.5px] text-ink-soft shadow-lift backdrop-blur transition hover:border-ink/25 hover:text-ink lg:bottom-5 lg:right-5"
+            className="absolute bottom-[100px] right-3 z-20 inline-flex items-center gap-1.5 rounded-full border border-line/70 bg-card/94 px-3.5 py-2 text-[12px] text-ink-soft shadow-lift backdrop-blur transition hover:border-ink/25 hover:text-ink lg:bottom-5 lg:right-5"
           >
             <Icon name="footprints" size={13} className="text-accent" />
             导览小人
@@ -642,10 +642,10 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
       <div className="pointer-events-none absolute left-4 top-4 z-20 lg:hidden">
         <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-line/70 bg-card/92 px-3.5 py-2 shadow-lift backdrop-blur">
           <span className="font-serif text-[15px] tracking-wide text-ink">漫城</span>
-          <span className="text-[10.5px] text-ink-faint">对话定制</span>
+          <span className="text-[12px] text-ink-faint">对话定制</span>
           <a
             href="/"
-            className="ml-1 rounded-full border border-line px-2.5 py-1 text-[10.5px] text-ink-soft transition hover:border-ink/25 hover:text-ink"
+            className="ml-1 rounded-full border border-line px-2.5 py-1 text-[12px] text-ink-soft transition hover:border-ink/25 hover:text-ink"
           >
             经典版
           </a>
@@ -703,7 +703,7 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
                 {mode === "ai" ? "对话模式" : "向导模式"}
               </button>
             </div>
-            <p className="mt-0.5 truncate text-[10.5px] text-ink-faint">
+            <p className="mt-0.5 truncate text-[12px] text-ink-faint">
               {draft.confirmed.city
                 ? `${draft.city.name} · ${draft.days} 天 · ${draft.adults + draft.children + draft.seniors} 人`
                 : "先定城市，再定时间与玩法"}
@@ -718,7 +718,7 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
             <button
               type="button"
               onClick={() => setHandbookOpen(true)}
-              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-card px-3 py-1.5 text-[11px] text-ink-soft transition hover:border-ink/25 hover:text-ink"
+              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-card px-3 py-1.5 text-[12px] text-ink-soft transition hover:border-ink/25 hover:text-ink"
             >
               <Icon name="book-open" size={12} />
               行程手册
@@ -726,7 +726,7 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
           ) : null}
           <a
             href="/"
-            className="hidden shrink-0 rounded-full border border-line px-2.5 py-1.5 text-[10.5px] text-ink-faint transition hover:border-ink/25 hover:text-ink lg:inline-flex"
+            className="hidden shrink-0 rounded-full border border-line px-2.5 py-1.5 text-[12px] text-ink-faint transition hover:border-ink/25 hover:text-ink lg:inline-flex"
           >
             经典版
           </a>
@@ -782,13 +782,13 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
             </div>
           ))}
           {busy ? (
-            <div className="flex items-center gap-2 px-1 text-[11px] text-ink-faint">
+            <div className="flex items-center gap-2 px-1 text-[12px] text-ink-faint">
               <span className="h-1.5 w-1.5 animate-soft-pulse rounded-full bg-jade" />
               正在想下一步…
             </div>
           ) : null}
           {planning ? (
-            <div className="flex items-center gap-2 px-1 text-[11px] text-ink-faint">
+            <div className="flex items-center gap-2 px-1 text-[12px] text-ink-faint">
               <span className="h-1.5 w-1.5 animate-soft-pulse rounded-full bg-amber" />
               正在安排，第一次会多等一会儿…
             </div>
@@ -827,7 +827,7 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
             </button>
           </div>
           {mode === "ai" ? (
-            <p className="mt-2 px-1 text-[10.5px] leading-relaxed text-ink-faint">
+            <p className="mt-2 px-1 text-[12px] leading-relaxed text-ink-faint">
               对话内容会发送给所配置的模型服务商用于理解需求，请不要填写身份证、手机号等敏感信息。
             </p>
           ) : null}

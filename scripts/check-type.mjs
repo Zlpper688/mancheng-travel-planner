@@ -1,12 +1,12 @@
-// 字号护栏：正文不许再用 8–9px。
-// 中文在手机上 9px 基本看不清，「正文 12 / 辅助 11 / 角标 10」这套三档
-// 写在 globals.css 的 @theme 里（text-body / text-meta / text-micro）。
-// 这里拦的是有人图省事又写回 text-[9px]。
+// 字号护栏：界面文字不许小于 12px。
+// 2026-11-29 实测：出现最多的字号是 10.5px，65% 的文字小于 12px——
+// 中文正文下限 12px（最小注脚也是 12），见视觉方案 §3.2。
+// 这里拦的是有人图省事又写回更小的硬编码字号。
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const ROOTS = ["src/components", "src/app"];
-const MIN_PX = 10;
+const MIN_PX = 12;
 const PATTERN = /text-\[(\d+(?:\.\d+)?)px\]/g;
 
 function walk(dir) {

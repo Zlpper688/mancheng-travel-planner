@@ -41,6 +41,7 @@ import { auditPlan } from "./audit";
 import { buildBudget } from "./budget";
 import { alternativesFor, buildWishlist, EXPERIENCE_DEFS } from "./experience";
 import { alignLodgingNights, planLodging } from "./lodging";
+import { explainMustCoverage } from "./must-coverage";
 import { routeArchetypeOf, type RouteArchetype } from "./route-archetype";
 import { scheduleDay } from "./schedule";
 import { distributeSelectedPlaces } from "./selected";
@@ -810,6 +811,34 @@ export async function planTrip(input: TripInput): Promise<PlanResult> {
     wishlist: wishlist.length ? wishlist : undefined,
     lodging: lodgingPlan,
   };
+
+  // 宪法三：没排进去的必去点必须给理由，不能静默丢掉。
+  // 知识库有必去清单的城市，逐个对照行程，缺口带原因码与可点的改法，
+  // 前端在「说明」页签里展示；没有知识库的城市不做（不假装有必去清单）。
+  try {
+    const kb = await readLocalKnowledge(input.city);
+    const musts = kb.places.filter((place) => place.tags?.includes("must"));
+    if (musts.length) {
+      const coverage = explainMustCoverage(plan, {
+        musts,
+        planned: [],
+        center: kb.center ?? input.center ?? null,
+        oneWayCapMin:
+          params.farOneWayCapByDays[
+            input.days <= 2 ? "twoOrLess" : input.days === 3 ? "three" : "longer"
+          ],
+        clusterKm: params.lodgingClusterKm,
+      });
+      plan.mustCoverage = coverage;
+      plan.meta.dataNotes.push(
+        coverage.missing.length
+          ? `必去点已覆盖 ${coverage.covered.length}/${coverage.total}；没排进去的 ${coverage.missing.length} 个都标了原因与改法（见「说明」页签）。`
+          : `知识库必去点已全部覆盖（${coverage.total}/${coverage.total}）。`,
+      );
+    }
+  } catch {
+    // 知识库缺失或读取失败：跳过覆盖解释，不影响行程本身。
+  }
 
   // 每一版行程都过一遍体检。规则改动后最容易出现的是「程序没报错、
   // 结果却不像人排的」，这里把它变成一条能进日志、能统计的信号。

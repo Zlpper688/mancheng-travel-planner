@@ -446,7 +446,7 @@ export default function Walkthrough({
                 disabled={!day.stops.length}
                 onClick={() => onDayChange(day.index)}
                 className={cn(
-                  "shrink-0 rounded-full px-2 py-0.5 text-[10px] transition",
+                  "shrink-0 rounded-full px-2 py-0.5 text-[12px] transition",
                   day.index === dayIndex
                     ? "bg-ink text-paper"
                     : "border border-line text-ink-soft hover:border-ink/25 hover:text-ink",
@@ -529,7 +529,7 @@ export default function Walkthrough({
               <h3 className="mt-0.5 font-serif text-[17px] leading-snug text-ink">
                 前往 {current.toName}
               </h3>
-              <p className="mt-0.5 text-[10.5px] text-ink-faint">
+              <p className="mt-0.5 text-[12px] text-ink-faint">
                 {WALK_MODE_LABELS[current.mode]} {current.durationMin} 分钟 ·{" "}
                 {countdown(current.km)}
               </p>
@@ -546,7 +546,7 @@ export default function Walkthrough({
                 <h3 className="font-serif text-[17px] leading-snug text-ink">
                   {stopTitle(dwellStop)}
                 </h3>
-                <p className="text-[10.5px] text-ink-faint">
+                <p className="text-[12px] text-ink-faint">
                   {clockRange(dwellStop.startMin, dwellStop.endMin)} ·{" "}
                   {dwellStop.flexible
                     ? "现场选"
@@ -559,7 +559,7 @@ export default function Walkthrough({
                   : (dwellStop.note ?? "慢慢逛，不用赶。")}
               </p>
               {!dwellStop.flexible && dwellStop.tips[0] ? (
-                <p className="mt-1 line-clamp-1 text-[11px] leading-relaxed text-ink-faint">
+                <p className="mt-1 line-clamp-1 text-[12px] leading-relaxed text-ink-faint">
                   <span className="font-medium text-jade">
                     {dwellStop.tips[0].title}
                   </span>
@@ -571,7 +571,7 @@ export default function Walkthrough({
               (dwellStop.ticket ||
                 dwellStop.openHours ||
                 dwellStop.attrs.length) ? (
-                <p className="mt-1 truncate text-[10px] text-ink-faint">
+                <p className="mt-1 truncate text-[12px] text-ink-faint">
                   {[
                     dwellStop.ticket ? `门票 ¥${dwellStop.ticket}` : null,
                     dwellStop.openHours,
@@ -599,7 +599,7 @@ export default function Walkthrough({
             <button
               type="button"
               onClick={restart}
-              className="inline-flex h-8 items-center gap-1 rounded-full bg-ink px-3 text-[11px] text-paper transition hover:bg-ink/90"
+              className="inline-flex h-8 items-center gap-1 rounded-full bg-ink px-3 text-[12px] text-paper transition hover:bg-ink/90"
             >
               <Icon name="refresh" size={11} />
               再看一遍
@@ -627,7 +627,7 @@ export default function Walkthrough({
           >
             <Icon name="next" size={13} />
           </button>
-          <span className="ml-1 text-[10px] text-ink-faint">
+          <span className="ml-1 text-[12px] text-ink-faint">
             {done ? "导览结束" : playing ? "讲解中" : "已暂停"}
           </span>
           <div className="ml-auto flex items-center gap-1.5">
@@ -635,7 +635,7 @@ export default function Walkthrough({
               <button
                 type="button"
                 onClick={() => onFocusStop(dwellStop.placeId)}
-                className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-[10.5px] text-ink-soft transition hover:border-ink/25 hover:text-ink"
+                className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-[12px] text-ink-soft transition hover:border-ink/25 hover:text-ink"
               >
                 <Icon name="book-open" size={10} />
                 在手册里看
@@ -645,7 +645,7 @@ export default function Walkthrough({
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-[10.5px] text-ink-soft transition hover:border-ink/25 hover:text-ink"
+                className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-[12px] text-ink-soft transition hover:border-ink/25 hover:text-ink"
               >
                 结束
               </button>

@@ -61,7 +61,7 @@ function CardShell({
     <div className="mt-2 rounded-2xl border border-line/70 bg-paper/55 p-3">
       <p className="text-[12.5px] font-medium leading-snug text-ink">{title}</p>
       {hint ? (
-        <p className="mt-0.5 text-[11px] leading-relaxed text-ink-faint">{hint}</p>
+        <p className="mt-0.5 text-[12px] leading-relaxed text-ink-faint">{hint}</p>
       ) : null}
       <div className="mt-2.5">{children}</div>
     </div>
@@ -137,7 +137,7 @@ function CityCard({
           className="w-full rounded-xl border border-line bg-card px-3 py-2 text-[13px] text-ink outline-none placeholder:text-ink-faint/70 focus:border-jade/50"
         />
         {searching ? (
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-ink-faint">
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-ink-faint">
             查找中
           </span>
         ) : null}
@@ -156,7 +156,7 @@ function CityCard({
                 <span className="block truncate text-[12.5px] text-ink">
                   {place.name}
                 </span>
-                <span className="block truncate text-[10.5px] text-ink-faint">
+                <span className="block truncate text-[12px] text-ink-faint">
                   {place.address ?? "选择这座城市"}
                 </span>
               </span>
@@ -165,7 +165,7 @@ function CityCard({
           ))}
         </div>
       ) : searched && !searching ? (
-        <p className="text-[11px] text-ink-faint">
+        <p className="text-[12px] text-ink-faint">
           没找到这座城市，换一个名字或直接点上面的常用城市。
         </p>
       ) : null}
@@ -188,7 +188,7 @@ function DateCard({
 
   return (
     <div className="space-y-2.5">
-      <label className="block text-[11px] text-ink-faint">
+      <label className="block text-[12px] text-ink-faint">
         出发日期
         <input
           type="date"
@@ -200,7 +200,7 @@ function DateCard({
         />
       </label>
       <div>
-        <p className="text-[11px] text-ink-faint">玩几天</p>
+        <p className="text-[12px] text-ink-faint">玩几天</p>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {DAY_CHOICES.map((value) => (
             <OptionButton
@@ -280,7 +280,7 @@ function PartyCard({
       {stepper("儿童", children, 0, 9, setChildren)}
       {stepper("老人（60 岁以上）", seniors, 0, 9, setSeniors)}
       {total < 1 ? (
-        <p className="text-[11px] text-ink-faint">至少要有 1 位同行者才能开始安排。</p>
+        <p className="text-[12px] text-ink-faint">至少要有 1 位同行者才能开始安排。</p>
       ) : null}
       <button
         type="button"
@@ -365,7 +365,7 @@ function StyleCard({
         ))}
       </div>
       <div>
-        <p className="text-[11px] text-ink-faint">
+        <p className="text-[12px] text-ink-faint">
           {cityName ? `${cityName}适合玩什么` : "一定要做的事"}
         </p>
         {cityName ? (
@@ -386,7 +386,7 @@ function StyleCard({
       </div>
       {onSay ? (
         <div>
-          <p className="text-[11px] text-ink-faint">更想用自己的话说？</p>
+          <p className="text-[12px] text-ink-faint">更想用自己的话说？</p>
           <textarea
             value={note}
             onChange={(event) => setNote(event.target.value.slice(0, 200))}
@@ -404,7 +404,7 @@ function StyleCard({
             type="button"
             disabled={disabled || !note.trim()}
             onClick={say}
-            className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-ink/20 px-3.5 py-1.5 text-[11.5px] text-ink transition hover:border-ink/40 disabled:opacity-40"
+            className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-ink/20 px-3.5 py-1.5 text-[12px] text-ink transition hover:border-ink/40 disabled:opacity-40"
           >
             按这句话来
             <Icon name="chevron-right" size={11} />
@@ -425,7 +425,7 @@ function StyleCard({
           type="button"
           disabled={disabled}
           onClick={() => onApply({ styles: [], experiences: [] })}
-          className="text-[11.5px] text-ink-faint transition hover:text-ink-soft disabled:opacity-40"
+          className="text-[12px] text-ink-faint transition hover:text-ink-soft disabled:opacity-40"
         >
           跳过
         </button>
@@ -507,7 +507,7 @@ function HotelCard({
         className="w-full rounded-xl border border-line bg-card px-3 py-2 text-[13px] text-ink outline-none placeholder:text-ink-faint/70 focus:border-jade/50"
       />
       {searching ? (
-        <p className="text-[11px] text-ink-faint">查找中…</p>
+        <p className="text-[12px] text-ink-faint">查找中…</p>
       ) : results.length ? (
         <div className="space-y-1">
           {results.map((place) => (
@@ -522,7 +522,7 @@ function HotelCard({
                 <span className="block truncate text-[12.5px] text-ink">
                   {place.name}
                 </span>
-                <span className="block truncate text-[10.5px] text-ink-faint">
+                <span className="block truncate text-[12px] text-ink-faint">
                   {place.address ?? place.name}
                 </span>
               </span>
@@ -531,7 +531,7 @@ function HotelCard({
           ))}
         </div>
       ) : null}
-      <p className="text-[10.5px] leading-relaxed text-ink-faint">
+      <p className="text-[12px] leading-relaxed text-ink-faint">
         {draft.hotelUndecided
           ? "当前：还没定，安排时会按景点分布推荐落脚片区"
           : `当前：${draft.hotel.name}${
@@ -601,8 +601,8 @@ function ConfirmCard({
       <dl className="space-y-1.5">
         {rows.map(([label, value]) => (
           <div key={label} className="flex items-start justify-between gap-3">
-            <dt className="shrink-0 text-[11px] text-ink-faint">{label}</dt>
-            <dd className="min-w-0 text-right text-[11.5px] leading-snug text-ink-soft">
+            <dt className="shrink-0 text-[12px] text-ink-faint">{label}</dt>
+            <dd className="min-w-0 text-right text-[12px] leading-snug text-ink-soft">
               {value}
             </dd>
           </div>
