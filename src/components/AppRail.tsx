@@ -15,7 +15,7 @@ import Link from "next/link";
 import { Icon } from "./Icon";
 import { cn } from "./ui";
 
-export type AppView = "plan" | "workspace" | "catalog" | "todo" | "health";
+export type AppView = "overview" | "workspace" | "catalog" | "todo" | "health";
 
 interface RailEntry {
   id: AppView;
@@ -27,7 +27,12 @@ interface RailEntry {
 }
 
 const PRIMARY: RailEntry[] = [
-  { id: "plan", label: "概览", icon: "layout", hint: "整趟行程：图文攻略、逐日行程、预算、说明" },
+  {
+    id: "overview",
+    label: "概览",
+    icon: "layout",
+    hint: "整趟行程：每天的样子、两版对比、行前待办、必去点覆盖、住哪、预算",
+  },
   { id: "workspace", label: "逐日", icon: "list", hint: "一天的时间轴 + 地图 + 站点细节", needsPlan: true },
   { id: "catalog", label: "图鉴", icon: "compass", hint: "这座城有哪些地方值得去，选好再排" },
   { id: "todo", label: "待办", icon: "checklist", hint: "行前要订的票、要预约的馆、要带的证件", needsPlan: true },
