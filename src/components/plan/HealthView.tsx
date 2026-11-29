@@ -130,7 +130,7 @@ export default function HealthView({
           coverage ? `${coverage.covered.length}/${coverage.total}` : "—",
           "必去点覆盖",
           coverage
-            ? "本地知识库里的必去点，排进去了几个。没排的都在「说明」里写了原因。"
+            ? "本地知识库里的必去点，排进去了几个。没排进去的在概览页的必去清单里逐条写了原因。"
             : "这座城市还没有本地知识库，不做必去点统计，也不假装做过。",
           coverage && coverage.missing.length ? "warn" : "ok",
         )}
@@ -254,6 +254,13 @@ export default function HealthView({
                 <dt className="text-ink-faint">数据源</dt>
                 <dd className="min-w-0 truncate text-right font-medium text-ink" title={plan.meta.sourceNote}>
                   {plan.meta.sourceNote || plan.meta.source}
+                </dd>
+              </div>
+              {/* 原来藏在「说明」页签最后一行；页签拆成页面后放这里，和体检记录在一起。 */}
+              <div className="flex items-baseline justify-between gap-2 py-1.5">
+                <dt className="text-ink-faint">生成时间</dt>
+                <dd className="tnum font-medium text-ink">
+                  {new Date(plan.meta.generatedAt).toLocaleString("zh-CN", { hour12: false })}
                 </dd>
               </div>
             </dl>

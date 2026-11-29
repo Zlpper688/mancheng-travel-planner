@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CatalogResult } from "@/lib/catalog";
-import { QUICK_CITIES } from "@/lib/constants";
+import { PACES, QUICK_CITIES } from "@/lib/constants";
 import type {
   BudgetTier,
   CityOption,
@@ -34,6 +34,8 @@ import PlaceCatalog from "./PlaceCatalog";
 import PlanPanel from "./PlanPanel";
 import AppRail, { type AppView } from "./AppRail";
 import DayWorkspace from "./plan/DayWorkspace";
+import OverviewView from "./plan/OverviewView";
+import type { VariantOption } from "@/lib/plan/variant-summary";
 import HealthView from "./plan/HealthView";
 import TodoView from "./plan/TodoView";
 import VersionSwitch from "./plan/VersionSwitch";
@@ -173,7 +175,7 @@ export default function PlannerApp({
   const [slimDays, setSlimDays] = useState<Record<number, number>>({});
   const [guideResetKey, setGuideResetKey] = useState(0);
 
-  const [view, setView] = useState<AppView>("plan");
+  const [view, setView] = useState<AppView>("overview");
   /** 生成-体检-修订循环的原始记录，诊断页拿它说明「引擎做了什么」。 */
   const [refine, setRefine] = useState<PlanResponse["refine"] | null>(null);
   /** xl（≥1280px）以上才有三栏空间跑「逐日工作台」；窄屏保持原布局。 */
@@ -211,8 +213,16 @@ export default function PlannerApp({
     null,
   );
   const [toast, setToast] = useState<string | null>(null);
+  /**
+   * 概览页「版本可选」里**另一版**的实测摘要。
+   * 由 /api/variants 在行程排完之后后台补上：它要多跑一次排线（热缓存 ~0.6 秒），
+   * 放进主请求就是给首屏加时延，所以单独发、失败也不影响任何东西。
+   */
+  const [variantBriefs, setVariantBriefs] = useState<VariantOption[] | null>(null);
 
   const seqRef = useRef(0);
+  const briefSeqRef = useRef(0);
+  const briefControllerRef = useRef<AbortController | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const autoRef = useRef(false);
   const catalogAbortRef = useRef<AbortController | null>(null);
@@ -417,6 +427,35 @@ export default function PlannerApp({
     void requestPlan(overrides);
   }
 
+  /**
+   * 后台把另一版也排一遍，供概览页并排比较。
+   *
+   * 为什么不并进 /api/plan：那一版只用于「点之前先看看」，晚半秒到没关系；
+   * 并进主请求等于让每个用户都为一次可能不看的东西多等一秒。
+   * 失败就保持 null——卡片退化成「点一下按这一版重排」，功能不受影响。
+   */
+  async function requestVariantBriefs(body: TripInput) {
+    const seq = ++briefSeqRef.current;
+    briefControllerRef.current?.abort();
+    const controller = new AbortController();
+    briefControllerRef.current = controller;
+    setVariantBriefs(null);
+    try {
+      const response = await fetch("/api/variants", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+      if (!response.ok) return;
+      const data = (await response.json()) as { variants?: VariantOption[] };
+      if (seq !== briefSeqRef.current || !data.variants?.length) return;
+      setVariantBriefs(data.variants);
+    } catch {
+      // 取消或网络失败都不提示：这是锦上添花的一次计算。
+    }
+  }
+
   async function requestPlan(overrides: PlanOverrides = {}) {
     const nextCity = overrides.city ?? city;
     const nextHotel =
@@ -485,6 +524,8 @@ export default function PlannerApp({
       const nextPlan = outcome.data.plan;
       setPlan(nextPlan);
       setRefine(outcome.data.refine ?? null);
+      // 排完了再去问「另一版长什么样」：这一步不影响这一版能不能看。
+      void requestVariantBriefs(body);
       finishGuide();
       // 只有真的排出来了才认这一版：中途失败时地址栏应停留在上一版。
       syncUrl(currentRecipe(overrides));
@@ -776,7 +817,7 @@ export default function PlannerApp({
   function handlePlanSelected() {
     if (!selectedPlaces.length) return;
     const count = selectedPlaces.length;
-    setView("plan");
+    setView("overview");
     setToast(`已锁定 ${count} 个自选景点，正在按位置分组安排。`);
     window.setTimeout(() => {
       document
@@ -969,10 +1010,11 @@ export default function PlannerApp({
   const busy = loading || reverseLoading;
   const selectedIds = selectedPlaces.map((place) => place.id);
 
-  const immersive =
-    Boolean(plan) && wide && (view === "workspace" || view === "todo" || view === "health");
+  // 除了「图鉴」（必须留地图做点选），xl 以上的页面都是整幅内容：
+  // 概览按设计稿是两列卡片、没有地图；逐日自带地图；待办与诊断是文档页。
+  const immersive = Boolean(plan) && wide && view !== "catalog";
   const VIEW_TITLE: Record<AppView, string> = {
-    plan: "概览",
+    overview: "概览",
     workspace: "逐日",
     catalog: "图鉴",
     todo: "待办",
@@ -1056,15 +1098,6 @@ export default function PlannerApp({
               <Icon name="footprints" size={11} />
               <span className="hidden sm:inline">旅行记录</span>
             </Link>
-            <button
-              type="button"
-              onClick={() => setPrefsOpen(true)}
-              title="调整偏好：城市、住处、天数、节奏、预算"
-              className="hidden items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1.5 text-micro text-ink-soft transition hover:border-ink/25 hover:text-ink xl:inline-flex"
-            >
-              <Icon name="settings" size={12} />
-              调整偏好
-            </button>
             {plan ? (
               <div className="hidden items-center gap-1.5 xl:flex">
                 <button
@@ -1247,16 +1280,16 @@ export default function PlannerApp({
             <div className="mb-2 flex w-fit items-center gap-1 rounded-full border border-line/70 bg-card/70 p-1 xl:hidden">
               <button
                 type="button"
-                onClick={() => handleViewChange("plan")}
+                onClick={() => handleViewChange("overview")}
                 className={cn(
                   "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-micro transition",
-                  view === "plan"
+                  view === "overview"
                     ? "bg-ink text-paper shadow-[0_8px_18px_-14px_rgba(35,42,36,0.8)]"
                     : "text-ink-soft hover:text-ink",
                 )}
               >
                 <Icon name="route" size={12} />
-                行程方案
+                行程概览
               </button>
               <button
                 type="button"
@@ -1310,7 +1343,28 @@ export default function PlannerApp({
               </button>
             </div>
 
-            {plan && view === "workspace" && wide ? (
+            {!plan ? (
+              <PlanPanel
+                plan={null}
+                loading={loading}
+                error={error}
+                activeDay={activeDay}
+                focus={focus}
+                hotelName={hotel?.name ?? "落脚片区"}
+                onActiveDay={handleActiveDay}
+                onFocusStop={handleFocusStop}
+                variant={variant}
+                onVariant={handleVariant}
+                onSaveJournal={handleSaveJournal}
+                onGenerate={() => void requestPlan()}
+                lockedIds={lockedPlaces.map((item) => item.place.id)}
+                onToggleLock={handleToggleLock}
+                onReplaceStop={handleReplaceStop}
+                onRemoveStop={handleRemoveStop}
+                onShare={handleShare}
+                onCopyGuide={handleCopyGuide}
+              />
+            ) : view === "workspace" && wide ? (
               <DayWorkspace
                 plan={plan}
                 activeDay={activeDay}
@@ -1345,17 +1399,16 @@ export default function PlannerApp({
                   </div>
                 }
               />
-            ) : view === "todo" && plan ? (
-              <TodoView plan={plan} city={city.name} hotelName={hotel?.name ?? "落脚片区"} loading={loading} />
-            ) : view === "health" && plan ? (
-              <HealthView plan={plan} refine={refine} loading={loading} />
-            ) : view === "plan" || !plan ? (
+            ) : view === "workspace" ? (
+              /* 窄屏没有三栏空间：逐日改用页签版（时间轴 / 图文攻略 / 预算），
+                 其中「图文攻略」在 xl 上已经并入逐日页（每站带图），只有这里还留着整页版本。 */
               <PlanPanel
                 plan={plan}
                 loading={loading}
                 error={error}
                 activeDay={activeDay}
                 focus={focus}
+                initialTab="plan"
                 hotelName={hotel?.name ?? "落脚片区"}
                 onActiveDay={handleActiveDay}
                 onFocusStop={handleFocusStop}
@@ -1369,6 +1422,27 @@ export default function PlannerApp({
                 onRemoveStop={handleRemoveStop}
                 onShare={handleShare}
                 onCopyGuide={handleCopyGuide}
+              />
+            ) : view === "todo" ? (
+              <TodoView plan={plan} city={city.name} hotelName={hotel?.name ?? "落脚片区"} loading={loading} />
+            ) : view === "health" ? (
+              <HealthView plan={plan} refine={refine} loading={loading} />
+            ) : view === "overview" ? (
+              <OverviewView
+                plan={plan}
+                variant={variant}
+                onVariant={handleVariant}
+                briefs={variantBriefs}
+                styles={styles}
+                paceLabel={PACES[pace].label}
+                hotelName={hotel?.name ?? mainBase?.name ?? "落脚片区"}
+                loading={loading}
+                onPrefs={() => setPrefsOpen(true)}
+                onOpenDay={(day) => {
+                  handleActiveDay(day);
+                  handleViewChange("workspace");
+                }}
+                onOpenView={handleViewChange}
               />
             ) : (
               <PlaceCatalog

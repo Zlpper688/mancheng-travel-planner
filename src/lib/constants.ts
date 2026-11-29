@@ -342,3 +342,17 @@ Day 3｜环岛路看海
 傍晚在黄厝海滩看日落，回住处。`;
 
 export const DEMO_CITY = "厦门";
+
+/**
+ * 预算各项的表示色。
+ *
+ * 只承担「这是哪一项」，不承担「好不好看」：住宿绿、餐饮赭、门票金、
+ * 交通蓝、零花紫。概览页的预算条与展开后的明细用同一份，免得两处颜色对不上。
+ */
+export const BUDGET_COLORS: Record<string, string> = {
+  hotel: "#2f6a52",
+  food: "#c15a36",
+  ticket: "#a97725",
+  transport: "#435e8c",
+  misc: "#7b4e6e",
+};

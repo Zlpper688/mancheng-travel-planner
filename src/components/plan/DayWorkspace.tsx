@@ -16,6 +16,8 @@ import { navUrl, ticketSearchUrl, hasTicketInfo } from "@/lib/booking";
 import type { EnergyPoint, PlanResult, StopPlan } from "@/lib/types";
 import { cn } from "../ui";
 import { Icon } from "../Icon";
+import PlacePhoto from "../PlacePhoto";
+import DayRibbon from "./DayRibbon";
 
 const MODE_LABEL: Record<string, string> = {
   walk: "步行",
@@ -38,111 +40,6 @@ const dur = (minutes: number) =>
   minutes >= 60
     ? `${Math.floor(minutes / 60)} 小时${minutes % 60 ? ` ${minutes % 60} 分` : ""}`
     : `${Math.round(minutes)} 分钟`;
-
-type BlockKind = "sight" | "meal" | "cafe" | "leg" | "buffer" | "gap";
-interface RibbonBlock {
-  from: number;
-  to: number;
-  kind: BlockKind;
-}
-
-/** 一天的密度条：游览/吃饭/在路上/缓冲/空档，按真实时间比例铺满一格。 */
-function DayRibbon({ plan, dayIndex }: { plan: PlanResult; dayIndex: number }) {
-  const day = plan.days[dayIndex - 1];
-  if (!day) return null;
-  const { blocks, ax0, ax1 } = useMemo(() => {
-    const allStart = Math.min(...plan.days.map((d) => d.startMin));
-    const allEnd = Math.max(...plan.days.map((d) => d.endMin));
-    const ax0 = Math.floor(allStart / 60) * 60 - 30;
-    const ax1 = Math.ceil(allEnd / 60) * 60 + 30;
-    const pct = (m: number) => ((m - ax0) / (ax1 - ax0)) * 100;
-    const out: Array<RibbonBlock & { left: number; width: number }> = [];
-    let prev = ax0;
-    const push = (from: number, to: number, kind: BlockKind) => {
-      if (to <= from) return;
-      if (from > prev) out.push({ from: prev, to: from, kind: "buffer", left: pct(prev), width: pct(from) - pct(prev) });
-      out.push({ from, to, kind, left: pct(from), width: pct(to) - pct(from) });
-      prev = to;
-    };
-    let cursor = day.startMin;
-    day.stops.forEach((stop, i) => {
-      const leg = day.legs[i];
-      if (!leg) return;
-      push(cursor, leg.departMin, "buffer");
-      push(leg.departMin, leg.arriveMin, "leg");
-      push(leg.arriveMin, stop.startMin, stop.startMin - leg.arriveMin >= 45 ? "gap" : "buffer");
-      push(stop.startMin, stop.endMin, stop.kind);
-      cursor = stop.endMin;
-    });
-    const back = day.legs[day.stops.length];
-    if (back) {
-      push(cursor, back.departMin, "buffer");
-      push(back.departMin, back.arriveMin, "leg");
-    }
-    return { blocks: out, ax0, ax1 };
-  }, [plan, dayIndex, day]);
-
-  const color = (kind: BlockKind) =>
-    kind === "leg"
-      ? "var(--color-line)"
-      : kind === "buffer"
-        ? "var(--color-paper-deep)"
-        : kind === "meal" || kind === "cafe"
-          ? "#B8860F"
-          : day.color;
-  const ticks = useMemo(() => {
-    const out: number[] = [];
-    for (let h = Math.ceil(ax0 / 60); h <= Math.floor(ax1 / 60); h += 2) out.push(h);
-    return out;
-  }, [ax0, ax1]);
-
-  return (
-    <div>
-      <div className="flex h-5 overflow-hidden rounded bg-paper-deep">
-        {blocks.map((block, i) => (
-          <span
-            key={i}
-            title={`${pad(block.from)}–${pad(block.to)}`}
-            className={cn(block.kind === "gap" && "gap-stripes")}
-            style={{
-              marginLeft: `${block.left}%`,
-              width: `${Math.max(0.4, block.width)}%`,
-              background: color(block.kind),
-            }}
-          />
-        ))}
-      </div>
-      <div className="relative mt-1 h-4 text-micro text-ink-faint">
-        {ticks.map((h) => (
-          <span
-            key={h}
-            className="tnum absolute -translate-x-1/2"
-            style={{ left: `${((h * 60 - ax0) / (ax1 - ax0)) * 100}%` }}
-          >
-            {String(h).padStart(2, "0")}
-          </span>
-        ))}
-      </div>
-      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 border-t border-line/70 pt-1.5 text-micro text-ink-faint">
-        <span className="flex items-center gap-1.5">
-          <i className="h-2.5 w-2.5 rounded-sm" style={{ background: day.color }} />游览
-        </span>
-        <span className="flex items-center gap-1.5">
-          <i className="h-2.5 w-2.5 rounded-sm bg-[#B8860F]" />吃饭
-        </span>
-        <span className="flex items-center gap-1.5">
-          <i className="h-2.5 w-2.5 rounded-sm bg-line" />在路上
-        </span>
-        <span className="flex items-center gap-1.5">
-          <i className="h-2.5 w-2.5 rounded-sm bg-paper-deep" />缓冲
-        </span>
-        <span className="flex items-center gap-1.5">
-          <i className="gap-stripes h-2.5 w-2.5 rounded-sm" />空档 ≥45 分
-        </span>
-      </div>
-    </div>
-  );
-}
 
 function EnergyCurve({ points, color }: { points: EnergyPoint[]; color: string }) {
   if (points.length < 2) return null;
@@ -442,7 +339,7 @@ export default function DayWorkspace({
                     }}
                     aria-current={isSelected || isFocused}
                     className={cn(
-                      "relative grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-xl border p-2.5 pl-[42px] text-left transition",
+                      "relative grid w-full grid-cols-[minmax(0,1fr)_auto_44px] items-center gap-x-2.5 gap-y-1 rounded-xl border p-2.5 pl-[42px] text-left transition",
                       isSelected || isFocused
                         ? "border-line bg-card shadow-[0_8px_18px_-14px_rgba(21,32,28,0.5)]"
                         : "border-transparent hover:bg-paper/80",
@@ -483,6 +380,31 @@ export default function DayWorkspace({
                       {pad(stop.startMin)}
                       <small className="block text-micro font-normal text-ink-faint">至 {pad(stop.endMin)}</small>
                     </span>
+                    {/* 缩略图：设计稿里每一站后面跟一张实景，点开右栏是大图。
+                        饭点不配图——搜出来的多是同类示意，摆在行程里像在冒充这家店。 */}
+                    {stop.kind === "sight" ? (
+                      <PlacePhoto
+                        name={stop.place.name}
+                        city={city}
+                        lat={stop.place.lat}
+                        lng={stop.place.lng}
+                        qid={stop.place.wikidataId}
+                        image={stop.place.image}
+                        commons={stop.place.commons}
+                        category={stop.place.category}
+                        aspect="aspect-square"
+                        className="h-11 w-11 shrink-0 rounded-lg"
+                        compact
+                        hideCredit
+                      />
+                    ) : (
+                      <span
+                        aria-hidden
+                        className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-paper text-ink-faint"
+                      >
+                        <Icon name={stop.kind === "cafe" ? "coffee" : "utensils"} size={15} />
+                      </span>
+                    )}
                   </button>
                 </div>
               );
@@ -534,6 +456,19 @@ export default function DayWorkspace({
             const lowName = day.energy?.lowPlaceId === s.place.id;
             return (
               <div>
+                {s.kind === "sight" ? (
+                  <PlacePhoto
+                    name={s.place.name}
+                    city={city}
+                    lat={s.place.lat}
+                    lng={s.place.lng}
+                    qid={s.place.wikidataId}
+                    image={s.place.image}
+                    commons={s.place.commons}
+                    category={s.place.category}
+                    className="mb-3 rounded-xl"
+                  />
+                ) : null}
                 <p className="text-micro text-ink-faint">第 {day.index} 天 · 第 {s.order} 站</p>
                 <h3 className="mt-0.5 text-h3 font-semibold leading-snug text-ink">{s.place.name}</h3>
                 <p className="mt-1 text-meta text-ink-soft">

@@ -103,7 +103,7 @@ export function checkPlanRate(ip: string): LimitDecision {
  *   photo   多级回退 + 共享资源串行，但单次便宜、页面会并发发起
  *   search  随输入触发，阈值放宽，真正的大头由 prefetch 开关和每日额度兜
  */
-export type LimitedRoute = "chat" | "catalog" | "guide" | "photo" | "search";
+export type LimitedRoute = "chat" | "catalog" | "guide" | "photo" | "search" | "variants";
 
 const ROUTE_BUDGET: Record<
   LimitedRoute,
@@ -128,6 +128,12 @@ const ROUTE_BUDGET: Record<
   search: [
     { limit: 60, windowMs: 60_000 },
     { limit: 600, windowMs: 3_600_000 },
+  ],
+  // 概览页的「版本可选」为比一版会跑两次排线，但结果按输入缓存，
+  // 同一趟来回切只算一次。阈值给得比 plan 松，卡住的只是「刷不同输入」。
+  variants: [
+    { limit: 30, windowMs: 60_000 },
+    { limit: 180, windowMs: 3_600_000 },
   ],
 };
 

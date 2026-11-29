@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import {
+  BUDGET_COLORS,
   CATEGORY_ICONS,
   CATEGORY_LABELS,
   STOP_KIND_LABELS,
@@ -44,6 +45,8 @@ type Tab = "guide" | "plan" | "budget" | "notes";
 export interface PlanPanelProps {
   plan: PlanResult | null;
   loading: boolean;
+  /** 打开时先落在哪个页签；窄屏的「逐日」会直接指定 plan。 */
+  initialTab?: Tab;
   error: { message: string; hint?: string } | null;
   activeDay: number | "all";
   focus?: { placeId: string; nonce: number } | null;
@@ -74,14 +77,6 @@ const SHORT_MODE: Record<TransportMode, string> = {
   walk: "步行",
   transit: "公交",
   taxi: "打车",
-};
-
-const BUDGET_COLORS: Record<string, string> = {
-  hotel: "#2f6a52",
-  food: "#c15a36",
-  ticket: "#a97725",
-  transport: "#435e8c",
-  misc: "#7b4e6e",
 };
 
 const TABS: { id: Tab; label: string }[] = [
@@ -668,6 +663,7 @@ function BudgetRow({
 export default function PlanPanel({
   plan,
   loading,
+  initialTab = "guide",
   error,
   activeDay,
   focus,
@@ -686,7 +682,7 @@ export default function PlanPanel({
   onShare,
   onCopyGuide,
 }: PlanPanelProps) {
-  const [tab, setTab] = useState<Tab>("guide");
+  const [tab, setTab] = useState<Tab>(initialTab);
   /** 展开的预算条目：一次只看一项细节，避免把面板塞满。 */
   const [openBudget, setOpenBudget] = useState<string | null>(null);
 
@@ -798,27 +794,31 @@ export default function PlanPanel({
           <LodgingCard lodging={plan.lodging} />
         ) : null}
 
+        {/* 页签一行放得下就并排，放不下就横滑：
+            460px 的手机上，原来的 flex 会把「图文攻略」挤成两行、把「预算」挤成竖排。 */}
         {plan ? (
           <div className="mt-3 flex items-center gap-1">
-            {TABS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setTab(item.id)}
-                className={cn(
-                  "relative px-3.5 py-2.5 text-meta transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40",
-                  tab === item.id
-                    ? "text-ink"
-                    : "text-ink-faint hover:text-ink-soft",
-                )}
-              >
-                {item.label}
-                {tab === item.id ? (
-                  <span className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-accent" />
-                ) : null}
-              </button>
-            ))}
-            <div className="ml-auto flex items-center gap-1.5 pb-1.5">
+            <div className="scroll-thin -mx-1 flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto px-1">
+              {TABS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTab(item.id)}
+                  className={cn(
+                    "relative shrink-0 whitespace-nowrap px-3 py-2.5 text-meta transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40",
+                    tab === item.id
+                      ? "text-ink"
+                      : "text-ink-faint hover:text-ink-soft",
+                  )}
+                >
+                  {item.label}
+                  {tab === item.id ? (
+                    <span className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-accent" />
+                  ) : null}
+                </button>
+              ))}
+            </div>
+            <div className="ml-auto flex shrink-0 items-center gap-1.5 pb-1.5">
               {onShare ? (
               <button
                 type="button"
