@@ -14,15 +14,17 @@ import Link from "next/link";
 
 import { Icon } from "./Icon";
 import { cn } from "./ui";
+import type { AppView } from "@/lib/view-target";
 
-export type AppView = "overview" | "workspace" | "catalog" | "todo" | "health";
+/** 视图 id 与「该渲染哪一页」的判定在 lib/view-target.ts，这里只做导航。 */
+export type { AppView };
 
 interface RailEntry {
   id: AppView;
   label: string;
   icon: string;
   hint: string;
-  /** 没排出行程时不可点：这几个页读的都是 PlanResult。 */
+  /** 这一页读的是 PlanResult：没行程时点进去是「先排一版」的落地页，而不是灰掉。 */
   needsPlan?: boolean;
 }
 
@@ -73,22 +75,26 @@ export default function AppRail({
       </Link>
 
       {PRIMARY.map((item) => {
-        const disabled = Boolean(item.needsPlan) && !hasPlan;
         const active = view === item.id;
+        // 缺行程时这一项**不 disable**：disable 的按钮就是「点了没反应」。
+        // 点进去会落到「先排一版」的落地页（逐日/待办/诊断共用 NeedsPlan），
+        // 那一页说清这页是干什么的，并直接给「生成」按钮。
+        const pending = Boolean(item.needsPlan) && !hasPlan;
         return (
           <button
             key={item.id}
             type="button"
-            disabled={disabled}
             onClick={() => onView(item.id)}
             aria-current={active ? "page" : undefined}
-            title={disabled ? "先排出一版行程，这一页才有内容" : item.hint}
+            title={
+              pending ? "还没有行程：点进去可以先排一版" : item.hint
+            }
             className={cn(
               RAIL_ITEM,
               active
                 ? "bg-paper/[0.14] text-paper"
                 : "text-paper/60 hover:bg-paper/[0.08] hover:text-paper",
-              disabled && "cursor-not-allowed opacity-35 hover:bg-transparent",
+              pending && !active && "text-paper/45",
             )}
           >
             {active ? (
