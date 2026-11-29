@@ -82,7 +82,26 @@ export function cacheKeyOf(city: string, name: string): string {
     .slice(0, 16);
 }
 
+/**
+ * 运行时写进 `public/photos/live/` 的图，浏览器拿得到吗？
+ *
+ * `public/` 是**构建时快照**：`next start` 只服务构建那一刻就在目录里的文件，
+ * 运行时新写进去的不会被服务。线上实测的后果就是页面里的
+ * `/photos/live/<hash>.jpg` 全是 404 —— 用户看到破图，服务端日志却一切正常
+ * （写盘成功、索引也在）。所以生产环境默认不读也不产这类地址，链路退回
+ * 维基 / 高德 / 版式卡，行程与文字不受影响。
+ *
+ * 显式 `MC_LIVE_PHOTO=1` 可以强行打开（例如把 public/ 挂成共享卷的部署），
+ * `MC_LIVE_PHOTO=0` 一律关闭。脚本与测试没有 NODE_ENV，按开发处理。
+ */
+export function livePhotoFilesServed(): boolean {
+  if (process.env.MC_LIVE_PHOTO === "1") return true;
+  if (process.env.MC_LIVE_PHOTO === "0") return false;
+  return process.env.NODE_ENV !== "production";
+}
+
 export function cachedPhotoUrl(key: string): string | null {
+  if (!livePhotoFilesServed()) return null;
   const entry = indexCache?.entries[key];
   if (!entry) return null;
   const file = path.join(CACHE_DIR, `${entry.hash}.jpg`);

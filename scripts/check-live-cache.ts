@@ -12,6 +12,7 @@ import {
   cacheKeyOf,
   cachedPhotoUrl,
   getCacheStats,
+  livePhotoFilesServed,
   persistLivePhoto,
 } from "../src/lib/live-photo-cache";
 
@@ -65,6 +66,29 @@ async function main() {
   } else {
     console.log("4) 真实下载部分跳过（加 --live 开启）");
   }
+
+  // 5) 生产环境不许吐 /photos/live 地址。
+  //
+  // public/ 是构建时快照：next start 不服务运行时新写的文件，真实的后果是
+  // 线上页面里 /photos/live/<hash>.jpg 一片 404（破图），而服务端日志正常。
+  // 以前只靠 MC_LIVE_PHOTO=0 这个人工开关兜着，忘一次就带着破图上公网。
+  const env = process.env as Record<string, string | undefined>;
+  const before = env.NODE_ENV;
+  try {
+    delete env.MC_LIVE_PHOTO;
+    env.NODE_ENV = "production";
+    assert.equal(livePhotoFilesServed(), false, "生产环境不应认为现场图可服务");
+    assert.equal(cachedPhotoUrl(cacheKeyOf("厦门", "鼓浪屿")), null, "生产环境不应返回 live 地址");
+    env.MC_LIVE_PHOTO = "1";
+    assert.equal(livePhotoFilesServed(), true, "MC_LIVE_PHOTO=1 应能强行打开");
+    env.MC_LIVE_PHOTO = "0";
+    assert.equal(livePhotoFilesServed(), false, "MC_LIVE_PHOTO=0 应一律关闭（含开发环境）");
+  } finally {
+    if (before === undefined) delete env.NODE_ENV;
+    else env.NODE_ENV = before;
+    delete env.MC_LIVE_PHOTO;
+  }
+  console.log("  ✓ 生产环境默认不产出 /photos/live 地址，人工开关仍可覆盖");
 
   console.log("\n通过：缓存键 + 本地直通 + 索引可读");
 }

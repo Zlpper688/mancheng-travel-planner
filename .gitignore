@@ -4,6 +4,8 @@ out
 .env
 .env.local
 .env.*.local
+# 部署时由 .env.local 生成（含 AMAP_KEY），绝不进版本库
+.env.production
 .tmp
 *.log
 *.tsbuildinfo

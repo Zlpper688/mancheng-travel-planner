@@ -1,7 +1,7 @@
 import { CATEGORY_PHOTOS } from "../content/category-photos.generated";
 import { CURATED_PHOTOS } from "../content/place-photos";
 import { fetchJson } from "./cache";
-import { cacheKeyOf, persistLivePhoto } from "./live-photo-cache";
+import { cacheKeyOf, livePhotoFilesServed, persistLivePhoto } from "./live-photo-cache";
 import { searchLivePhotoDetailed } from "./live-search";
 import { localPhotoFor } from "./photo-hints";
 import { nameSimilarity } from "./providers/normalize";
@@ -553,10 +553,9 @@ async function resolveUncached(input: {
   //
   // 但这条链是「抓搜索结果页」：既没有明确授权，也会因为搜狗/360 改版而整链失效。
   // 公开部署时用 MC_LIVE_PHOTO=0 关掉，链路会直接落到维基 / 版式卡，行程不受影响。
-  const live =
-    process.env.MC_LIVE_PHOTO === "0"
-      ? { photo: null, nonexistent: false }
-      : await searchLivePhotoDetailed(input);
+  const live = livePhotoFilesServed()
+    ? await searchLivePhotoDetailed(input)
+    : { photo: null, nonexistent: false };
   if (live.photo) {
     // 现场图落盘：二次访问走本地静态文件，断网也能看。
     // 写盘失败会原样返回 CDN 直链，不影响可用性。
