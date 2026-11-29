@@ -32,6 +32,13 @@ export interface JournalDay {
   distanceKm: number;
 }
 
+export interface VisitedPlace {
+  id: string;
+  name: string;
+  city: string;
+  checkedInAt: string;
+}
+
 export interface TripJournal {
   id: string;
   savedAt: string;
@@ -52,8 +59,9 @@ export interface TripJournal {
   };
   /** 用户可选写一句感受；不写也能保存。 */
   note?: string;
-  /** 预留：实际打卡过的点位 id。第一版不做 UI，字段先留着。 */
+  /** 旧版打卡点位 ID，保留以兼容已保存的旅行记录。 */
   visitedPlaceIds?: string[];
+  visitedPlaces?: VisitedPlace[];
 }
 
 function safeParse(raw: string | null): TripJournal[] {
@@ -102,6 +110,28 @@ export function updateJournalNote(id: string, note: string): TripJournal[] {
   const next = loadJournals().map((j) =>
     j.id === id ? { ...j, note: note.slice(0, 200) || undefined } : j,
   );
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  return next;
+}
+
+export function updateVisitedPlace(
+  journalId: string,
+  place: VisitedPlace,
+  checkedIn: boolean,
+): TripJournal[] {
+  if (typeof window === "undefined") return [];
+  const current = loadJournals();
+  let journalFound = false;
+  const next = current.map((journal) => {
+    if (journal.id !== journalId) return journal;
+    journalFound = true;
+    const visitedPlaces = (journal.visitedPlaces ?? []).filter(
+      (visitedPlace) => visitedPlace.id !== place.id,
+    );
+    if (checkedIn) visitedPlaces.push(place);
+    return { ...journal, visitedPlaces };
+  });
+  if (!journalFound) throw new Error(`旅行记录不存在：${journalId}`);
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   return next;
 }
