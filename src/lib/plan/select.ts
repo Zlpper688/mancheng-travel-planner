@@ -6,7 +6,11 @@ import {
   placeDistance,
   seededJitter,
 } from "../geo";
-import { cleanNameForMatch, dedupePlaces } from "../providers/normalize";
+import {
+  autoSightBlocked,
+  cleanNameForMatch,
+  dedupePlaces,
+} from "../providers/normalize";
 import { metroAccess, sharedMetroLine } from "../transit/metro";
 import { cityHasSea } from "../water";
 import type {
@@ -62,6 +66,12 @@ export interface DaySeed {
   far?: boolean;
   anchorIds?: string[];
   startMinHint?: number;
+  /**
+   * 出门时间是由哪个决定推出来的（日出/早市/门户/收尾…）。
+   * 「为什么这么排」用它说话，不再从 rhythm 标志反推——
+   * 以前的「早市要赶早」就是这么把上岛的轮渡说成买菜的。
+   */
+  startReason?: string;
 }
 
 export interface SelectInput {
@@ -599,9 +609,12 @@ export function selectDays(input: SelectInput): SelectResult {
     if (fixedIds.has(place.id)) return false;
     if (lockedIds.has(place.id)) return false;
     if (skipSteep && steepnessOf(city, place) === "core") return false;
+    // 质量门槛：没翻译的名字、墓碑类微景点、低热度碎片不进自动选点
+    // （必去点、攻略固定点、锁定点在上面已经放行）。见 normalize.autoSightBlocked。
+    if (autoSightBlocked(place)) return false;
     // OSM 常把同一景点录成节点和面两个 ID，坐标差几公里时 dedupePlaces 兜不住；
     // 同名只保留排行榜里靠前的一个，避免同一天逛两遍“观景平台”。
-    const nameKey = cleanNameForMatch(place.name);
+    const nameKey = cleanNameForMatch(place.name, city);
     if (nameKey && seenSightNames.has(nameKey)) return false;
     seenSightNames.add(nameKey);
     return true;
@@ -1161,6 +1174,7 @@ export function selectDays(input: SelectInput): SelectResult {
         ? composed.protectedIds
         : anchorByDay.get(day),
       startMinHint: composed?.startMinHint,
+      startReason: composed?.startReason,
     });
   }
 

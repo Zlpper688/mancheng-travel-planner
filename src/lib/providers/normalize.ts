@@ -83,18 +83,28 @@ export function classifyPlace(
   return "other";
 }
 
-export function cleanNameForMatch(value: string): string {
-  return value
+/**
+ * 名字归一：去括号、去标点、去城市名前缀。
+ *
+ * 城市名原来写死成「厦门」——这是通用函数，别的城市过不来：
+ * 「西安大雁塔」和「大雁塔」永远对不上，实测西安 3 天把同一座塔排进了同一天。
+ * 现在城市名由调用方传入；不传就只做通用清理，不再偏袒任何一座城。
+ */
+export function cleanNameForMatch(value: string, city?: string): string {
+  let out = value
     .toLowerCase()
     .replace(/[（(【\[].*?[）)】\]]/g, "")
-    .replace(/(厦门市|厦门|景区|景点|旅游区|游客中心)/g, "")
+    .replace(/(景区|景点|旅游区|游客中心)/g, "")
     .replace(/[\s·\-—_,，。.:：;；'"“”‘’!！?？、/\\]/g, "")
     .trim();
+  const short = city?.trim().replace(/市$/, "");
+  if (short) out = out.split(short).join("").trim();
+  return out;
 }
 
-export function nameSimilarity(query: string, candidate: string): number {
-  const a = cleanNameForMatch(query);
-  const b = cleanNameForMatch(candidate);
+export function nameSimilarity(query: string, candidate: string, city?: string): number {
+  const a = cleanNameForMatch(query, city);
+  const b = cleanNameForMatch(candidate, city);
   if (!a || !b) return 0;
   if (a === b) return 1;
   if (b.includes(a) || a.includes(b)) {
@@ -135,7 +145,8 @@ export function dedupePlaces(places: Place[]): Place[] {
       const distance =
         Math.abs(existing.lat - place.lat) + Math.abs(existing.lng - place.lng);
       const sameName =
-        cleanNameForMatch(existing.name) === cleanNameForMatch(place.name);
+        cleanNameForMatch(existing.name, existing.city ?? place.city) ===
+        cleanNameForMatch(place.name, place.city ?? existing.city);
       // 同名景点在 2 km 内按同一个地方处理。
       // 原来这里只有 0.003（约 300 m），于是「厦门大学」和「厦门大学（思明校区）」
       // 会被当成两个点，排进同一次行程的两天里——跨天重复的根因之一。
@@ -199,6 +210,39 @@ export function isChainRestaurant(name: string): boolean {
   return /星巴克|瑞幸|麦当劳|肯德基|汉堡王|必胜客|赛百味|华莱士|蜜雪冰城|正新鸡排|绝味鸭脖|周黑鸭/.test(
     name,
   );
+}
+
+/**
+ * 自动选点的质量门槛。
+ *
+ * 开放数据的候选池里混着三类没有游玩价值的点（实测都在行程里出现过）：
+ *   1. 没翻译的名字 —— pingjiangroad、oceanarium，纯小写拉丁字母几乎必是碎片；
+ *   2. 墓葬碑刻类微景点 —— 段功墓、李元阳墓、张士诚纪功碑，本地人都不去；
+ *   3. 低热度的「XX遗址/旧址/故居/祠」—— 真有名的（武侯祠、金沙遗址）
+ *      评分/热度条件会把它们捞回来，只剩冷门碎片被挡住。
+ *
+ * 门槛只作用于自动选点：攻略固定点、用户锁定/勾选的点不走这条判断。
+ */
+const JUNK_NAME_RE = /(墓|坟|殉难|纪功碑|纪念碑$|经幢|界碑|界桩|拴马桩|衣冠冢)/;
+const LOW_VALUE_NAME_RE = /(遗址$|旧址$|故居$|祠$|公馆$)/;
+
+export function isJunkSightName(name: string): boolean {
+  // 大小写不敏感：实测青岛的开放数据里有「Oceanarium」这种首字母大写的漏网鱼。
+  return /^[a-z0-9\s\-']+$/i.test(name.trim()) || JUNK_NAME_RE.test(name);
+}
+
+export function isLowValueSight(place: Place): boolean {
+  return (
+    LOW_VALUE_NAME_RE.test(place.name) &&
+    (place.popularity ?? 0) < 4.15 &&
+    (place.rating ?? 0) < 4.5
+  );
+}
+
+/** 自动选点要不要排除这个点（带 must 标记的知识库必去点永远保留）。 */
+export function autoSightBlocked(place: Place): boolean {
+  if (place.tags?.includes("must")) return false;
+  return isJunkSightName(place.name) || isLowValueSight(place);
 }
 
 export function cityShortName(city: string): string {

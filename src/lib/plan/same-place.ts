@@ -20,11 +20,16 @@ export function placeKeyOf(place: {
   category: string;
   lat: number;
   lng: number;
+  city?: string;
 }): string {
-  const name = place.name
+  let name = place.name
     .replace(/[（(【\[].*?[）)】\]]/g, "")
     .replace(/[\s·•\-—_]/g, "")
     .toLowerCase();
+  // 城市名不参与判重：「西安大雁塔」和「大雁塔」是同一座塔，
+  // 城市名从 place.city 取，不再写死某一座城。
+  const short = place.city?.replace(/市$/, "").trim();
+  if (short) name = name.split(short.toLowerCase()).join("").trim();
   return `${place.category}|${name}`;
 }
 

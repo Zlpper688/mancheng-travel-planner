@@ -80,6 +80,54 @@ async function readJson<T>(file: string): Promise<T | null> {
   }
 }
 
+export interface FormDecisionInput {
+  hasCenter: boolean;
+  /** 已核实必去点到中心的距离（km）；没有必去点时传空数组。 */
+  mustDists: number[];
+  /** 全部已核实点到中心的距离（km），作必去点缺失时的兜底。 */
+  allDists: number[];
+}
+
+/**
+ * 目的地形态判定。
+ *
+ * 旧逻辑拿「最远一个已核实点」当依据，一个离群点就能带偏全城：厦门的必去点
+ * 几乎全在市区，只有一个 130km 外的土楼，却被判成「小城大景点」，界面上写着
+ * 「城区不大，主角是城外的大景区」——对厦门完全不成立。
+ * 现在只看必去点的分布：中位数代表主体在哪，>30km 的必去点个数代表有几个
+ * 「专程方向」，最大值只在这些方向确实存在（≥2 个）时才用来分档。
+ */
+export function decideDestinationForm(input: FormDecisionInput): {
+  form: DestinationForm;
+  reachMin: number;
+} {
+  if (!input.hasCenter) return { form: "city-hub", reachMin: 75 };
+  const source = input.mustDists.length ? input.mustDists : input.allDists;
+  if (!source.length) return { form: "city-hub", reachMin: 75 };
+  const dists = [...source].sort((a, b) => a - b);
+  const maxKm = dists[dists.length - 1];
+  const medianKm = dists[Math.floor((dists.length - 1) / 2)];
+  const farCount = dists.filter((km) => km > 30).length;
+  if (maxKm <= 25) return { form: "city-hub", reachMin: 75 };
+  if (farCount === 0) return { form: "city-hub", reachMin: 75 };
+  // 只有一个专程方向：主城还有必去点就是「城郊一日」，主城没有才是「小城大景点」。
+  if (farCount === 1) {
+    if (medianKm <= 25) return { form: "outskirt-day", reachMin: 110 };
+    return maxKm <= 70
+      ? { form: "outskirt-day", reachMin: 110 }
+      : { form: "small-town-big-sight", reachMin: 150 };
+  }
+  if (maxKm <= 70) return { form: "outskirt-day", reachMin: 110 };
+  const nearShare = dists.filter((km) => km <= 25).length / dists.length;
+  if (maxKm <= 180) {
+    return nearShare >= 0.5
+      ? { form: "small-town-big-sight", reachMin: 150 }
+      : { form: "scenic-base", reachMin: 150 };
+  }
+  if (maxKm <= 400) return { form: "multi-city", reachMin: 200 };
+  return { form: "region-loop", reachMin: 300 };
+}
+
 export async function readLocalKnowledge(city: string): Promise<{
   city: CityDoc | null;
   enrich: EnrichDoc | null;
@@ -119,9 +167,10 @@ export async function readLocalKnowledge(city: string): Promise<{
   }
 
   // 必去点的远近不是「污染」，而是目的地形态的线索：
-  //   - 城区 + 一个 30–150km 的大景区 → 小城大景点，应住景区门口（lodging 的 gateway 策略）
+  //   - 城区 + 一个 30–150km 的大景区 → 城郊一日/小城大景点
   //   - 跨几百公里 → 区域环线，应放大搜索半径、按基地分段
-  // 先按距离分布读出形态，再把「值得为它跑多久」写进每个必去点。
+  // 形态由必去点的距离分布决定（见 decideDestinationForm）；
+  // 普通聚合点里的离群点不再参与判定。
   const allVerified = Object.values(enrich.places)
     .map((raw) => raw as EnrichPlace)
     .filter(
@@ -133,34 +182,23 @@ export async function readLocalKnowledge(city: string): Promise<{
         .map((p) => haversine([p.lng, p.lat], center))
         .sort((a, b) => a - b)
     : [];
-  const maxKm = dists.length ? dists[dists.length - 1] : 0;
-  const nearShare =
-    dists.length ? dists.filter((d) => d <= 25).length / dists.length : 1;
-
-  let form: DestinationForm = "city-hub";
-  let reachMin = 75;
-  if (!center || !dists.length) {
-    form = "city-hub";
-    reachMin = 75;
-  } else if (maxKm <= 25) {
-    form = "city-hub";
-    reachMin = 75;
-  } else if (maxKm <= 70) {
-    form = "outskirt-day";
-    reachMin = 110;
-  } else if (maxKm <= 180 && nearShare >= 0.5) {
-    form = "small-town-big-sight";
-    reachMin = 150;
-  } else if (maxKm <= 180) {
-    form = "scenic-base";
-    reachMin = 150;
-  } else if (maxKm <= 400) {
-    form = "multi-city";
-    reachMin = 200;
-  } else {
-    form = "region-loop";
-    reachMin = 300;
+  const mustDists: number[] = [];
+  if (center) {
+    for (const [key, raw] of Object.entries(enrich.places)) {
+      if (!orderByName.has(key)) continue;
+      const p = raw as EnrichPlace;
+      if (!p || p.verified === false || !Number.isFinite(p.lng) || !Number.isFinite(p.lat))
+        continue;
+      mustDists.push(haversine([p.lng, p.lat], center));
+    }
   }
+  const decision = decideDestinationForm({
+    hasCenter: Boolean(center),
+    mustDists,
+    allDists: dists,
+  });
+  const form = decision.form;
+  const reachMin = decision.reachMin;
 
   const FAR_SIGHT_KM = 30;
   const REGION_KM = 250;
@@ -213,26 +251,58 @@ export async function readLocalKnowledge(city: string): Promise<{
   return { city: cityDoc, enrich, places, center, form, reachMin };
 }
 
-/** 把本地知识库的必去点并入 discover 结果，去重后按热度排序。 */
+/**
+ * 把本地知识库的必去点并入 discover 结果：地图池里缺的补进来，已有的升级成必去。
+ *
+ * 旧逻辑对同名点一律「跳过」，等于把核实成果丢掉一半：必去标记、锚点热度、
+ * 单程容忍值、门票与简介全都长在知识库这份拷贝上，而著名景点几乎总是地图池里
+ * 已经有的——实测厦门 24 个必去点只有 5 个进了池子，其余全被这样丢掉。
+ * 现在保留地图侧的坐标/评分/来源（那是实时数据），把知识库的「必去」事实并上去。
+ *
+ * 归一化必须和 dedupePlaces 用同一套规则，否则「厦门大学（思明校区）」（知识库）
+ * 与「厦门大学」（实时源）会被当成两个点同时进池，最后落在行程的两天里。
+ */
 export function mergeLocalKnowledge(
   discoveredPlaces: Place[],
   localPlaces: Place[],
-): { places: Place[]; added: number } {
-  if (!localPlaces.length) return { places: discoveredPlaces, added: 0 };
-  const seen = new Set<string>();
-  // 归一化必须和 dedupePlaces 用同一套规则，否则「厦门大学（思明校区）」（知识库）
-  // 与「厦门大学」（实时源）会被当成两个点同时进池，最后落在行程的两天里。
-  // cleanNameForMatch 会把括号里的补充说明整段去掉。
-  const norm = (s: string) => cleanNameForMatch(s).replace(/[·•]/g, "");
-  for (const p of discoveredPlaces) seen.add(norm(p.name));
-  let added = 0;
+): { places: Place[]; added: number; upgraded: number } {
+  if (!localPlaces.length) {
+    return { places: discoveredPlaces, added: 0, upgraded: 0 };
+  }
+  const norm = (s: string, city?: string) =>
+    cleanNameForMatch(s, city).replace(/[·•]/g, "");
+  const byName = new Map<string, Place>();
+  for (const p of discoveredPlaces) {
+    const key = norm(p.name, p.city);
+    if (!byName.has(key)) byName.set(key, p);
+  }
   const merged = [...discoveredPlaces];
-  for (const p of localPlaces) {
-    if (seen.has(norm(p.name))) continue;
-    seen.add(norm(p.name));
-    merged.push(p);
-    added += 1;
+  let added = 0;
+  let upgraded = 0;
+  for (const lp of localPlaces) {
+    const key = norm(lp.name, lp.city);
+    const hit = byName.get(key);
+    if (!hit) {
+      byName.set(key, lp);
+      merged.push(lp);
+      added += 1;
+      continue;
+    }
+    if (lp.tags?.includes("must")) {
+      hit.tags = Array.from(
+        new Set([...(hit.tags ?? []), "must", "knowledge", "verified"]),
+      );
+      if (lp.reachMin && !hit.reachMin) hit.reachMin = lp.reachMin;
+      // 刻意不抬热度：语料里的「必去」混着不少顺路点（海湾公园这类），
+      // 全抬到 4.95 会让它们挤掉 4.5+ 的真名胜当主景（实测第 2/3 天绕路指数
+      // 从 1.36/1.32 恶化到 1.98/1.61）。「必去」标记管覆盖义务和解释，
+      // 名气管当不当主景——两件事各归各。
+      upgraded += 1;
+    }
+    if (lp.note && !(hit.note ?? "").includes(lp.note.slice(0, 16))) {
+      hit.note = hit.note ? `${lp.note}；${hit.note}` : lp.note;
+    }
   }
   merged.sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0));
-  return { places: merged, added };
+  return { places: merged, added, upgraded };
 }

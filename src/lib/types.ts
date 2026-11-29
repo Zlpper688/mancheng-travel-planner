@@ -430,6 +430,8 @@ export interface LodgingBase {
   nights: number[];
   reason: string;
   tradeoff?: string;
+  /** 基地落在岛上时必须带上岛名：排线靠它判断「回住处」算不算跨海。 */
+  island?: string;
 }
 
 export interface LodgingPlan {
