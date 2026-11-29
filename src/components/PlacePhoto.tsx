@@ -198,7 +198,7 @@ export default function PlacePhoto({
           </div>
           {compact ? null : (
             <span
-              className="absolute bottom-2.5 left-3 inline-flex items-center gap-1 text-[10px]"
+              className="absolute bottom-2.5 left-3 inline-flex items-center gap-1 text-[12px]"
               style={{ color: tint.ink, opacity: 0.8 }}
             >
               <Icon name={CATEGORY_ICONS[category]} size={10} />

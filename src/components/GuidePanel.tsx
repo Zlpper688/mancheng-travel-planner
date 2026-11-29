@@ -41,11 +41,11 @@ export default function GuidePanel({
       {plan.wishlist?.length ? (
         <div className="mb-3.5 rounded-2xl border border-line/70 bg-paper/50 p-3">
           <div className="flex items-baseline justify-between gap-2">
-            <p className="flex items-center gap-1.5 text-[10.5px] tracking-[0.12em] text-ink-faint">
+            <p className="flex items-center gap-1.5 text-[12px] tracking-[0.12em] text-ink-faint">
               <Icon name="star" size={11} className="text-amber" />
               本城必做 · 心愿单
             </p>
-            <span className="shrink-0 text-[10px] text-ink-faint">
+            <span className="shrink-0 text-[12px] text-ink-faint">
               按体验排，不按景点堆
             </span>
           </div>
@@ -56,10 +56,10 @@ export default function GuidePanel({
               );
               const body = (
                 <>
-                  <span className="block text-[11.5px] leading-tight text-ink">
+                  <span className="block text-[12px] leading-tight text-ink">
                     {goal.label}
                   </span>
-                  <span className="mt-0.5 flex flex-wrap items-center gap-x-1 text-[10px] leading-tight text-ink-faint">
+                  <span className="mt-0.5 flex flex-wrap items-center gap-x-1 text-[12px] leading-tight text-ink-faint">
                     <span>{goal.bandLabel}</span>
                     {goal.alternatives[0] ? (
                       <>
@@ -142,7 +142,7 @@ export default function GuidePanel({
         ))}
       </div>
 
-      <p className="mt-4 text-[10px] leading-relaxed text-ink-faint">
+      <p className="mt-4 text-[12px] leading-relaxed text-ink-faint">
         午餐和晚餐只安排时段与片区，具体吃哪家到现场再挑；参考店名只是同片区的首选。实景图来自高德 POI
         照片与维基共享资源，版权归原作者；没有可用实景图的点位，用漫城版式卡代替。钟点、门票与营业时间请以现场为准。
       </p>
@@ -186,7 +186,7 @@ function GuideDay({
             </span>
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[10.5px] tracking-[0.14em] text-ink-faint">
+            <p className="text-[12px] tracking-[0.14em] text-ink-faint">
               {formatDateCN(day.date)} {weekdayCN(day.date)} · {day.area}
               {day.far ? " · 远足日" : ""}
             </p>
@@ -196,7 +196,7 @@ function GuideDay({
           </div>
           {day.weather ? (
             <span
-              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card px-2.5 py-1 text-[11px] text-ink-soft"
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card px-2.5 py-1 text-[12px] text-ink-soft"
               title={day.weather.label}
             >
               <Icon name={day.weather.icon} size={12} className="text-jade" />
@@ -219,7 +219,7 @@ function GuideDay({
           </p>
         ) : null}
 
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-faint">
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink-faint">
           <span className="inline-flex items-center gap-0.5">
             <Icon name="route" size={11} className="text-jade" />
             {day.stats.stopCount} 站
@@ -234,7 +234,7 @@ function GuideDay({
       </header>
 
       <div className="px-3.5 py-3.5 sm:px-4">
-        <div className="scroll-thin -mx-1 flex items-center gap-1 overflow-x-auto px-1 pb-1 text-[10.5px]">
+        <div className="scroll-thin -mx-1 flex items-center gap-1 overflow-x-auto px-1 pb-1 text-[12px]">
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-jade-soft px-2.5 py-1 text-jade">
             <Icon name="home" size={10} />
             {hotelName}
@@ -284,7 +284,7 @@ function GuideDay({
         </div>
 
         {day.tip ? (
-          <p className="mt-3 rounded-xl bg-jade-soft/35 px-3 py-2.5 text-[11.5px] leading-relaxed text-ink-soft">
+          <p className="mt-3 rounded-xl bg-jade-soft/35 px-3 py-2.5 text-[12px] leading-relaxed text-ink-soft">
             <Icon
               name="sparkles"
               size={12}
@@ -301,7 +301,7 @@ function GuideDay({
                 key={tip.id}
                 className="rounded-xl border border-line/50 bg-paper/50 px-3 py-2.5"
               >
-                <p className="flex items-center gap-1 text-[11.5px] font-medium text-ink">
+                <p className="flex items-center gap-1 text-[12px] font-medium text-ink">
                   <Icon
                     name={TIP_ICONS[tip.kind]}
                     size={12}
@@ -309,7 +309,7 @@ function GuideDay({
                   />
                   {tip.title}
                 </p>
-                <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
+                <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
                   {tip.body}
                 </p>
               </div>
@@ -349,7 +349,7 @@ function GuideMealCard({
         active && "border-accent/55 bg-card ring-1 ring-accent/20",
       )}
     >
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10.5px] text-ink-faint">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-ink-faint">
         <span className="font-medium tabular-nums text-ink-soft">
           {clockRange(stop.startMin, stop.endMin)}
         </span>
@@ -363,12 +363,12 @@ function GuideMealCard({
         {stop.place.name}
       </h4>
       {stop.note ? (
-        <p className="mt-1 text-[11.5px] leading-relaxed text-ink-soft">
+        <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
           {stop.note}
         </p>
       ) : null}
       {tip ? (
-        <p className="mt-1.5 flex gap-1 text-[10.5px] leading-relaxed text-ink-faint">
+        <p className="mt-1.5 flex gap-1 text-[12px] leading-relaxed text-ink-faint">
           <Icon
             name={TIP_ICONS[tip.kind]}
             size={9}
@@ -436,7 +436,7 @@ function GuideStopCard({
           className={lead ? "sm:h-full sm:min-h-[232px]" : undefined}
         />
         <span
-          className="absolute left-2 top-2 inline-flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold text-paper shadow-[0_6px_14px_-8px_rgba(35,42,36,0.8)]"
+          className="absolute left-2 top-2 inline-flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 text-[12px] font-semibold text-paper shadow-[0_6px_14px_-8px_rgba(35,42,36,0.8)]"
           style={{ background: day.color }}
         >
           {number}
@@ -450,7 +450,7 @@ function GuideStopCard({
       </div>
 
       <div className="p-3.5">
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10.5px] text-ink-faint">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-ink-faint">
           <span className="font-medium tabular-nums text-ink-soft">
             {clockRange(stop.startMin, stop.endMin)}
           </span>
@@ -462,7 +462,7 @@ function GuideStopCard({
         <h4 className="mt-1.5 font-serif text-[16.5px] leading-snug tracking-wide text-ink">
           {stop.place.name}
         </h4>
-        <p className="mt-0.5 text-[10.5px] tracking-wide text-ink-faint">
+        <p className="mt-0.5 text-[12px] tracking-wide text-ink-faint">
           {CATEGORY_LABELS[stop.place.category]}
           {stop.place.rating ? ` · ★ ${stop.place.rating.toFixed(1)}` : ""}
         </p>
@@ -479,7 +479,7 @@ function GuideStopCard({
         ) : null}
 
         {stop.ticket || stop.place.openHours || stop.attrs?.length ? (
-          <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-ink-faint">
+          <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-ink-faint">
             {stop.ticket ? (
               <span className="inline-flex items-center gap-0.5">
                 <Icon name="ticket" size={10} />
@@ -506,7 +506,7 @@ function GuideStopCard({
             {stop.tips.slice(0, 1).map((tip) => (
               <p
                 key={tip.id}
-                className="flex gap-1 text-[10.5px] leading-relaxed text-ink-soft"
+                className="flex gap-1 text-[12px] leading-relaxed text-ink-soft"
               >
                 <Icon
                   name={TIP_ICONS[tip.kind]}

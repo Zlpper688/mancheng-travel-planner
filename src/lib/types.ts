@@ -443,6 +443,29 @@ export interface LodgingPlan {
   notes: string[];
 }
 
+/** 必去点「没排进去」的原因码（宪法三：不排可以，必须说明）。 */
+export type MustSkipCode =
+  | "TOO_FAR"
+  | "NO_TIME"
+  | "CONFLICT"
+  | "LOWER_VALUE"
+  | "OTHER_DIRECTION"
+  | "NOT_A_STOP";
+
+export interface MustSkip {
+  name: string;
+  code: MustSkipCode;
+  reason: string;
+  /** 能点的改法；没有就留空（比如路过即到的交通节点）。 */
+  fix?: string;
+}
+
+export interface MustCoverage {
+  total: number;
+  covered: Array<{ name: string; day: number }>;
+  missing: MustSkip[];
+}
+
 export interface PlanResult {
   meta: PlanMeta;
   days: DayPlan[];
@@ -451,6 +474,8 @@ export interface PlanResult {
   tips?: PlanTip[];
   wishlist?: WishlistGoal[];
   lodging?: LodgingPlan;
+  /** 知识库必去点的覆盖与缺口解释（宪法三）。有本地知识库的城市才有。 */
+  mustCoverage?: MustCoverage;
 }
 
 export interface PlanResponse {
