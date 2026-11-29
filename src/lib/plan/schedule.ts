@@ -47,6 +47,8 @@ import {
   type DayNarrative,
 } from "./rhythm";
 import { restBufferOf, type TripVector } from "./prefs";
+import { isSameStop } from "./same-place";
+import { describeArea } from "./select/narrative";
 import type { DaySeed } from "./select";
 
 type MealSlot = "lunch" | "dinner" | "cafe";
@@ -941,6 +943,33 @@ function metroRawRoute(
   };
 }
 
+/**
+ * 短途步行的路线兜底。
+ *
+ * 步行路线本该和直线差不多；差出两倍以上，多半不是「真有障碍」，而是图商缺步道：
+ * 实测「鼓浪屿 → 皓月园」直线 1.9 km，返回的步行路线是 4.8 km / 100 分钟
+ * （沿环岛路绕了大半圈，图上根本没画岛内小巷）。这种数字既不真实，还会让体检
+ * 报 `LEG_TOO_LONG`，把好好的一天判成硬伤。
+ *
+ * 只在「步行 + 直线 ≤3 km + 路线超过直线 2 倍」时启用，按直线估算并标 estimated。
+ * 长距离、跨江跨海一律不动——那些地方的绕路是真实存在的。
+ */
+function clampShortWalk(
+  from: Place,
+  to: Place,
+  mode: TransportMode,
+  route: RawRoute,
+  city: string,
+): RawRoute {
+  if (mode !== "walk") return route;
+  const straightKm = placeDistance(from, to);
+  if (straightKm > 3 || route.distanceKm <= straightKm * 2) return route;
+  return {
+    ...fallbackRoute(from, to, mode, city),
+    note: "步行路线绕远（疑似缺步道数据），按直线估算",
+  };
+}
+
 async function safeRoute(
   provider: PlaceProvider,
   from: Place,
@@ -949,7 +978,8 @@ async function safeRoute(
   city: string,
 ): Promise<RawRoute> {
   try {
-    return await provider.route(from, to, mode, city);
+    const route = await provider.route(from, to, mode, city);
+    return clampShortWalk(from, to, mode, route, city);
   } catch {
     return fallbackRoute(from, to, mode, city);
   }
@@ -1712,6 +1742,11 @@ async function fillAfternoonHole(
     (prevCat === category && nextCat === category);
   const candidates = spares
     .filter((place) => !usedIds.has(place.id))
+    // 补位点不能是当天已有的某一处「换个名字的同一点」：实测厦门 D2 补完
+    // 尾段空洞后成了「鼓浪屿 → 午饭 → 鼓浪屿（接上段）→ 鼓浪屿万国建筑群」，
+    // 万国建筑群的坐标录成了整座岛的坐标，两条数据相距 22 米。
+    // 判重口径与选点层一致，用 isSameStop（键相同，或近且名字相关）。
+    .filter((place) => !attempt.some((stop) => isSameStop(stop.place, place)))
     .filter((place) => !makesTriple(place.category))
     .filter((place) =>
       supportFits(
@@ -1817,6 +1852,60 @@ export function lunchFix(
     }
   }
   return null;
+}
+
+/**
+ * 当天该标哪个片区。
+ *
+ * 选点阶段算好 area 之后，排程还会砍点（时间不够、给日落让位、撤茶歇），
+ * 标签却停在那里 —— 实测厦门 D1 标着「鼓浪屿」，点位却是厦大 + 海湾公园 + 咖啡，
+ * 当天压根没上岛。用户第一眼看到「鼓浪屿」却找不到岛，信任从一开始就没了。
+ *
+ * 这里按最终留下的景点重算。只在还剩 ≥2 个景点时替换：只剩一个点时
+ * describeArea 会退化成「西南方向」，还不如原来的具体地名有用。
+ * 远足日的「远足 · 」前缀保留。
+ *
+ * 还有一层保护：知识库里的景点地址常常是一段介绍文字（「位于厦门岛南端…」），
+ * 拿它算不出区名，describeArea 就退成「东南方向」。那种兜底名比候选集算出来的
+ * 具体片区更没用，所以**只有真算出地名时才替换**；实在算不出，再从地址里的
+ * 「XX 区 / XX 县」取一个占多数的。
+ */
+export function dayAreaOf(
+  stops: StopPlan[],
+  hotel: Place,
+  seedArea: string,
+): string {
+  const seen = new Set<string>();
+  const places: Place[] = [];
+  for (const stop of stops) {
+    if (stop.kind !== "sight" || stop.splitPart === 2) continue;
+    if (seen.has(stop.place.id)) continue;
+    seen.add(stop.place.id);
+    places.push(stop.place);
+  }
+  if (places.length < 2) return seedArea;
+  const prefix = seedArea.startsWith("远足") ? "远足 · " : "";
+
+  const computed = describeArea(places, hotel);
+  if (!computed.endsWith("方向")) return `${prefix}${computed}`;
+
+  // 方向名不算「算出片区」：地址里能读出同一个区/县（≥2 处占多数）时用区名，
+  // 读不出来就保留原标签——宁可沿用候选集的具体地名，也不要「东南方向」。
+  const district = dominantDistrict(places);
+  return district ? `${prefix}${district}` : seedArea;
+}
+
+/** 从地址里读「XX 区 / XX 县」：同一区名出现 ≥2 次且占多数才算数。 */
+function dominantDistrict(places: Place[]): string | null {
+  const counts = new Map<string, number>();
+  for (const place of places) {
+    const match = place.address?.match(/([\u4e00-\u9fa5]{2,4}?)(?:区|县)/);
+    if (!match) continue;
+    counts.set(match[1], (counts.get(match[1]) ?? 0) + 1);
+  }
+  const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+  if (!top || top[1] < 2 || top[1] * 2 < places.length) return null;
+  return top[0];
 }
 
 export async function scheduleDay(input: ScheduleInput): Promise<ScheduleResult> {
@@ -2113,7 +2202,7 @@ export async function scheduleDay(input: ScheduleInput): Promise<ScheduleResult>
     index: input.seedDay.index,
     date: input.date,
     theme: input.seedDay.theme,
-    area: input.seedDay.area,
+    area: dayAreaOf(built.stops, input.hotel, input.seedDay.area),
     color: input.color,
     stops: built.stops,
     legs: built.legs,

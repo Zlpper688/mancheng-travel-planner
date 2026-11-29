@@ -51,3 +51,33 @@ export function isSameSpot(
 ): boolean {
   return placeKeyOf(a) === placeKeyOf(b) || nearSamePlace(a, b);
 }
+
+/**
+ * 名字是不是「同一处」的两种叫法：去括号后相同，或一方包含另一方（短名 ≥3 字）。
+ *
+ * 只用在**同一天**的判重上：跨天判「同一片」要的是更松的、纯粹的名字包含，
+ * 同日判重则是「近 + 名字相关」才算重录。只看距离会把景区里相邻的两个真景点
+ * （崂山太清宫财神殿 / 观海亭，66 m）当成重复，砍掉一个那天反而变秃。
+ */
+export function namesRelate(a: { name: string }, b: { name: string }): boolean {
+  const left = a.name.replace(/[（(【\[].*?[）)】\]]/g, "").trim();
+  const right = b.name.replace(/[（(【\[].*?[）)】\]]/g, "").trim();
+  if (left === right) return true;
+  const [short, long] = left.length <= right.length ? [left, right] : [right, left];
+  return short.length >= 3 && long.includes(short);
+}
+
+/**
+ * 同一天里的「同一个点」：键相同，或「离得极近且名字相关」。
+ *
+ * 与 `isSameSpot` 的差别就是后半句：远的不管（那是同片区，同一天逛正常）；
+ * 近但名字毫不相干的也不管（那是景区里两个挨着的景点）。同日判重宁可漏报，
+ * 也不要把真景点砍掉。
+ */
+export function isSameStop(
+  a: { name: string; category: string; lat: number; lng: number },
+  b: { name: string; category: string; lat: number; lng: number },
+): boolean {
+  if (placeKeyOf(a) === placeKeyOf(b)) return true;
+  return nearSamePlace(a, b) && namesRelate(a, b);
+}
