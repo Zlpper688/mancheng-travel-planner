@@ -33,7 +33,14 @@ console.log("\n导航目标映射");
 {
   // 没行程：只有这三条路可走，一条都不能是空壳。
   ok("没行程也能进图鉴", resolveViewTarget("catalog", false, true) === "catalog");
-  ok("没行程进概览 → 引导卡", resolveViewTarget("overview", false, true) === "overviewEmpty");
+  ok(
+    "没行程进概览 → 三步设置页",
+    resolveViewTarget("overview", false, true) === "setup",
+  );
+  ok(
+    "窄屏没行程也是三步设置页",
+    resolveViewTarget("overview", false, false) === "setup",
+  );
   for (const view of ["workspace", "todo", "health"] as const) {
     for (const wide of [true, false]) {
       ok(
@@ -52,7 +59,7 @@ console.log("\n导航目标映射");
   ok("有行程进诊断", resolveViewTarget("health", true, true) === "health");
 
   // 穷举：任何 view × 任何宽窄，没行程时都不能落到「需要行程」的页面组件上。
-  const allowed = new Set(["catalog", "overviewEmpty", "needsPlan"]);
+  const allowed = new Set(["catalog", "setup", "needsPlan"]);
   const leaks = VIEWS.flatMap((view) =>
     [true, false]
       .map((wide) => ({ view, wide, target: resolveViewTarget(view, false, wide) }))
@@ -88,9 +95,9 @@ console.log("\n结构护栏");
     "`!plan ? …` 会把所有视图一起兜住",
   );
 
-  // 遮罩的两条命门：不许盖竖栏（否则导航点不动），点它必须有反应（否则像坏了）。
-  const maskStart = app.indexOf("{(prefsOpen || guideActive) && wide ?");
-  const maskBlock = maskStart >= 0 ? app.slice(maskStart, maskStart + 700) : "";
+  // 遮罩的命门：不许盖竖栏（否则导航点不动），点它必须有反应（否则像坏了）。
+  const maskStart = app.indexOf("{prefsOpen && wide ?");
+  const maskBlock = maskStart >= 0 ? app.slice(maskStart, maskStart + 500) : "";
   ok("找到了抽屉遮罩的渲染块", maskStart >= 0, "遮罩写法变了，这条断言要跟着改");
   ok(
     "遮罩不盖竖栏",
@@ -98,14 +105,21 @@ console.log("\n结构护栏");
     "全屏 z-40 遮罩会把「逐日 / 图鉴 / 待办 / 诊断」压在下面，点了毫无反应",
   );
   ok(
-    "点遮罩能收掉向导",
-    /if\s*\(\s*guideActive\s*\)\s*finishGuide\(\)/.test(maskBlock),
-    "向导期间 onClick 只关 prefsOpen，等于点了一片没有反应的地方",
+    "遮罩只在设置抽屉打开时出现",
+    !/guideActive/.test(maskBlock) && !/guideStep/.test(maskBlock),
+    "向导期间再铺一层全屏遮罩，就是「整站点了没反应」的老毛病",
+  );
+
+  // 设置不能再只藏在竖栏底下的抽屉里：没行程时主区就是三步设置页。
+  ok(
+    "没行程时主区渲染三步设置页",
+    /target === "setup"\s*\?\s*\(?\s*<SetupFlow/.test(app),
+    "概览没行程却只给一张「生成行程」的卡，等于用默认值替用户做了决定",
   );
   ok(
-    "换页时会收掉向导",
-    /if\s*\(\s*guideActive\s*\)\s*finishGuide\(\)/.test(app),
-    "向导抽屉是 fixed 的，换页不收会一直压住左半边",
+    "向导不再塞在侧栏 aside 里",
+    !/guideActive\s*\?/.test(app),
+    "aside 里的向导要靠全屏遮罩才立得住，那层遮罩就是点不动的元凶",
   );
 }
 

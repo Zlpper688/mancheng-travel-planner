@@ -1,18 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   BUDGET_TIERS,
   PACES,
-  QUICK_CITIES,
   STYLES,
   STYLE_LABELS,
   TRANSPORT_OPTIONS,
 } from "@/lib/constants";
-import { DEMO_HOTELS } from "@/content/demo-xiamen";
-import { isDemoCity } from "@/lib/demo";
 import { EXPERIENCE_OPTIONS } from "@/lib/plan/experience-options";
-import { money } from "@/lib/format";
 import { todayISOLocal } from "@/lib/geo";
 import { getHoliday, isWeekend } from "@/lib/holidays";
 import type {
@@ -27,6 +23,7 @@ import type {
 } from "@/lib/types";
 import GuideImport from "./GuideImport";
 import { Icon } from "./Icon";
+import { CityPicker, HotelPicker } from "./setup/pickers";
 import { Chip, Section, Spinner, Stepper, cn } from "./ui";
 
 export interface SetupPanelProps {
@@ -78,9 +75,6 @@ type SearchResponse = {
   error?: string;
 };
 
-const FIELD_CLASS =
-  "w-full rounded-xl border border-line bg-card/75 px-3 py-2.5 text-meta text-ink placeholder:text-ink-faint/85 focus:border-ink/25 focus:outline-none";
-
 const FAR_DAY_OPTIONS: { value: number | null; label: string }[] = [
   { value: null, label: "自动" },
   { value: 0, label: "就近" },
@@ -88,42 +82,6 @@ const FAR_DAY_OPTIONS: { value: number | null; label: string }[] = [
   { value: 2, label: "2 天" },
   { value: 3, label: "3 天" },
 ];
-
-function SearchList({
-  results,
-  onChoose,
-}: {
-  results: Place[];
-  onChoose: (place: Place) => void;
-}) {
-  return (
-    <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-30 max-h-60 overflow-y-auto rounded-xl border border-line bg-card p-1 shadow-lift scroll-thin">
-      {results.map((place) => (
-        <button
-          key={place.id}
-          type="button"
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => onChoose(place)}
-          className="flex w-full items-start gap-2 rounded-lg px-2 py-2 text-left transition hover:bg-paper"
-        >
-          <Icon
-            name="map-pin"
-            size={12}
-            className="mt-0.5 shrink-0 text-ink-faint"
-          />
-          <span className="min-w-0">
-            <span className="block truncate text-meta text-ink">
-              {place.name}
-            </span>
-            <span className="mt-0.5 block truncate text-micro text-ink-faint">
-              {place.address ?? place.city ?? "地图点位"}
-            </span>
-          </span>
-        </button>
-      ))}
-    </div>
-  );
-}
 
 const GUIDE_COPY: Record<1 | 2 | 3, { title: string; hint: string }> = {
   1: {
@@ -229,102 +187,13 @@ export default function SetupPanel({
   onGuideApply,
   onGuideClear,
 }: SetupPanelProps) {
-  const [cityQuery, setCityQuery] = useState("");
-  const [cityResults, setCityResults] = useState<Place[]>([]);
-  const [citySearching, setCitySearching] = useState(false);
-  const [cityError, setCityError] = useState<string | null>(null);
-  const [cityOpen, setCityOpen] = useState(false);
-  const [hotelQuery, setHotelQuery] = useState("");
-  const [hotelResults, setHotelResults] = useState<Place[]>([]);
-  const [hotelSearching, setHotelSearching] = useState(false);
-  const [hotelError, setHotelError] = useState<string | null>(null);
-  const [hotelOpen, setHotelOpen] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
   const guided = guideStep !== null;
   const show = (step: 1 | 2 | 3) => !guided || guideStep === step;
 
-  useEffect(() => {
-    const query = cityQuery.trim();
-    if (!query) {
-      setCityResults([]);
-      setCitySearching(false);
-      setCityError(null);
-      return;
-    }
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      setCitySearching(true);
-      setCityError(null);
-      try {
-        const response = await fetch(
-          `/api/search?q=${encodeURIComponent(query)}&kind=city`,
-          { signal: controller.signal },
-        );
-        const data: SearchResponse = await response.json();
-        if (!response.ok || data.error) {
-          setCityResults([]);
-          setCityError("城市搜索暂时不可用，可先用下方常用城市。");
-          return;
-        }
-        setCityResults(Array.isArray(data.results) ? data.results : []);
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        setCityResults([]);
-        setCityError("城市搜索暂时不可用，可先用下方常用城市。");
-      } finally {
-        setCitySearching(false);
-      }
-    }, 320);
-    return () => {
-      controller.abort();
-      window.clearTimeout(timer);
-    };
-  }, [cityQuery]);
-
-  useEffect(() => {
-    const query = hotelQuery.trim();
-    if (!query) {
-      setHotelResults([]);
-      setHotelSearching(false);
-      setHotelError(null);
-      return;
-    }
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      setHotelSearching(true);
-      setHotelError(null);
-      try {
-        const response = await fetch(
-          `/api/search?q=${encodeURIComponent(query)}&kind=hotel&city=${encodeURIComponent(
-            city.name,
-          )}&lat=${city.lat}&lng=${city.lng}`,
-          { signal: controller.signal },
-        );
-        const data: SearchResponse = await response.json();
-        if (!response.ok || data.error) {
-          setHotelResults([]);
-          setHotelError("酒店搜索暂时不可用，可以先跳过，让漫城推荐落脚片区。");
-          return;
-        }
-        setHotelResults(Array.isArray(data.results) ? data.results : []);
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        setHotelResults([]);
-        setHotelError("酒店搜索暂时不可用，可以先跳过，让漫城推荐落脚片区。");
-      } finally {
-        setHotelSearching(false);
-      }
-    }, 350);
-    return () => {
-      controller.abort();
-      window.clearTimeout(timer);
-    };
-  }, [hotelQuery, city.name, city.lat, city.lng]);
-
   const holiday = getHoliday(date);
   const weekend = isWeekend(date);
-  const demoCity = isDemoCity(city.name);
   const minDate = todayISOLocal();
   // 攻略解析需要一个地理锚点；住处未定时用城市中心，不影响安排用的落脚推荐。
   const guideHotel = useMemo<Place>(
@@ -348,25 +217,6 @@ export default function SetupPanel({
   const transportSummary =
     transportLabel === "自动" ? "交通自动" : `交通 ${transportLabel}`;
   const advancedSummary = `${farLabel} · ${transportSummary} · ${BUDGET_TIERS[budgetTier].label} · ${adults} 成人${children ? ` ${children} 儿童` : ""}${seniors ? ` ${seniors} 老人` : ""}`;
-
-  function chooseCity(place: Place) {
-    setCityQuery("");
-    setCityResults([]);
-    setCityOpen(false);
-    onCityChange({
-      name: place.name,
-      address: place.address,
-      lat: place.lat,
-      lng: place.lng,
-    });
-  }
-
-  function chooseHotel(place: Place) {
-    setHotelQuery("");
-    setHotelResults([]);
-    setHotelOpen(false);
-    onHotelChange({ ...place, category: "hotel" });
-  }
 
   return (
     <div className="space-y-5 rounded-[26px] border border-line/70 bg-card/60 p-4 shadow-soft backdrop-blur-sm sm:p-5">
@@ -397,47 +247,7 @@ export default function SetupPanel({
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          {QUICK_CITIES.map((option) => (
-            <Chip
-              key={option.name}
-              active={option.name === city.name}
-              onClick={() => onCityChange(option)}
-            >
-              {option.name}
-            </Chip>
-          ))}
-        </div>
-
-        <div className="relative">
-          <Icon
-            name="search"
-            size={13}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint"
-          />
-          <input
-            value={cityQuery}
-            onChange={(event) => {
-              setCityQuery(event.target.value);
-              setCityOpen(true);
-            }}
-            onFocus={() => setCityOpen(true)}
-            onBlur={() => window.setTimeout(() => setCityOpen(false), 120)}
-            placeholder="搜索其他城市"
-            className={`${FIELD_CLASS} pl-8 pr-8`}
-          />
-          {citySearching ? (
-            <Spinner className="absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-accent" />
-          ) : null}
-          {cityOpen && cityResults.length > 0 ? (
-            <SearchList results={cityResults} onChoose={chooseCity} />
-          ) : null}
-          {cityOpen && !citySearching && cityError ? (
-            <p className="mt-1.5 px-1 text-micro leading-relaxed text-accent-deep">
-              {cityError}
-            </p>
-          ) : null}
-        </div>
+        <CityPicker city={city} onChange={onCityChange} />
       </Section>
 
       <div className={cn("h-px bg-line/60", !show(1) && "hidden")} />
@@ -448,125 +258,14 @@ export default function SetupPanel({
         hint="没定也可以先排"
         className={cn(!show(1) && "hidden")}
       >
-        {hotel ? (
-          <div className="rounded-xl border border-line bg-card px-3 py-2.5">
-            <div className="flex items-start gap-2.5">
-              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-jade-soft text-jade">
-                <Icon name="bed" size={14} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-body font-medium text-ink">
-                  {hotel.name}
-                </p>
-                <p className="mt-0.5 truncate text-micro text-ink-faint">
-                  {hotel.address ??
-                    `${hotel.lat.toFixed(3)}, ${hotel.lng.toFixed(3)}`}
-                </p>
-                {hotel.cost ? (
-                  <p className="mt-1 text-micro text-jade">
-                    {money(hotel.cost)} / 晚 · 参考价
-                  </p>
-                ) : null}
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="rounded-xl border border-dashed border-jade/40 bg-jade-soft/40 px-3 py-2.5">
-            <div className="flex items-start gap-2.5">
-              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-card text-jade">
-                <Icon name="bed" size={14} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-meta font-medium text-ink">还没定住处</p>
-                <p className="mt-0.5 text-micro leading-relaxed text-ink-faint">
-                  漫城会按景点分布推荐落脚片区，酒店到片区里再挑。
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {hotel ? (
-          <button
-            type="button"
-            onClick={onHotelUndecided}
-            className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-line px-3 py-2.5 text-micro text-ink-soft transition hover:border-jade/50 hover:text-jade"
-          >
-            <Icon name="sparkles" size={13} />
-            还没定，帮我按景点推荐
-          </button>
-        ) : null}
-
-        <button
-          type="button"
-          onClick={onTogglePick}
-          className={cn(
-            "flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed px-3 py-2.5 text-micro transition",
-            picking
-              ? "border-accent bg-accent-soft/70 text-accent-deep"
-              : "border-line text-ink-soft hover:border-ink/30 hover:text-ink",
-          )}
-        >
-          <Icon name="map-pin" size={13} />
-          {picking ? "请在地图上点击位置 · 再点一次取消" : "在地图上点选酒店"}
-        </button>
-
-        <div className="relative">
-          <Icon
-            name="search"
-            size={13}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint"
-          />
-          <input
-            value={hotelQuery}
-            onChange={(event) => {
-              setHotelQuery(event.target.value);
-              setHotelOpen(true);
-            }}
-            onFocus={() => setHotelOpen(true)}
-            onBlur={() => window.setTimeout(() => setHotelOpen(false), 120)}
-            placeholder="搜索酒店、民宿或地标"
-            className={`${FIELD_CLASS} pl-8 pr-8`}
-          />
-          {hotelSearching ? (
-            <Spinner className="absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-accent" />
-          ) : null}
-          {hotelOpen && hotelResults.length > 0 ? (
-            <SearchList results={hotelResults} onChoose={chooseHotel} />
-          ) : null}
-          {hotelOpen && !hotelSearching && hotelError ? (
-            <p className="mt-1.5 px-1 text-micro leading-relaxed text-accent-deep">
-              {hotelError}
-            </p>
-          ) : null}
-        </div>
-
-        {demoCity ? (
-          <div className="space-y-1.5">
-            <p className="text-micro tracking-[0.12em] text-ink-faint">
-              厦门常用落脚点
-            </p>
-            {DEMO_HOTELS.map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                onClick={() => onHotelChange(option)}
-                className={cn(
-                  "flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-micro transition",
-                  option.id === hotel?.id
-                    ? "border-jade/50 bg-jade-soft/60 text-jade"
-                    : "border-line bg-card/60 text-ink-soft hover:border-ink/25",
-                )}
-              >
-                <Icon name="bed" size={12} className="shrink-0" />
-                <span className="min-w-0 flex-1 truncate">{option.name}</span>
-                <span className="shrink-0 text-ink-faint">
-                  {option.cost ? `¥${option.cost}` : "—"}
-                </span>
-              </button>
-            ))}
-          </div>
-        ) : null}
+        <HotelPicker
+          city={city}
+          hotel={hotel}
+          onChange={onHotelChange}
+          onUndecided={onHotelUndecided}
+          picking={picking}
+          onTogglePick={onTogglePick}
+        />
       </Section>
 
       <div className={cn("h-px bg-line/60", !show(2) && "hidden")} />
