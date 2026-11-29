@@ -112,7 +112,7 @@ function DayRibbon({ plan, dayIndex }: { plan: PlanResult; dayIndex: number }) {
           />
         ))}
       </div>
-      <div className="relative mt-1 h-4 text-[12px] text-ink-faint">
+      <div className="relative mt-1 h-4 text-micro text-ink-faint">
         {ticks.map((h) => (
           <span
             key={h}
@@ -123,7 +123,7 @@ function DayRibbon({ plan, dayIndex }: { plan: PlanResult; dayIndex: number }) {
           </span>
         ))}
       </div>
-      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-faint">
+      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-micro text-ink-faint">
         <span className="flex items-center gap-1.5">
           <i className="h-2.5 w-2.5 rounded-sm" style={{ background: day.color }} />游览
         </span>
@@ -270,7 +270,7 @@ export default function DayWorkspace({
               aria-selected={d.index === day.index}
               onClick={() => onActiveDay(d.index)}
               className={cn(
-                "flex shrink-0 items-center gap-2 rounded-t-lg px-3 pb-2 pt-1.5 text-[13px] font-medium transition",
+                "flex shrink-0 items-center gap-2 rounded-t-lg px-3 pb-2 pt-1.5 text-meta font-medium transition",
                 d.index === day.index
                   ? "border-b-2 text-ink"
                   : "border-b-2 border-transparent text-ink-faint hover:bg-paper/70 hover:text-ink",
@@ -278,13 +278,13 @@ export default function DayWorkspace({
               style={d.index === day.index ? { borderBottomColor: d.color } : undefined}
             >
               <span
-                className="grid h-5 w-5 place-items-center rounded-full text-[12px] font-semibold text-white"
+                className="grid h-5 w-5 place-items-center rounded-full text-micro font-semibold text-white"
                 style={{ background: d.color }}
               >
                 {d.index}
               </span>
               {d.area.replace(/^远足\s*·\s*/, "")}
-              <span className="tnum text-[12px] text-ink-faint">
+              <span className="tnum text-micro text-ink-faint">
                 {d.stops.filter((stop) => stop.kind === "sight").length} 点
               </span>
             </button>
@@ -292,36 +292,36 @@ export default function DayWorkspace({
         </div>
 
         <header className="px-5 pb-3 pt-3">
-          <p className="flex flex-wrap items-center gap-2 text-[12px] text-ink-faint">
+          <p className="flex flex-wrap items-center gap-2 text-micro text-ink-faint">
             <span>{day.date} {weekdayOf(day.date)}</span>
             <span>·</span>
             <span>{day.area}</span>
             {day.weather ? (
-              <span className="rounded border border-line bg-paper px-1.5 py-0.5 text-[12px]">
+              <span className="rounded border border-line bg-paper px-1.5 py-0.5 text-micro">
                 {day.weather.label} {Math.round(day.weather.tMin)}–{Math.round(day.weather.tMax)}°
               </span>
             ) : null}
-            {day.far ? <span className="rounded bg-amber-soft px-1.5 py-0.5 text-[12px] text-amber">远足日</span> : null}
+            {day.far ? <span className="rounded bg-amber-soft px-1.5 py-0.5 text-micro text-amber">远足日</span> : null}
           </p>
-          <h2 className="mt-1 text-[24px] font-semibold leading-tight text-ink">{day.theme}</h2>
+          <h2 className="mt-1 text-h2 font-semibold leading-tight text-ink">{day.theme}</h2>
           <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5">
             <span className="flex flex-col">
-              <b className="tnum text-[15px] font-semibold text-ink">{pad(day.startMin)}–{pad(day.endMin)}</b>
-              <span className="text-[12px] text-ink-faint">出门到回住处</span>
+              <b className="tnum text-body font-semibold text-ink">{pad(day.startMin)}–{pad(day.endMin)}</b>
+              <span className="text-micro text-ink-faint">出门到回住处</span>
             </span>
             <span className="flex flex-col">
-              <b className="tnum text-[15px] font-semibold text-ink">
+              <b className="tnum text-body font-semibold text-ink">
                 {day.stops.filter((stop) => stop.kind === "sight").length}
               </b>
-              <span className="text-[12px] text-ink-faint">个景点</span>
+              <span className="text-micro text-ink-faint">个景点</span>
             </span>
             <span className="flex flex-col">
-              <b className="tnum text-[15px] font-semibold text-ink">{day.stats.walkKm.toFixed(1)} km</b>
-              <span className="text-[12px] text-ink-faint">步行</span>
+              <b className="tnum text-body font-semibold text-ink">{day.stats.walkKm.toFixed(1)} km</b>
+              <span className="text-micro text-ink-faint">步行</span>
             </span>
             <span className="flex flex-col">
-              <b className="tnum text-[15px] font-semibold text-ink">{dur(day.stats.travelMin)}</b>
-              <span className="text-[12px] text-ink-faint">在路上</span>
+              <b className="tnum text-body font-semibold text-ink">{dur(day.stats.travelMin)}</b>
+              <span className="text-micro text-ink-faint">在路上</span>
             </span>
           </div>
           <div className="mt-3">{ribbon}</div>
@@ -329,7 +329,7 @@ export default function DayWorkspace({
 
         <div className="px-5 pb-8">
           {dayWarnings.length ? (
-            <div className="mb-3 rounded-xl bg-amber-soft/70 p-3 text-[12px] leading-relaxed text-amber">
+            <div className="mb-3 rounded-xl bg-amber-soft/70 p-3 text-micro leading-relaxed text-amber">
               <p className="flex items-center gap-1.5 font-medium">
                 <Icon name="alert" size={12} />
                 引擎自己标出的问题
@@ -379,7 +379,7 @@ export default function DayWorkspace({
                           marginTop: 8,
                         }}
                       />
-                      <p className="flex flex-wrap items-center gap-x-1.5 self-end pb-1 text-[12px] text-ink-faint">
+                      <p className="flex flex-wrap items-center gap-x-1.5 self-end pb-1 text-micro text-ink-faint">
                         <Icon name={MODE_ICON[leg.mode] ?? "route"} size={13} />
                         <b className="tnum font-semibold text-ink-soft">{leg.durationMin} 分</b>
                         {MODE_LABEL[leg.mode] ?? leg.mode}
@@ -390,7 +390,7 @@ export default function DayWorkspace({
                     </div>
                   ) : null}
                   {leg && stop.startMin - leg.arriveMin >= 45 ? (
-                    <div className="mb-1.5 ml-11 flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-amber/50 bg-amber-soft/50 px-3 py-1.5 text-[12px] text-amber">
+                    <div className="mb-1.5 ml-11 flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-amber/50 bg-amber-soft/50 px-3 py-1.5 text-micro text-amber">
                       <Icon name="clock" size={13} />
                       <span>
                         到这儿会早到，空 <b className="tnum">{dur(stop.startMin - leg.arriveMin)}</b>
@@ -417,7 +417,7 @@ export default function DayWorkspace({
                   >
                     <span
                       aria-hidden
-                      className="absolute left-[6px] top-1/2 z-[1] grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-[12px] font-bold text-white shadow-[0_0_0_3px_var(--color-card)]"
+                      className="absolute left-[6px] top-1/2 z-[1] grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-micro font-bold text-white shadow-[0_0_0_3px_var(--color-card)]"
                       style={{
                         background:
                           stop.kind === "meal" || stop.slot === "lunch" || stop.slot === "dinner"
@@ -430,15 +430,15 @@ export default function DayWorkspace({
                       {stop.kind === "sight" ? i + 1 : <Icon name="utensils" size={13} />}
                     </span>
                     <span className="flex min-w-0 flex-col">
-                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[16px] font-semibold leading-snug text-ink">
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-lg font-semibold leading-snug text-ink">
                         {stop.place.name}
                         {tags.map((tag) => (
-                          <span key={tag.text} className={cn("rounded px-1.5 py-0.5 text-[12px] font-medium", TAG_TONE[tag.tone])}>
+                          <span key={tag.text} className={cn("rounded px-1.5 py-0.5 text-micro font-medium", TAG_TONE[tag.tone])}>
                             {tag.text}
                           </span>
                         ))}
                       </span>
-                      <span className="mt-0.5 truncate text-[12px] text-ink-faint">
+                      <span className="mt-0.5 truncate text-micro text-ink-faint">
                         {stop.kind === "meal" ? "正餐" : stop.kind === "cafe" ? "咖啡 / 茶歇" : "景点"}
                         {stop.dwellMin ? ` · 停留 ${stop.dwellMin} 分钟` : ""}
                         {stop.place.category && stop.kind === "sight"
@@ -446,9 +446,9 @@ export default function DayWorkspace({
                           : ""}
                       </span>
                     </span>
-                    <span className="tnum text-right text-[15px] font-semibold leading-tight text-ink">
+                    <span className="tnum text-right text-body font-semibold leading-tight text-ink">
                       {pad(stop.startMin)}
-                      <small className="block text-[12px] font-normal text-ink-faint">至 {pad(stop.endMin)}</small>
+                      <small className="block text-micro font-normal text-ink-faint">至 {pad(stop.endMin)}</small>
                     </span>
                   </button>
                 </div>
@@ -466,7 +466,7 @@ export default function DayWorkspace({
                     className="absolute left-[13.5px] w-[3px] rounded bg-line"
                     style={{ height: spineH, marginTop: 8 }}
                   />
-                  <p className="flex flex-wrap items-center gap-x-1.5 pb-1 text-[12px] text-ink-faint">
+                  <p className="flex flex-wrap items-center gap-x-1.5 pb-1 text-micro text-ink-faint">
                     <Icon name={MODE_ICON[back.mode] ?? "route"} size={13} />
                     <b className="tnum font-semibold text-ink-soft">{back.durationMin} 分</b>
                     {MODE_LABEL[back.mode] ?? back.mode}
@@ -476,7 +476,7 @@ export default function DayWorkspace({
               );
             })()}
             {loading ? (
-              <p className="mt-2 flex items-center gap-2 text-[12px] text-ink-faint">
+              <p className="mt-2 flex items-center gap-2 text-micro text-ink-faint">
                 <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-line border-t-accent" />
                 正在按新偏好重排…
               </p>
@@ -501,38 +501,38 @@ export default function DayWorkspace({
             const lowName = day.energy?.lowPlaceId === s.place.id;
             return (
               <div>
-                <p className="text-[12px] text-ink-faint">第 {day.index} 天 · 第 {s.order} 站</p>
-                <h3 className="mt-0.5 text-[20px] font-semibold leading-snug text-ink">{s.place.name}</h3>
-                <p className="mt-1 text-[13px] text-ink-soft">
+                <p className="text-micro text-ink-faint">第 {day.index} 天 · 第 {s.order} 站</p>
+                <h3 className="mt-0.5 text-h3 font-semibold leading-snug text-ink">{s.place.name}</h3>
+                <p className="mt-1 text-meta text-ink-soft">
                   {pad(s.startMin)}–{pad(s.endMin)} · 停留 {s.dwellMin} 分钟
                 </p>
-                {s.note ? <p className="mt-2 text-[13px] leading-relaxed text-ink-soft">{s.note}</p> : null}
+                {s.note ? <p className="mt-2 text-meta leading-relaxed text-ink-soft">{s.note}</p> : null}
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <div className="rounded-lg bg-paper-deep/70 p-2">
-                    <span className="block text-[12px] text-ink-faint">怎么来</span>
-                    <b className="text-[14px] font-semibold text-ink">
+                    <span className="block text-micro text-ink-faint">怎么来</span>
+                    <b className="text-body font-semibold text-ink">
                       {MODE_LABEL[leg?.mode ?? ""] ?? "—"} {leg?.durationMin ?? "—"} 分钟
                     </b>
                   </div>
                   <div className="rounded-lg bg-paper-deep/70 p-2">
-                    <span className="block text-[12px] text-ink-faint">接下来</span>
-                    <b className="text-[14px] font-semibold text-ink">
+                    <span className="block text-micro text-ink-faint">接下来</span>
+                    <b className="text-body font-semibold text-ink">
                       {next ? `${next.place.name}（${day.legs[s.order]?.durationMin ?? "?"} 分）` : `回住处 ${day.legs[day.stops.length]?.durationMin ?? "?"} 分`}
                     </b>
                   </div>
                   <div className="rounded-lg bg-paper-deep/70 p-2">
-                    <span className="block text-[12px] text-ink-faint">门票</span>
-                    <b className="text-[14px] font-semibold text-ink">
+                    <span className="block text-micro text-ink-faint">门票</span>
+                    <b className="text-body font-semibold text-ink">
                       {s.ticket ? `¥${s.ticket} 起` : "免费或未标价"}
                     </b>
                   </div>
                   <div className="rounded-lg bg-paper-deep/70 p-2">
-                    <span className="block text-[12px] text-ink-faint">离开时刻</span>
-                    <b className="tnum text-[14px] font-semibold text-ink">{pad(s.endMin)}</b>
+                    <span className="block text-micro text-ink-faint">离开时刻</span>
+                    <b className="tnum text-body font-semibold text-ink">{pad(s.endMin)}</b>
                   </div>
                 </div>
                 {lowName ? (
-                  <p className="mt-2 rounded-lg bg-amber-soft/70 px-2.5 py-1.5 text-[12px] text-amber">
+                  <p className="mt-2 rounded-lg bg-amber-soft/70 px-2.5 py-1.5 text-micro text-amber">
                     全天体力的最低点出现在这一站，行程里已经把停留放慢了。
                   </p>
                 ) : null}
@@ -542,7 +542,7 @@ export default function DayWorkspace({
                       href={navUrl(s.place)}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-[13px] font-medium text-paper hover:bg-accent-deep"
+                      className="flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-meta font-medium text-paper hover:bg-accent-deep"
                     >
                       <Icon name="map-pin" size={14} />导航
                     </a>
@@ -552,7 +552,7 @@ export default function DayWorkspace({
                       href={ticketSearchUrl(s.place, city)}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-[13px] text-ink hover:bg-paper/70"
+                      className="flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-meta text-ink hover:bg-paper/70"
                     >
                       <Icon name="ticket" size={14} />查票
                     </a>
@@ -561,7 +561,7 @@ export default function DayWorkspace({
                     <button
                       type="button"
                       onClick={() => onToggleLock(day.index, s.place.id)}
-                      className="flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-[13px] text-ink hover:bg-paper/70"
+                      className="flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-meta text-ink hover:bg-paper/70"
                     >
                       <Icon name={locked.has(s.place.id) ? "unlock" : "lock"} size={14} />
                       {locked.has(s.place.id) ? "解锁" : "锁定"}
@@ -573,7 +573,7 @@ export default function DayWorkspace({
                     <button
                       type="button"
                       onClick={() => onReplaceStop(day.index, s.place.id)}
-                      className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-[13px] text-ink hover:bg-paper/70"
+                      className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-meta text-ink hover:bg-paper/70"
                     >
                       <Icon name="refresh" size={14} className="text-ink-faint" />
                       换一个同类的地方
@@ -586,7 +586,7 @@ export default function DayWorkspace({
                         onRemoveStop(day.index, s.place.id);
                         setSelected(null);
                       }}
-                      className="flex w-full items-center gap-2.5 border-t border-line px-3 py-2.5 text-left text-[13px] text-[#b3261e] hover:bg-paper/70"
+                      className="flex w-full items-center gap-2.5 border-t border-line px-3 py-2.5 text-left text-meta text-[#b3261e] hover:bg-paper/70"
                     >
                       <Icon name="x" size={14} />
                       从这天移除
@@ -595,13 +595,13 @@ export default function DayWorkspace({
                 </div>
                 {s.tips?.length ? (
                   <div className="mt-4">
-                    <p className="text-[13px] font-semibold text-ink-soft">出发前要知道</p>
+                    <p className="text-meta font-semibold text-ink-soft">出发前要知道</p>
                     <ul className="mt-1.5 space-y-2">
                       {s.tips.slice(0, 4).map((tip) => (
                         <li key={tip.id} className="border-t border-line pt-2 first:border-t-0 first:pt-0">
-                          <b className="text-[13px] font-semibold text-ink">{tip.title}</b>
-                          <p className="mt-0.5 text-[12px] leading-relaxed text-ink-soft">{tip.body}</p>
-                          {tip.source ? <p className="mt-0.5 text-[12px] text-ink-faint">来源：{tip.source}</p> : null}
+                          <b className="text-meta font-semibold text-ink">{tip.title}</b>
+                          <p className="mt-0.5 text-micro leading-relaxed text-ink-soft">{tip.body}</p>
+                          {tip.source ? <p className="mt-0.5 text-micro text-ink-faint">来源：{tip.source}</p> : null}
                         </li>
                       ))}
                     </ul>
@@ -612,16 +612,16 @@ export default function DayWorkspace({
           })()
         ) : (
           <div>
-            <p className="text-[12px] text-ink-faint">{day.date} {weekdayOf(day.date)}</p>
-            <h3 className="mt-0.5 text-[20px] font-semibold text-ink">{day.theme}</h3>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-ink-soft">{day.strategy}</p>
+            <p className="text-micro text-ink-faint">{day.date} {weekdayOf(day.date)}</p>
+            <h3 className="mt-0.5 text-h3 font-semibold text-ink">{day.theme}</h3>
+            <p className="mt-1.5 text-meta leading-relaxed text-ink-soft">{day.strategy}</p>
             {day.energy ? (
               <div className="mt-4">
-                <p className="text-[13px] font-semibold text-ink-soft">这一天的体力</p>
+                <p className="text-meta font-semibold text-ink-soft">这一天的体力</p>
                 <div className="mt-1">
                   <EnergyCurve points={day.energy.points ?? []} color={day.color} />
                 </div>
-                <div className="mt-1 divide-y divide-line text-[13px]">
+                <div className="mt-1 divide-y divide-line text-meta">
                   <p className="flex justify-between py-1.5">
                     <span className="text-ink-faint">出门时</span>
                     <b className="tnum font-semibold text-ink">{day.energy.start}</b>
@@ -637,17 +637,17 @@ export default function DayWorkspace({
                     <b className="tnum font-semibold text-ink">{day.energy.end}</b>
                   </p>
                 </div>
-                <p className="mt-1.5 text-[12px] leading-relaxed text-ink-faint">
+                <p className="mt-1.5 text-micro leading-relaxed text-ink-faint">
                   体力是 0–100 的刻度，不是医学指标：低到一定程度，重体力的点会被放慢或后移。
                 </p>
               </div>
             ) : null}
             {day.why?.length ? (
               <div className="mt-4">
-                <p className="text-[13px] font-semibold text-ink-soft">为什么这么排</p>
+                <p className="text-meta font-semibold text-ink-soft">为什么这么排</p>
                 <ul className="mt-1.5 space-y-1.5">
                   {day.why.map((line) => (
-                    <li key={line} className="border-t border-line pt-1.5 text-[12px] leading-relaxed text-ink-soft first:border-t-0 first:pt-0">
+                    <li key={line} className="border-t border-line pt-1.5 text-micro leading-relaxed text-ink-soft first:border-t-0 first:pt-0">
                       {line}
                     </li>
                   ))}
@@ -655,12 +655,12 @@ export default function DayWorkspace({
               </div>
             ) : null}
             {day.tip ? (
-              <p className="mt-4 rounded-xl bg-paper/70 p-2.5 text-[12px] leading-relaxed text-ink-soft">
+              <p className="mt-4 rounded-xl bg-paper/70 p-2.5 text-micro leading-relaxed text-ink-soft">
                 <Icon name="sparkles" size={12} className="mr-1 inline text-jade" />
                 {day.tip}
               </p>
             ) : null}
-            <p className="mt-3 text-[12px] text-ink-faint">
+            <p className="mt-3 text-micro text-ink-faint">
               点左边行程里的任何一站，这里会换成那一站的细节。
             </p>
           </div>

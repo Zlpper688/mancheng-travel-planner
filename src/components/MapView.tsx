@@ -897,13 +897,13 @@ export default function MapView({
         <div className="absolute inset-0 z-20 flex items-center justify-center bg-paper/85 p-6 text-center backdrop-blur-sm">
           <div className="max-w-xs space-y-2.5">
             <p className="font-serif text-base text-ink">地图暂时没有加载出来</p>
-            <p className="text-[13px] leading-relaxed text-ink-soft">
+            <p className="text-meta leading-relaxed text-ink-soft">
               预览窗口、后台页面或浏览器设置都可能拦住地图渲染。点下面重新加载；行程、时间和预算不受影响。
             </p>
             <button
               type="button"
               onClick={retryMap}
-              className="rounded-full border border-line bg-card px-4 py-1.5 text-[12px] text-ink transition hover:border-ink/30"
+              className="rounded-full border border-line bg-card px-4 py-1.5 text-micro text-ink transition hover:border-ink/30"
             >
               重新加载地图
             </button>
@@ -913,7 +913,7 @@ export default function MapView({
 
       {!ready && !mapFailed ? (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-paper/60">
-          <div className="flex items-center gap-2.5 rounded-full border border-white/60 bg-card/85 px-4 py-2.5 text-[13px] text-ink-soft shadow-lift backdrop-blur">
+          <div className="flex items-center gap-2.5 rounded-full border border-white/60 bg-card/85 px-4 py-2.5 text-meta text-ink-soft shadow-lift backdrop-blur">
             <Spinner className="text-accent" />
             正在铺开地图
           </div>
@@ -921,7 +921,7 @@ export default function MapView({
       ) : null}
 
       {basemapWarning && !mapFailed ? (
-        <div className="pointer-events-none absolute left-3 top-3 z-10 flex items-center gap-1.5 rounded-full border border-white/60 bg-card/92 px-3 py-1.5 text-[12px] text-amber shadow-lift backdrop-blur">
+        <div className="pointer-events-none absolute left-3 top-3 z-10 flex items-center gap-1.5 rounded-full border border-white/60 bg-card/92 px-3 py-1.5 text-micro text-amber shadow-lift backdrop-blur">
           <span className="h-1.5 w-1.5 rounded-full bg-amber" />
           底图瓦片加载较慢，点位与路线仍可查看
         </div>
@@ -929,7 +929,7 @@ export default function MapView({
 
       {loading && mode === "plan" ? (
         <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-paper/25 backdrop-blur-[1.5px]">
-          <div className="flex items-center gap-2.5 rounded-full border border-white/60 bg-card/92 px-4 py-2.5 text-[13px] text-ink-soft shadow-lift">
+          <div className="flex items-center gap-2.5 rounded-full border border-white/60 bg-card/92 px-4 py-2.5 text-meta text-ink-soft shadow-lift">
             <Spinner className="text-accent" />
             正在把点连成一条顺路的线…
           </div>
@@ -938,7 +938,7 @@ export default function MapView({
 
       {catalogLoading && mode === "browse" ? (
         <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-paper/25 backdrop-blur-[1.5px]">
-          <div className="flex items-center gap-2.5 rounded-full border border-white/60 bg-card/92 px-4 py-2.5 text-[13px] text-ink-soft shadow-lift">
+          <div className="flex items-center gap-2.5 rounded-full border border-white/60 bg-card/92 px-4 py-2.5 text-meta text-ink-soft shadow-lift">
             <Spinner className="text-accent" />
             正在把全城景点铺到地图上…
           </div>
@@ -947,13 +947,13 @@ export default function MapView({
 
       {picking ? (
         <div className="absolute left-1/2 top-4 z-30 -translate-x-1/2">
-          <div className="flex items-center gap-2.5 rounded-full border border-white/60 bg-card/95 py-1.5 pl-4 pr-1.5 text-[13px] text-ink shadow-lift backdrop-blur">
+          <div className="flex items-center gap-2.5 rounded-full border border-white/60 bg-card/95 py-1.5 pl-4 pr-1.5 text-meta text-ink shadow-lift backdrop-blur">
             <span className="h-2 w-2 animate-soft-pulse rounded-full bg-accent" />
             在地图上点一下酒店位置
             <button
               type="button"
               onClick={onExitPick}
-              className="rounded-full bg-ink px-3 py-1.5 text-[12px] text-paper transition hover:bg-ink/85"
+              className="rounded-full bg-ink px-3 py-1.5 text-micro text-paper transition hover:bg-ink/85"
             >
               取消
             </button>
@@ -961,7 +961,7 @@ export default function MapView({
         </div>
       ) : null}
 
-      <div className="pointer-events-none absolute bottom-2 left-2 z-10 max-w-[calc(100%-1rem)] rounded-xl border border-white/60 bg-card/90 px-3 py-2 text-[12px] leading-relaxed text-ink-soft shadow-lift backdrop-blur">
+      <div className="pointer-events-none absolute bottom-2 left-2 z-10 max-w-[calc(100%-1rem)] rounded-xl border border-white/60 bg-card/90 px-3 py-2 text-micro leading-relaxed text-ink-soft shadow-lift backdrop-blur">
         {mode === "browse" ? (
           <>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -986,7 +986,7 @@ export default function MapView({
                 已选
               </span>
             </div>
-            <p className="mt-1 text-[12px] text-ink-faint">
+            <p className="mt-1 text-micro text-ink-faint">
               颜色 = 主题 · 大小 = 热度 · 共 {catalog?.length ?? 0} 个景点
             </p>
           </>
@@ -1010,7 +1010,7 @@ export default function MapView({
                 路线
               </span>
             </div>
-            <p className="mt-1 text-[12px] text-ink-faint">实线 = 真实路径 · 虚线 = 估算</p>
+            <p className="mt-1 text-micro text-ink-faint">实线 = 真实路径 · 虚线 = 估算</p>
           </>
         )}
       </div>

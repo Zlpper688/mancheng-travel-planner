@@ -79,7 +79,7 @@ type SearchResponse = {
 };
 
 const FIELD_CLASS =
-  "w-full rounded-xl border border-line bg-card/75 px-3 py-2.5 text-[13px] text-ink placeholder:text-ink-faint/85 focus:border-ink/25 focus:outline-none";
+  "w-full rounded-xl border border-line bg-card/75 px-3 py-2.5 text-meta text-ink placeholder:text-ink-faint/85 focus:border-ink/25 focus:outline-none";
 
 const FAR_DAY_OPTIONS: { value: number | null; label: string }[] = [
   { value: null, label: "自动" },
@@ -112,10 +112,10 @@ function SearchList({
             className="mt-0.5 shrink-0 text-ink-faint"
           />
           <span className="min-w-0">
-            <span className="block truncate text-[13px] text-ink">
+            <span className="block truncate text-meta text-ink">
               {place.name}
             </span>
-            <span className="mt-0.5 block truncate text-[12px] text-ink-faint">
+            <span className="mt-0.5 block truncate text-micro text-ink-faint">
               {place.address ?? place.city ?? "地图点位"}
             </span>
           </span>
@@ -154,17 +154,17 @@ function GuideBar({
     <div className="rounded-2xl border border-accent/25 bg-accent-soft/40 p-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[12px] tracking-[0.12em] text-accent">
+          <p className="text-micro tracking-[0.12em] text-accent">
             第 {step} 步 / 3 · {copy.title}
           </p>
-          <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
+          <p className="mt-1 text-micro leading-relaxed text-ink-soft">
             {copy.hint}
           </p>
         </div>
         <button
           type="button"
           onClick={onDone}
-          className="shrink-0 whitespace-nowrap text-[12px] text-ink-faint underline-offset-2 transition hover:text-ink hover:underline"
+          className="shrink-0 whitespace-nowrap text-micro text-ink-faint underline-offset-2 transition hover:text-ink hover:underline"
         >
           跳过
         </button>
@@ -383,15 +383,15 @@ export default function SetupPanel({
         <div className="rounded-2xl border border-line bg-card p-3.5">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="font-serif text-[22px] leading-tight tracking-wide text-ink">
+              <p className="font-serif text-h3 leading-tight tracking-wide text-ink">
                 {city.name}
               </p>
-              <p className="mt-1 truncate text-[12px] text-ink-faint">
+              <p className="mt-1 truncate text-micro text-ink-faint">
                 {city.address ??
                   `${city.lat.toFixed(3)}, ${city.lng.toFixed(3)}`}
               </p>
             </div>
-            <span className="shrink-0 rounded-full bg-jade-soft px-2 py-1 text-[12px] tracking-[0.12em] text-jade">
+            <span className="shrink-0 rounded-full bg-jade-soft px-2 py-1 text-micro tracking-[0.12em] text-jade">
               目的地
             </span>
           </div>
@@ -433,7 +433,7 @@ export default function SetupPanel({
             <SearchList results={cityResults} onChoose={chooseCity} />
           ) : null}
           {cityOpen && !citySearching && cityError ? (
-            <p className="mt-1.5 px-1 text-[12px] leading-relaxed text-accent-deep">
+            <p className="mt-1.5 px-1 text-micro leading-relaxed text-accent-deep">
               {cityError}
             </p>
           ) : null}
@@ -455,15 +455,15 @@ export default function SetupPanel({
                 <Icon name="bed" size={14} />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[14px] font-medium text-ink">
+                <p className="truncate text-body font-medium text-ink">
                   {hotel.name}
                 </p>
-                <p className="mt-0.5 truncate text-[12px] text-ink-faint">
+                <p className="mt-0.5 truncate text-micro text-ink-faint">
                   {hotel.address ??
                     `${hotel.lat.toFixed(3)}, ${hotel.lng.toFixed(3)}`}
                 </p>
                 {hotel.cost ? (
-                  <p className="mt-1 text-[12px] text-jade">
+                  <p className="mt-1 text-micro text-jade">
                     {money(hotel.cost)} / 晚 · 参考价
                   </p>
                 ) : null}
@@ -477,8 +477,8 @@ export default function SetupPanel({
                 <Icon name="bed" size={14} />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-medium text-ink">还没定住处</p>
-                <p className="mt-0.5 text-[12px] leading-relaxed text-ink-faint">
+                <p className="text-meta font-medium text-ink">还没定住处</p>
+                <p className="mt-0.5 text-micro leading-relaxed text-ink-faint">
                   漫城会按景点分布推荐落脚片区，酒店到片区里再挑。
                 </p>
               </div>
@@ -490,7 +490,7 @@ export default function SetupPanel({
           <button
             type="button"
             onClick={onHotelUndecided}
-            className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-line px-3 py-2.5 text-[12px] text-ink-soft transition hover:border-jade/50 hover:text-jade"
+            className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-line px-3 py-2.5 text-micro text-ink-soft transition hover:border-jade/50 hover:text-jade"
           >
             <Icon name="sparkles" size={13} />
             还没定，帮我按景点推荐
@@ -501,7 +501,7 @@ export default function SetupPanel({
           type="button"
           onClick={onTogglePick}
           className={cn(
-            "flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed px-3 py-2.5 text-[12px] transition",
+            "flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed px-3 py-2.5 text-micro transition",
             picking
               ? "border-accent bg-accent-soft/70 text-accent-deep"
               : "border-line text-ink-soft hover:border-ink/30 hover:text-ink",
@@ -535,7 +535,7 @@ export default function SetupPanel({
             <SearchList results={hotelResults} onChoose={chooseHotel} />
           ) : null}
           {hotelOpen && !hotelSearching && hotelError ? (
-            <p className="mt-1.5 px-1 text-[12px] leading-relaxed text-accent-deep">
+            <p className="mt-1.5 px-1 text-micro leading-relaxed text-accent-deep">
               {hotelError}
             </p>
           ) : null}
@@ -543,7 +543,7 @@ export default function SetupPanel({
 
         {demoCity ? (
           <div className="space-y-1.5">
-            <p className="text-[12px] tracking-[0.12em] text-ink-faint">
+            <p className="text-micro tracking-[0.12em] text-ink-faint">
               厦门常用落脚点
             </p>
             {DEMO_HOTELS.map((option) => (
@@ -552,7 +552,7 @@ export default function SetupPanel({
                 type="button"
                 onClick={() => onHotelChange(option)}
                 className={cn(
-                  "flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-[12px] transition",
+                  "flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-micro transition",
                   option.id === hotel?.id
                     ? "border-jade/50 bg-jade-soft/60 text-jade"
                     : "border-line bg-card/60 text-ink-soft hover:border-ink/25",
@@ -587,7 +587,7 @@ export default function SetupPanel({
             onChange={onDaysChange}
           />
           <div className="flex items-center justify-between rounded-xl border border-line bg-card/70 px-3 py-2.5">
-            <span className="flex items-center gap-1.5 text-[13px] text-ink-soft">
+            <span className="flex items-center gap-1.5 text-meta text-ink-soft">
               <Icon name="calendar" size={13} className="text-ink-faint" />
               出发日期
             </span>
@@ -598,25 +598,25 @@ export default function SetupPanel({
               onChange={(event) => {
                 if (event.target.value) onDateChange(event.target.value);
               }}
-              className="bg-transparent font-serif text-[14px] tabular-nums text-ink focus:outline-none"
+              className="bg-transparent font-serif text-body tabular-nums text-ink focus:outline-none"
             />
           </div>
           {holiday ? (
-            <div className="rounded-lg bg-amber-soft px-2.5 py-2 text-[12px] leading-relaxed text-amber">
+            <div className="rounded-lg bg-amber-soft px-2.5 py-2 text-micro leading-relaxed text-amber">
               <span className="font-medium">
                 {holiday.name} · 人流约 +{holiday.crowdPct}%
               </span>
               <span className="mt-0.5 block text-amber/85">{holiday.tip}</span>
             </div>
           ) : weekend ? (
-            <p className="px-1 text-[12px] leading-relaxed text-ink-faint">
+            <p className="px-1 text-micro leading-relaxed text-ink-faint">
               周末热门点位会排队，行程已按人流系数放宽路上的时间。
             </p>
           ) : null}
         </div>
 
         <div className="space-y-1.5">
-          <p className="px-1 text-[12px] tracking-[0.12em] text-ink-faint">节奏</p>
+          <p className="px-1 text-micro tracking-[0.12em] text-ink-faint">节奏</p>
           <div className="grid grid-cols-3 gap-1.5">
             {Object.entries(PACES).map(([id, option]) => (
               <button
@@ -630,12 +630,12 @@ export default function SetupPanel({
                     : "border-line bg-card/70 text-ink hover:border-ink/25",
                 )}
               >
-                <span className="block font-serif text-[14px] leading-none">
+                <span className="block font-serif text-body leading-none">
                   {option.label}
                 </span>
                 <span
                   className={cn(
-                    "mt-1 block text-[12px] leading-none",
+                    "mt-1 block text-micro leading-none",
                     pace === id ? "text-paper/70" : "text-ink-faint",
                   )}
                 >
@@ -647,7 +647,7 @@ export default function SetupPanel({
         </div>
 
         <div className="space-y-1.5">
-          <p className="flex items-center justify-between px-1 text-[12px] tracking-[0.12em] text-ink-faint">
+          <p className="flex items-center justify-between px-1 text-micro tracking-[0.12em] text-ink-faint">
             <span>旅行风格</span>
             <span>最多 3 个 · 已选 {styles.length}</span>
           </p>
@@ -677,13 +677,13 @@ export default function SetupPanel({
                   <span className="min-w-0">
                     <span
                       className={cn(
-                        "block text-[12px] leading-tight",
+                        "block text-micro leading-tight",
                         active ? "text-accent-deep" : "text-ink",
                       )}
                     >
                       {style.label}
                     </span>
-                    <span className="mt-0.5 block truncate text-[12px] leading-tight text-ink-faint">
+                    <span className="mt-0.5 block truncate text-micro leading-tight text-ink-faint">
                       {style.tagline}
                     </span>
                   </span>
@@ -694,7 +694,7 @@ export default function SetupPanel({
         </div>
 
         <div className="space-y-1.5">
-          <p className="flex items-center justify-between px-1 text-[12px] tracking-[0.12em] text-ink-faint">
+          <p className="flex items-center justify-between px-1 text-micro tracking-[0.12em] text-ink-faint">
             <span>最想做的事</span>
             <span>最多 3 个 · 已选 {experiences.length}</span>
           </p>
@@ -707,7 +707,7 @@ export default function SetupPanel({
                   type="button"
                   onClick={() => onExperienceToggle(option.id)}
                   className={cn(
-                    "rounded-full border px-2.5 py-1.5 text-[12px] transition",
+                    "rounded-full border px-2.5 py-1.5 text-micro transition",
                     active
                       ? "border-jade/55 bg-jade-soft/70 text-jade"
                       : "border-line bg-card/70 text-ink-soft hover:border-ink/25",
@@ -718,7 +718,7 @@ export default function SetupPanel({
               );
             })}
           </div>
-          <p className="px-1 text-[12px] leading-relaxed text-ink-faint">
+          <p className="px-1 text-micro leading-relaxed text-ink-faint">
             从心愿出发，漫城会把它们落到具体点位和时段，不再只看景点名气。
           </p>
         </div>
@@ -730,12 +730,12 @@ export default function SetupPanel({
         >
           <Icon name="compass" size={13} className="shrink-0 text-ink-soft" />
           <span className="min-w-0 flex-1">
-            <span className="block text-[12px] text-ink">更多偏好</span>
-            <span className="mt-0.5 block truncate text-[12px] text-ink-faint">
+            <span className="block text-micro text-ink">更多偏好</span>
+            <span className="mt-0.5 block truncate text-micro text-ink-faint">
               {advancedSummary}
             </span>
           </span>
-          <span className="flex shrink-0 items-center gap-1 text-[12px] text-ink-faint">
+          <span className="flex shrink-0 items-center gap-1 text-micro text-ink-faint">
             {advancedOpen ? "收起" : "展开"}
             <Icon
               name="chevron-down"
@@ -748,7 +748,7 @@ export default function SetupPanel({
         {advancedOpen ? (
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <p className="px-1 text-[12px] tracking-[0.12em] text-ink-faint">
+              <p className="px-1 text-micro tracking-[0.12em] text-ink-faint">
                 远足天数
               </p>
               <div className="grid grid-cols-5 gap-1.5">
@@ -758,7 +758,7 @@ export default function SetupPanel({
                     type="button"
                     onClick={() => onFarDaysChange(option.value)}
                     className={cn(
-                      "rounded-xl border px-1 py-2.5 text-center text-[12px] transition",
+                      "rounded-xl border px-1 py-2.5 text-center text-micro transition",
                       farDays === option.value
                         ? "border-jade/55 bg-jade-soft/70 text-jade"
                         : "border-line bg-card/70 text-ink hover:border-ink/25",
@@ -768,13 +768,13 @@ export default function SetupPanel({
                   </button>
                 ))}
               </div>
-              <p className="px-1 text-[12px] leading-relaxed text-ink-faint">
+              <p className="px-1 text-micro leading-relaxed text-ink-faint">
                 较远但出名的景点值得专程去，全天只走一个方向；自动会按名气和距离权衡。
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <p className="px-1 text-[12px] tracking-[0.12em] text-ink-faint">
+              <p className="px-1 text-micro tracking-[0.12em] text-ink-faint">
                 交通方式
               </p>
               <div className="grid grid-cols-2 gap-1.5">
@@ -800,13 +800,13 @@ export default function SetupPanel({
                     <span className="min-w-0">
                       <span
                         className={cn(
-                          "block text-[12px] leading-tight",
+                          "block text-micro leading-tight",
                           transport === option.id ? "text-jade" : "text-ink",
                         )}
                       >
                         {option.label}
                       </span>
-                      <span className="mt-0.5 block truncate text-[12px] leading-tight text-ink-faint">
+                      <span className="mt-0.5 block truncate text-micro leading-tight text-ink-faint">
                         {option.description}
                       </span>
                     </span>
@@ -816,7 +816,7 @@ export default function SetupPanel({
             </div>
 
             <div className="space-y-1.5">
-              <p className="px-1 text-[12px] tracking-[0.12em] text-ink-faint">
+              <p className="px-1 text-micro tracking-[0.12em] text-ink-faint">
                 预算档位
               </p>
               <div className="grid grid-cols-3 gap-1.5">
@@ -882,10 +882,10 @@ export default function SetupPanel({
 
       {guided && guideStep === 3 ? (
         <div className="rounded-xl border border-line bg-card/70 px-3 py-2.5">
-          <p className="text-[12px] tracking-[0.12em] text-ink-faint">
+          <p className="text-micro tracking-[0.12em] text-ink-faint">
             这一版的前提
           </p>
-          <ul className="mt-1 space-y-0.5 text-[12px] leading-relaxed text-ink-soft">
+          <ul className="mt-1 space-y-0.5 text-micro leading-relaxed text-ink-soft">
             <li>
               {city.name} · {hotel ? hotel.name : "落脚点待推荐"}
             </li>
@@ -909,7 +909,7 @@ export default function SetupPanel({
               <button
                 type="button"
                 onClick={() => onGuideStep((guideStep - 1) as 1 | 2)}
-                className="shrink-0 rounded-2xl border border-line bg-card px-4 py-3.5 text-[13px] text-ink-soft transition hover:border-ink/25 hover:text-ink"
+                className="shrink-0 rounded-2xl border border-line bg-card px-4 py-3.5 text-meta text-ink-soft transition hover:border-ink/25 hover:text-ink"
               >
                 上一步
               </button>
@@ -918,7 +918,7 @@ export default function SetupPanel({
               <button
                 type="button"
                 onClick={() => onGuideStep((guideStep + 1) as 2 | 3)}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-accent px-4 py-3.5 text-[14px] font-medium tracking-wide text-paper shadow-lift transition hover:bg-accent-deep"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-accent px-4 py-3.5 text-body font-medium tracking-wide text-paper shadow-lift transition hover:bg-accent-deep"
               >
                 {guideStep === 1 ? "下一步：怎么玩" : "下一步：确认"}
                 <Icon name="chevron-right" size={13} />
@@ -928,7 +928,7 @@ export default function SetupPanel({
                 type="button"
                 onClick={onGenerate}
                 disabled={busy}
-                className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-accent px-4 py-3.5 text-[14px] font-medium tracking-wide text-paper shadow-lift transition hover:bg-accent-deep disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-accent px-4 py-3.5 text-body font-medium tracking-wide text-paper shadow-lift transition hover:bg-accent-deep disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {busy ? (
                   <Spinner className="h-3.5 w-3.5" />
@@ -944,7 +944,7 @@ export default function SetupPanel({
             type="button"
             onClick={onGenerate}
             disabled={busy}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-accent px-4 py-3.5 text-[14px] font-medium tracking-wide text-paper shadow-lift transition hover:bg-accent-deep disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-accent px-4 py-3.5 text-body font-medium tracking-wide text-paper shadow-lift transition hover:bg-accent-deep disabled:cursor-not-allowed disabled:opacity-60"
           >
             {busy ? (
               <Spinner className="h-3.5 w-3.5" />
@@ -958,7 +958,7 @@ export default function SetupPanel({
                 : "生成我的行程"}
           </button>
         )}
-        <p className="text-center text-[12px] leading-relaxed text-ink-faint">
+        <p className="text-center text-micro leading-relaxed text-ink-faint">
           {guided
             ? guideStep === 3
               ? "生成后每一站都能锁定、替换或移除，改完会立刻重排。"
@@ -967,7 +967,7 @@ export default function SetupPanel({
         </p>
       </div>
 
-      <div className="rounded-xl border border-line/70 bg-paper/60 px-3 py-2.5 text-[12px] leading-relaxed text-ink-faint">
+      <div className="rounded-xl border border-line/70 bg-paper/60 px-3 py-2.5 text-micro leading-relaxed text-ink-faint">
         <div className="flex items-center gap-1.5 text-ink-soft">
           <span
             className={cn(

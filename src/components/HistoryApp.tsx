@@ -39,7 +39,7 @@ export default function HistoryApp() {
           <p className="text-meta tracking-[0.18em] text-jade">
             漫城 · 旅行历史
           </p>
-          <h1 className="mt-2 font-serif text-[30px] leading-tight text-ink sm:text-[38px]">
+          <h1 className="mt-2 font-serif text-display leading-tight text-ink">
             把去过的地方，建成一座城
           </h1>
           <p className="mt-3 max-w-xl text-body leading-relaxed text-ink-soft">
@@ -66,21 +66,21 @@ export default function HistoryApp() {
       <section className="mt-8 grid gap-3 sm:grid-cols-3">
         <div className="rounded-2xl border border-line/70 bg-card px-5 py-4 shadow-soft">
           <p className="text-meta text-ink-faint">我的打卡</p>
-          <p className="mt-1 font-serif text-[28px] text-ink">
+          <p className="mt-1 font-serif text-display text-ink">
             {places === null ? "—" : places.length}
             <span className="ml-1 text-body text-ink-soft">处</span>
           </p>
         </div>
         <div className="rounded-2xl border border-line/70 bg-card px-5 py-4 shadow-soft">
           <p className="text-meta text-ink-faint">走过的城市</p>
-          <p className="mt-1 font-serif text-[28px] text-ink">
+          <p className="mt-1 font-serif text-display text-ink">
             {places === null ? "—" : cities}
             <span className="ml-1 text-body text-ink-soft">座</span>
           </p>
         </div>
         <div className="rounded-2xl border border-line/70 bg-card px-5 py-4 shadow-soft">
           <p className="text-meta text-ink-faint">城市积木</p>
-          <p className="mt-1 font-serif text-[28px] text-ink">
+          <p className="mt-1 font-serif text-display text-ink">
             {places === null ? "—" : places.length}
             <span className="ml-1 text-body text-ink-soft">块</span>
           </p>
@@ -93,7 +93,7 @@ export default function HistoryApp() {
             <p className="text-meta tracking-[0.16em] text-[#c5d2be]/70">
               YOUR TRAVEL CITY
             </p>
-            <h2 className="mt-1 font-serif text-[22px]">
+            <h2 className="mt-1 font-serif text-h3">
               {places === null
                 ? "正在整理你的足迹…"
                 : places.length
@@ -112,7 +112,7 @@ export default function HistoryApp() {
           {places === null ? null : <HistoryCity places={places} />}
           {places?.length === 0 ? (
             <div className="pointer-events-none absolute inset-x-0 bottom-5 z-10 text-center text-paper">
-              <p className="font-serif text-[18px]">这里还空着</p>
+              <p className="font-serif text-body-lg">这里还空着</p>
               <p className="mt-1 text-meta text-[#d3dfd1]/75">
                 去旅行记录里展开行程，为到访的景点打卡
               </p>
@@ -137,7 +137,7 @@ export default function HistoryApp() {
           <div className="flex items-end justify-between gap-3">
             <div>
               <p className="text-meta text-jade">CUBE ARCHIVE</p>
-              <h2 className="mt-1 font-serif text-[22px] text-ink">
+              <h2 className="mt-1 font-serif text-h3 text-ink">
                 最近留下的足迹
               </h2>
             </div>

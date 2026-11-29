@@ -36,7 +36,7 @@ function OptionButton({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "rounded-full border px-3 py-1.5 text-[12px] leading-tight transition",
+        "rounded-full border px-3 py-1.5 text-micro leading-tight transition",
         active
           ? "border-jade bg-jade-soft text-jade"
           : "border-line bg-card text-ink-soft hover:border-ink/25 hover:text-ink",
@@ -59,9 +59,9 @@ function CardShell({
 }) {
   return (
     <div className="mt-2 rounded-2xl border border-line/70 bg-paper/55 p-3">
-      <p className="text-[12.5px] font-medium leading-snug text-ink">{title}</p>
+      <p className="text-micro font-medium leading-snug text-ink">{title}</p>
       {hint ? (
-        <p className="mt-0.5 text-[12px] leading-relaxed text-ink-faint">{hint}</p>
+        <p className="mt-0.5 text-micro leading-relaxed text-ink-faint">{hint}</p>
       ) : null}
       <div className="mt-2.5">{children}</div>
     </div>
@@ -134,10 +134,10 @@ function CityCard({
           onChange={(event) => setQuery(event.target.value)}
           disabled={disabled}
           placeholder="也可以输入城市名，比如 泉州"
-          className="w-full rounded-xl border border-line bg-card px-3 py-2 text-[13px] text-ink outline-none placeholder:text-ink-faint/70 focus:border-jade/50"
+          className="w-full rounded-xl border border-line bg-card px-3 py-2 text-meta text-ink outline-none placeholder:text-ink-faint/70 focus:border-jade/50"
         />
         {searching ? (
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-ink-faint">
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-micro text-ink-faint">
             查找中
           </span>
         ) : null}
@@ -153,10 +153,10 @@ function CityCard({
               className="flex w-full items-center justify-between rounded-xl border border-line/70 bg-card px-3 py-2 text-left transition hover:border-ink/25"
             >
               <span className="min-w-0">
-                <span className="block truncate text-[12.5px] text-ink">
+                <span className="block truncate text-micro text-ink">
                   {place.name}
                 </span>
-                <span className="block truncate text-[12px] text-ink-faint">
+                <span className="block truncate text-micro text-ink-faint">
                   {place.address ?? "选择这座城市"}
                 </span>
               </span>
@@ -165,7 +165,7 @@ function CityCard({
           ))}
         </div>
       ) : searched && !searching ? (
-        <p className="text-[12px] text-ink-faint">
+        <p className="text-micro text-ink-faint">
           没找到这座城市，换一个名字或直接点上面的常用城市。
         </p>
       ) : null}
@@ -188,7 +188,7 @@ function DateCard({
 
   return (
     <div className="space-y-2.5">
-      <label className="block text-[12px] text-ink-faint">
+      <label className="block text-micro text-ink-faint">
         出发日期
         <input
           type="date"
@@ -196,11 +196,11 @@ function DateCard({
           min={today}
           disabled={disabled}
           onChange={(event) => setDate(event.target.value)}
-          className="mt-1 w-full rounded-xl border border-line bg-card px-3 py-2 text-[13px] text-ink outline-none focus:border-jade/50"
+          className="mt-1 w-full rounded-xl border border-line bg-card px-3 py-2 text-meta text-ink outline-none focus:border-jade/50"
         />
       </label>
       <div>
-        <p className="text-[12px] text-ink-faint">玩几天</p>
+        <p className="text-micro text-ink-faint">玩几天</p>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {DAY_CHOICES.map((value) => (
             <OptionButton
@@ -218,7 +218,7 @@ function DateCard({
         type="button"
         disabled={disabled || !date}
         onClick={() => onApply({ date, days })}
-        className="inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-[12px] text-paper transition hover:bg-ink/90 disabled:opacity-40"
+        className="inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-micro text-paper transition hover:bg-ink/90 disabled:opacity-40"
       >
         就这几天
         <Icon name="chevron-right" size={12} />
@@ -249,7 +249,7 @@ function PartyCard({
     setValue: (value: number) => void,
   ) => (
     <div className="flex items-center justify-between rounded-xl border border-line/70 bg-card px-3 py-2">
-      <span className="text-[12.5px] text-ink">{label}</span>
+      <span className="text-micro text-ink">{label}</span>
       <span className="flex items-center gap-2.5">
         <button
           type="button"
@@ -259,7 +259,7 @@ function PartyCard({
         >
           −
         </button>
-        <span className="w-5 text-center text-[13px] tabular-nums text-ink">
+        <span className="w-5 text-center text-meta tabular-nums text-ink">
           {value}
         </span>
         <button
@@ -280,13 +280,13 @@ function PartyCard({
       {stepper("儿童", children, 0, 9, setChildren)}
       {stepper("老人（60 岁以上）", seniors, 0, 9, setSeniors)}
       {total < 1 ? (
-        <p className="text-[12px] text-ink-faint">至少要有 1 位同行者才能开始安排。</p>
+        <p className="text-micro text-ink-faint">至少要有 1 位同行者才能开始安排。</p>
       ) : null}
       <button
         type="button"
         disabled={disabled || total < 1}
         onClick={() => onApply({ adults, children, seniors })}
-        className="inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-[12px] text-paper transition hover:bg-ink/90 disabled:opacity-40"
+        className="inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-micro text-paper transition hover:bg-ink/90 disabled:opacity-40"
       >
         就这些人
         <Icon name="chevron-right" size={12} />
@@ -365,7 +365,7 @@ function StyleCard({
         ))}
       </div>
       <div>
-        <p className="text-[12px] text-ink-faint">
+        <p className="text-micro text-ink-faint">
           {cityName ? `${cityName}适合玩什么` : "一定要做的事"}
         </p>
         {cityName ? (
@@ -386,7 +386,7 @@ function StyleCard({
       </div>
       {onSay ? (
         <div>
-          <p className="text-[12px] text-ink-faint">更想用自己的话说？</p>
+          <p className="text-micro text-ink-faint">更想用自己的话说？</p>
           <textarea
             value={note}
             onChange={(event) => setNote(event.target.value.slice(0, 200))}
@@ -398,13 +398,13 @@ function StyleCard({
             }}
             rows={2}
             placeholder="例如：带爸妈，腿脚一般，想看海和日落，不想爬山，吃得清淡"
-            className="mt-1.5 w-full resize-none rounded-xl border border-line/70 bg-card px-3 py-2 text-[12px] leading-relaxed text-ink placeholder:text-ink-faint focus:border-ink/30 focus:outline-none"
+            className="mt-1.5 w-full resize-none rounded-xl border border-line/70 bg-card px-3 py-2 text-micro leading-relaxed text-ink placeholder:text-ink-faint focus:border-ink/30 focus:outline-none"
           />
           <button
             type="button"
             disabled={disabled || !note.trim()}
             onClick={say}
-            className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-ink/20 px-3.5 py-1.5 text-[12px] text-ink transition hover:border-ink/40 disabled:opacity-40"
+            className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-ink/20 px-3.5 py-1.5 text-micro text-ink transition hover:border-ink/40 disabled:opacity-40"
           >
             按这句话来
             <Icon name="chevron-right" size={11} />
@@ -416,7 +416,7 @@ function StyleCard({
           type="button"
           disabled={disabled}
           onClick={() => onApply({ styles, experiences })}
-          className="inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-[12px] text-paper transition hover:bg-ink/90 disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-micro text-paper transition hover:bg-ink/90 disabled:opacity-40"
         >
           按这个来
           <Icon name="chevron-right" size={12} />
@@ -425,7 +425,7 @@ function StyleCard({
           type="button"
           disabled={disabled}
           onClick={() => onApply({ styles: [], experiences: [] })}
-          className="text-[12px] text-ink-faint transition hover:text-ink-soft disabled:opacity-40"
+          className="text-micro text-ink-faint transition hover:text-ink-soft disabled:opacity-40"
         >
           跳过
         </button>
@@ -504,10 +504,10 @@ function HotelCard({
         onChange={(event) => setQuery(event.target.value)}
         disabled={disabled}
         placeholder="或者搜酒店 / 片区，比如 中山路"
-        className="w-full rounded-xl border border-line bg-card px-3 py-2 text-[13px] text-ink outline-none placeholder:text-ink-faint/70 focus:border-jade/50"
+        className="w-full rounded-xl border border-line bg-card px-3 py-2 text-meta text-ink outline-none placeholder:text-ink-faint/70 focus:border-jade/50"
       />
       {searching ? (
-        <p className="text-[12px] text-ink-faint">查找中…</p>
+        <p className="text-micro text-ink-faint">查找中…</p>
       ) : results.length ? (
         <div className="space-y-1">
           {results.map((place) => (
@@ -519,10 +519,10 @@ function HotelCard({
               className="flex w-full items-center justify-between rounded-xl border border-line/70 bg-card px-3 py-2 text-left transition hover:border-ink/25"
             >
               <span className="min-w-0">
-                <span className="block truncate text-[12.5px] text-ink">
+                <span className="block truncate text-micro text-ink">
                   {place.name}
                 </span>
-                <span className="block truncate text-[12px] text-ink-faint">
+                <span className="block truncate text-micro text-ink-faint">
                   {place.address ?? place.name}
                 </span>
               </span>
@@ -531,7 +531,7 @@ function HotelCard({
           ))}
         </div>
       ) : null}
-      <p className="text-[12px] leading-relaxed text-ink-faint">
+      <p className="text-micro leading-relaxed text-ink-faint">
         {draft.hotelUndecided
           ? "当前：还没定，安排时会按景点分布推荐落脚片区"
           : `当前：${draft.hotel.name}${
@@ -601,8 +601,8 @@ function ConfirmCard({
       <dl className="space-y-1.5">
         {rows.map(([label, value]) => (
           <div key={label} className="flex items-start justify-between gap-3">
-            <dt className="shrink-0 text-[12px] text-ink-faint">{label}</dt>
-            <dd className="min-w-0 text-right text-[12px] leading-snug text-ink-soft">
+            <dt className="shrink-0 text-micro text-ink-faint">{label}</dt>
+            <dd className="min-w-0 text-right text-micro leading-snug text-ink-soft">
               {value}
             </dd>
           </div>
@@ -612,7 +612,7 @@ function ConfirmCard({
         type="button"
         disabled={disabled || planning}
         onClick={onPlan}
-        className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-ink px-4 py-2.5 text-[12.5px] text-paper transition hover:bg-ink/90 disabled:opacity-40"
+        className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-ink px-4 py-2.5 text-micro text-paper transition hover:bg-ink/90 disabled:opacity-40"
       >
         {planning ? "正在安排…" : "开始安排"}
         {planning ? null : <Icon name="route" size={13} />}

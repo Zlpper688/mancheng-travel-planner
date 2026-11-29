@@ -26,6 +26,25 @@
   --font-serif: "ZCOOL QingKe HuangYou", "Barlow", "PingFang SC", "Microsoft YaHei", ui-sans-serif, sans-serif;
   --shadow-soft: 0 12px 32px -18px rgb(21 32 28 / 0.2);
   --shadow-lift: 0 12px 32px -14px rgb(21 32 28 / 0.28), 0 1px 2px rgb(21 32 28 / 0.08);
+
+  /*
+   * 字号阶梯（视觉方案 §3.2）：七档，界面里不许再出现任意值字号。
+   *
+   * 之前这里是空的——`text-micro` / `text-meta` / `text-body` 这些类被用了 40 多次，
+   * 但 @theme 里没有对应令牌，Tailwind 生成不出工具类，等于什么都没设置，
+   * 文字全部继承父级字号。护栏脚本还让人「改用 text-micro（10px）」，更错。
+   * 现在七档都落地，`scripts/check-type.mjs` 也改成禁止任何 text-[Npx]。
+   *
+   * 只定义字号，不定义行高：与原先 text-[Npx] 的行为一致（行高沿用父级/normal），
+   * 不做「顺手改行高」这种看不出来的连带修改。
+   */
+  --text-micro: 12px;
+  --text-meta: 13px;
+  --text-body: 15px;
+  --text-body-lg: 16px;
+  --text-h3: 20px;
+  --text-h2: 24px;
+  --text-display: 32px;
 }
 
 :root {

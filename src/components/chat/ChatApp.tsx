@@ -631,7 +631,7 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
           <button
             type="button"
             onClick={openWalk}
-            className="absolute bottom-[100px] right-3 z-20 inline-flex items-center gap-1.5 rounded-full border border-line/70 bg-card/94 px-3.5 py-2 text-[12px] text-ink-soft shadow-lift backdrop-blur transition hover:border-ink/25 hover:text-ink lg:bottom-5 lg:right-5"
+            className="absolute bottom-[100px] right-3 z-20 inline-flex items-center gap-1.5 rounded-full border border-line/70 bg-card/94 px-3.5 py-2 text-micro text-ink-soft shadow-lift backdrop-blur transition hover:border-ink/25 hover:text-ink lg:bottom-5 lg:right-5"
           >
             <Icon name="footprints" size={13} className="text-accent" />
             导览小人
@@ -641,11 +641,11 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
 
       <div className="pointer-events-none absolute left-4 top-4 z-20 lg:hidden">
         <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-line/70 bg-card/92 px-3.5 py-2 shadow-lift backdrop-blur">
-          <span className="font-serif text-[15px] tracking-wide text-ink">漫城</span>
-          <span className="text-[12px] text-ink-faint">对话定制</span>
+          <span className="font-serif text-body tracking-wide text-ink">漫城</span>
+          <span className="text-micro text-ink-faint">对话定制</span>
           <a
             href="/"
-            className="ml-1 rounded-full border border-line px-2.5 py-1 text-[12px] text-ink-soft transition hover:border-ink/25 hover:text-ink"
+            className="ml-1 rounded-full border border-line px-2.5 py-1 text-micro text-ink-soft transition hover:border-ink/25 hover:text-ink"
           >
             经典版
           </a>
@@ -674,7 +674,7 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
           </button>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <span className="font-serif text-[16px] tracking-wide text-ink">
+              <span className="font-serif text-body-lg tracking-wide text-ink">
                 漫城
               </span>
               <button
@@ -703,7 +703,7 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
                 {mode === "ai" ? "对话模式" : "向导模式"}
               </button>
             </div>
-            <p className="mt-0.5 truncate text-[12px] text-ink-faint">
+            <p className="mt-0.5 truncate text-micro text-ink-faint">
               {draft.confirmed.city
                 ? `${draft.city.name} · ${draft.days} 天 · ${draft.adults + draft.children + draft.seniors} 人`
                 : "先定城市，再定时间与玩法"}
@@ -718,7 +718,7 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
             <button
               type="button"
               onClick={() => setHandbookOpen(true)}
-              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-card px-3 py-1.5 text-[12px] text-ink-soft transition hover:border-ink/25 hover:text-ink"
+              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-card px-3 py-1.5 text-micro text-ink-soft transition hover:border-ink/25 hover:text-ink"
             >
               <Icon name="book-open" size={12} />
               行程手册
@@ -726,7 +726,7 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
           ) : null}
           <a
             href="/"
-            className="hidden shrink-0 rounded-full border border-line px-2.5 py-1.5 text-[12px] text-ink-faint transition hover:border-ink/25 hover:text-ink lg:inline-flex"
+            className="hidden shrink-0 rounded-full border border-line px-2.5 py-1.5 text-micro text-ink-faint transition hover:border-ink/25 hover:text-ink lg:inline-flex"
           >
             经典版
           </a>
@@ -745,13 +745,13 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
                 className={cn(
                   "max-w-[92%]",
                   message.role === "user"
-                    ? "rounded-2xl rounded-br-md bg-ink px-3.5 py-2 text-[12.5px] leading-relaxed text-paper"
+                    ? "rounded-2xl rounded-br-md bg-ink px-3.5 py-2 text-micro leading-relaxed text-paper"
                     : "w-full",
                 )}
               >
                 {message.role === "assistant" ? (
                   <div className="rounded-2xl rounded-bl-md border border-line/60 bg-paper/70 px-3.5 py-2.5">
-                    <p className="whitespace-pre-line text-[12.5px] leading-relaxed text-ink-soft">
+                    <p className="whitespace-pre-line text-micro leading-relaxed text-ink-soft">
                       {message.text}
                     </p>
                     {message.cards?.length ? (
@@ -782,13 +782,13 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
             </div>
           ))}
           {busy ? (
-            <div className="flex items-center gap-2 px-1 text-[12px] text-ink-faint">
+            <div className="flex items-center gap-2 px-1 text-micro text-ink-faint">
               <span className="h-1.5 w-1.5 animate-soft-pulse rounded-full bg-jade" />
               正在想下一步…
             </div>
           ) : null}
           {planning ? (
-            <div className="flex items-center gap-2 px-1 text-[12px] text-ink-faint">
+            <div className="flex items-center gap-2 px-1 text-micro text-ink-faint">
               <span className="h-1.5 w-1.5 animate-soft-pulse rounded-full bg-amber" />
               正在安排，第一次会多等一会儿…
             </div>
@@ -812,7 +812,7 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
                   ? "直接说：泉州三天，带娃，想住老城"
                   : "输入城市名，或点上面的卡片"
               }
-              className="min-w-0 flex-1 rounded-full border border-line bg-card px-3.5 py-2.5 text-[12.5px] text-ink outline-none placeholder:text-ink-faint/70 focus:border-jade/50 disabled:opacity-60"
+              className="min-w-0 flex-1 rounded-full border border-line bg-card px-3.5 py-2.5 text-micro text-ink outline-none placeholder:text-ink-faint/70 focus:border-jade/50 disabled:opacity-60"
             />
             <button
               type="submit"
@@ -827,7 +827,7 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
             </button>
           </div>
           {mode === "ai" ? (
-            <p className="mt-2 px-1 text-[12px] leading-relaxed text-ink-faint">
+            <p className="mt-2 px-1 text-micro leading-relaxed text-ink-faint">
               对话内容会发送给所配置的模型服务商用于理解需求，请不要填写身份证、手机号等敏感信息。
             </p>
           ) : null}
@@ -867,7 +867,7 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
           />
           <aside className="relative h-full w-full max-w-[540px] overflow-y-auto bg-paper/95 p-3 shadow-lift sm:p-4">
             <div className="mb-2 flex items-center justify-between px-1">
-              <p className="font-serif text-[16px] tracking-wide text-ink">
+              <p className="font-serif text-body-lg tracking-wide text-ink">
                 行程手册
               </p>
               <button

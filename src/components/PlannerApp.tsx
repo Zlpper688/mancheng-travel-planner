@@ -968,21 +968,22 @@ export default function PlannerApp({
           </span>
           <div className="min-w-0 leading-none">
             <div className="flex items-baseline gap-2">
-              <p className="font-serif text-[19px] tracking-[0.22em] text-ink">
+              {/* 整站的主标题：读屏与「跳到正文」靠它定位，视觉上与原来的品牌字一致。 */}
+              <h1 className="font-serif text-h3 tracking-[0.22em] text-ink">
                 漫城
-              </p>
+              </h1>
               <span className="hidden text-micro tracking-[0.28em] text-ink-faint sm:inline">
                 MANCHENG
               </span>
             </div>
-            <p className="mt-1.5 truncate text-[12px] tracking-[0.14em] text-ink-faint">
+            <p className="mt-1.5 truncate text-micro tracking-[0.14em] text-ink-faint">
               从一间酒店出发的城市漫游计划
             </p>
           </div>
           <div className="ml-auto flex items-center gap-2">
             <Link
               href="/chat"
-              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card/80 px-2.5 py-1 text-[12px] text-ink-soft transition hover:border-accent/40 hover:text-accent"
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card/80 px-2.5 py-1 text-micro text-ink-soft transition hover:border-accent/40 hover:text-accent"
               title="对话定制：像聊天一样说需求，直接排出路线"
             >
               <Icon name="sparkles" size={11} />
@@ -990,17 +991,17 @@ export default function PlannerApp({
             </Link>
             <Link
               href="/journal"
-              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card/80 px-2.5 py-1 text-[12px] text-ink-soft transition hover:border-jade/40 hover:text-jade"
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card/80 px-2.5 py-1 text-micro text-ink-soft transition hover:border-jade/40 hover:text-jade"
               title="旅行记录：去过哪、花了多少、分享给别人一键排同款"
             >
               <Icon name="footprints" size={11} />
               <span className="hidden sm:inline">旅行记录</span>
             </Link>
-            <span className="hidden items-center gap-1.5 rounded-full border border-line bg-card/80 px-2.5 py-1 text-[12px] text-ink-soft sm:inline-flex">
+            <span className="hidden items-center gap-1.5 rounded-full border border-line bg-card/80 px-2.5 py-1 text-micro text-ink-soft sm:inline-flex">
               <span className={cn("h-1.5 w-1.5 rounded-full", sourceDot)} />
               {sourceLabel}
             </span>
-            <span className="hidden text-[12px] tracking-wide text-ink-faint md:inline">
+            <span className="hidden text-micro tracking-wide text-ink-faint md:inline">
               {view === "catalog"
                 ? "点标记看介绍 · 加入想去的景点"
                 : "点 = 停留 · 线 = 路程"}
@@ -1028,17 +1029,17 @@ export default function PlannerApp({
               {prefsOpen ? (
                 <div className="sticky top-0 z-20 -mx-3 mb-2 flex items-center justify-between gap-3 border-b border-line/70 bg-paper/95 px-4 py-2.5 backdrop-blur lg:hidden">
                   <div className="min-w-0">
-                    <p className="font-serif text-[16px] tracking-wide text-ink">
+                    <p className="font-serif text-body-lg tracking-wide text-ink">
                       调整行程偏好
                     </p>
-                    <p className="mt-0.5 text-[12px] text-ink-faint">
+                    <p className="mt-0.5 text-micro text-ink-faint">
                       改动会立即重排路线
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setPrefsOpen(false)}
-                    className="shrink-0 rounded-full bg-ink px-4 py-2 text-[13px] text-paper transition hover:bg-ink/85"
+                    className="shrink-0 rounded-full bg-ink px-4 py-2 text-meta text-paper transition hover:bg-ink/85"
                   >
                     完成
                   </button>
@@ -1131,7 +1132,7 @@ export default function PlannerApp({
                 type="button"
                 onClick={() => handleViewChange("plan")}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] transition",
+                  "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-micro transition",
                   view === "plan"
                     ? "bg-ink text-paper shadow-[0_8px_18px_-14px_rgba(35,42,36,0.8)]"
                     : "text-ink-soft hover:text-ink",
@@ -1145,7 +1146,7 @@ export default function PlannerApp({
                 disabled={!plan}
                 onClick={() => handleViewChange("workspace")}
                 className={cn(
-                  "hidden items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] transition disabled:cursor-not-allowed disabled:opacity-50 xl:inline-flex",
+                  "hidden items-center gap-1.5 rounded-full px-3.5 py-1.5 text-micro transition disabled:cursor-not-allowed disabled:opacity-50 xl:inline-flex",
                   view === "workspace"
                     ? "bg-ink text-paper shadow-[0_8px_18px_-14px_rgba(35,42,36,0.8)]"
                     : "text-ink-soft hover:text-ink",
@@ -1158,7 +1159,7 @@ export default function PlannerApp({
                 type="button"
                 onClick={() => handleViewChange("catalog")}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] transition",
+                  "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-micro transition",
                   view === "catalog"
                     ? "bg-ink text-paper shadow-[0_8px_18px_-14px_rgba(35,42,36,0.8)]"
                     : "text-ink-soft hover:text-ink",
@@ -1268,7 +1269,7 @@ export default function PlannerApp({
           </div>
         </div>
 
-        <footer className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3 text-[12px] text-ink-faint">
+        <footer className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3 text-micro text-ink-faint">
           <p>漫城 MANCHENG · 用真实地图，把旅行排成一个圈</p>
           <p>数据来自高德 / OpenStreetMap / OSRM / Open-Meteo · 时间与价格请以现场为准</p>
         </footer>
@@ -1279,7 +1280,7 @@ export default function PlannerApp({
           <button
             type="button"
             onClick={() => setPrefsOpen(true)}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-paper/70 px-3 py-2.5 text-[13px] text-ink-soft transition active:scale-[0.99]"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-paper/70 px-3 py-2.5 text-meta text-ink-soft transition active:scale-[0.99]"
           >
             <Icon name="compass" size={14} />
             调整偏好
@@ -1289,7 +1290,7 @@ export default function PlannerApp({
               type="button"
               onClick={handlePlanSelected}
               disabled={busy || !selectedPlaces.length}
-              className="flex flex-[1.3] items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2.5 text-[13px] font-medium text-paper transition hover:bg-accent-deep disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex flex-[1.3] items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2.5 text-meta font-medium text-paper transition hover:bg-accent-deep disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Icon name="route" size={14} />
               {busy
@@ -1301,7 +1302,7 @@ export default function PlannerApp({
           ) : (
             <div className="flex flex-[1.3] items-center justify-center gap-2">
               {busy ? (
-                <span className="text-[12px] text-ink-faint">重排中…</span>
+                <span className="text-micro text-ink-faint">重排中…</span>
               ) : null}
               <VersionSwitch
                 value={variant}
@@ -1314,7 +1315,7 @@ export default function PlannerApp({
       </div>
 
       {toast ? (
-        <div className="fixed bottom-20 left-1/2 z-[60] max-w-[calc(100vw-2rem)] -translate-x-1/2 animate-fade-up rounded-full border border-white/20 bg-ink/92 px-4 py-2 text-center text-[12px] text-paper shadow-lift backdrop-blur lg:bottom-5">
+        <div className="fixed bottom-20 left-1/2 z-[60] max-w-[calc(100vw-2rem)] -translate-x-1/2 animate-fade-up rounded-full border border-white/20 bg-ink/92 px-4 py-2 text-center text-micro text-paper shadow-lift backdrop-blur lg:bottom-5">
           {toast}
         </div>
       ) : null}

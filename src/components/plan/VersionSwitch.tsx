@@ -43,7 +43,7 @@ export default function VersionSwitch({
             onClick={() => onChange(id)}
             className={[
               "rounded-full font-medium transition",
-              compact ? "px-2 py-1 text-[11.5px]" : "px-2.5 py-1.5 text-[12px]",
+              compact ? "px-2 py-1 text-micro" : "px-2.5 py-1.5 text-micro",
               active
                 ? "bg-accent-soft text-accent"
                 : "text-ink-faint hover:bg-paper-deep hover:text-ink disabled:cursor-not-allowed disabled:opacity-60",
