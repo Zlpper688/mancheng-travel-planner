@@ -87,6 +87,26 @@ console.log("\n结构护栏");
     !/\{\s*!plan\s*\?/.test(app),
     "`!plan ? …` 会把所有视图一起兜住",
   );
+
+  // 遮罩的两条命门：不许盖竖栏（否则导航点不动），点它必须有反应（否则像坏了）。
+  const maskStart = app.indexOf("{(prefsOpen || guideActive) && wide ?");
+  const maskBlock = maskStart >= 0 ? app.slice(maskStart, maskStart + 700) : "";
+  ok("找到了抽屉遮罩的渲染块", maskStart >= 0, "遮罩写法变了，这条断言要跟着改");
+  ok(
+    "遮罩不盖竖栏",
+    /xl:left-\[68px\]/.test(maskBlock),
+    "全屏 z-40 遮罩会把「逐日 / 图鉴 / 待办 / 诊断」压在下面，点了毫无反应",
+  );
+  ok(
+    "点遮罩能收掉向导",
+    /if\s*\(\s*guideActive\s*\)\s*finishGuide\(\)/.test(maskBlock),
+    "向导期间 onClick 只关 prefsOpen，等于点了一片没有反应的地方",
+  );
+  ok(
+    "换页时会收掉向导",
+    /if\s*\(\s*guideActive\s*\)\s*finishGuide\(\)/.test(app),
+    "向导抽屉是 fixed 的，换页不收会一直压住左半边",
+  );
 }
 
 if (failed) {

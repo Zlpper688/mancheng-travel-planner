@@ -786,6 +786,9 @@ export default function PlannerApp({
   }
 
   function handleViewChange(next: AppView) {
+    // 向导还在进行时用户主动换页：就当他把向导收起了。
+    // 不这么做的话，向导抽屉会一直 fixed 压在左边，新页面只能看右半边。
+    if (guideActive) finishGuide();
     setView(next);
     // 抽屉开着时换页：顺手收起来，否则新页面被压在遮罩下面。
     setPrefsOpen(false);
@@ -1177,17 +1180,19 @@ export default function PlannerApp({
         </div>
       </header>
 
-      {/* 偏好抽屉的遮罩：只压在内容上，点一下关掉。
-          设置抽屉不盖竖栏（left-[68px]）：换页时顺手把抽屉关掉，比「先点空白再点导航」少一步。
-          向导那张仍压满屏——那是分步引导，跨到别页看半截没有意义。 */}
+      {/* 偏好抽屉 / 向导的遮罩：只压在内容上（left-[68px] 不盖竖栏），点一下收起来。
+          这两个 `left-[68px]` 和「点遮罩要有反应」都是踩过坑的：
+            · 盖住竖栏 → 首访进来点导航毫无反应，用户原话「按钮又点不开了」；
+            · onClick 只写 setPrefsOpen(false) → 向导期间点遮罩等于什么也没发生。
+          现在点空白 = 「不看了」，向导和偏好抽屉一起收掉，导航在任何时候都点得动。 */}
       {(prefsOpen || guideActive) && wide ? (
         <div
           aria-hidden
-          onClick={() => setPrefsOpen(false)}
-          className={cn(
-            "fixed inset-0 z-40 hidden bg-ink/25 xl:block",
-            !guideActive && "xl:left-[68px]",
-          )}
+          onClick={() => {
+            if (guideActive) finishGuide();
+            setPrefsOpen(false);
+          }}
+          className="fixed inset-0 z-40 hidden bg-ink/25 xl:left-[68px] xl:block"
         />
       ) : null}
 
