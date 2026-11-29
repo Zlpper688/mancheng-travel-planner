@@ -26,6 +26,7 @@ import type {
   ResolvedPatch,
 } from "@/lib/chat/types";
 import { NETWORK_ERROR, postPlan } from "@/lib/plan/client";
+import type { VariantId } from "@/lib/plan/variants";
 import { EXPERIENCE_OPTIONS } from "@/lib/plan/experience-options";
 import type { PlanResponse, PlanResult, Place } from "@/lib/types";
 import type { WalkApi } from "../MapView";
@@ -178,6 +179,8 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
   const [busy, setBusy] = useState(false);
   const [planning, setPlanning] = useState(false);
   const [plan, setPlan] = useState<PlanResult | null>(null);
+  /** 行程版本：经典 / 轻松。与首页同一套定义，见 lib/plan/variants.ts。 */
+  const [variant, setVariant] = useState<VariantId>("classic");
   const [planError, setPlanError] = useState<{
     message: string;
     hint?: string;
@@ -199,6 +202,10 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
   const chatSeqRef = useRef(0);
   const planAbortRef = useRef<AbortController | null>(null);
   const planSeqRef = useRef(0);
+  /**
+   * 请求里的 seed 字段保留给旧版服务端与旧链接；排线已经不读它了
+   * （同输入必得同结果，见 lib/plan/variants.ts）。不要再拿它当「换一版」。
+   */
   const seedRef = useRef(42);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
@@ -413,7 +420,10 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
     }
   }
 
-  async function runPlan(source: ChatDraft, options: { seed?: number } = {}) {
+  async function runPlan(
+    source: ChatDraft,
+    options: { seed?: number; variant?: VariantId } = {},
+  ) {
     // 模型偶尔会在城市/日期/人数没确认时直接 action:"plan"，
     // 这里兜底回到向导追问，避免拿默认值排出一条假行程。
     const missing: string[] = [];
@@ -439,7 +449,7 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
     setWalkOpen(false);
     try {
       const outcome = await postPlan(
-        buildTripInput(source, options.seed ?? seedRef.current),
+        buildTripInput(source, options.seed ?? seedRef.current, options.variant ?? variant),
         controller.signal,
       );
       if (seq !== planSeqRef.current) return;
@@ -484,11 +494,23 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
     void runPlan(draftRef.current);
   }
 
+  /**
+   * 换版本。以前这里是 seedRef += 1——排线不再看种子之后，那样点完毫无变化。
+   * 现在在「经典 / 轻松」之间切，并且把用户这句话也说给对话听。
+   */
   function shuffle() {
     if (planning) return;
-    seedRef.current += 1;
-    appendUser("换一版");
-    void runPlan(draftRef.current, { seed: seedRef.current });
+    const next: VariantId = variant === "classic" ? "easy" : "classic";
+    setVariant(next);
+    appendUser(next === "easy" ? "换成轻松一点的一版" : "换回经典版");
+    void runPlan(draftRef.current, { variant: next });
+  }
+
+  function changeVariant(next: VariantId) {
+    if (planning || next === variant) return;
+    setVariant(next);
+    appendUser(next === "easy" ? "换成轻松一点的一版" : "换回经典版");
+    void runPlan(draftRef.current, { variant: next });
   }
 
   function openWalk() {
@@ -891,7 +913,8 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
                 setActiveDay(day);
                 setFocus({ placeId, nonce: Date.now() });
               }}
-              onShuffle={shuffle}
+              variant={variant}
+              onVariant={changeVariant}
               onGenerate={() => void runPlan(draftRef.current)}
             />
           </aside>

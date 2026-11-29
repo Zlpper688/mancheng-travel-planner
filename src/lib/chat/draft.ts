@@ -182,7 +182,11 @@ export function applyResolvedPatch(
   return next;
 }
 
-export function buildTripInput(draft: ChatDraft, seed = 42): TripInput {
+export function buildTripInput(
+  draft: ChatDraft,
+  seed = 42,
+  variant?: TripInput["variant"],
+): TripInput {
   return {
     city: draft.city.name,
     center: [draft.city.lng, draft.city.lat],
@@ -203,6 +207,8 @@ export function buildTripInput(draft: ChatDraft, seed = 42): TripInput {
     // 中性向量不往请求里带：少了它，行为与没有这一层时逐字节一致。
     prefs: hasPrefs(draft.prefs) ? draft.prefs : undefined,
     seed,
+    // 对话里也能切版本（经典 / 轻松）；不传时引擎按经典排。
+    variant,
     hotelPrice: draft.hotelUndecided ? undefined : draft.hotel.cost,
     selectedPlaces: draft.selectedPlaces.length
       ? draft.selectedPlaces
