@@ -98,7 +98,7 @@ function DayRibbon({ plan, dayIndex }: { plan: PlanResult; dayIndex: number }) {
 
   return (
     <div>
-      <div className="flex h-4 overflow-hidden rounded bg-paper-deep">
+      <div className="flex h-5 overflow-hidden rounded bg-paper-deep">
         {blocks.map((block, i) => (
           <span
             key={i}
@@ -123,7 +123,7 @@ function DayRibbon({ plan, dayIndex }: { plan: PlanResult; dayIndex: number }) {
           </span>
         ))}
       </div>
-      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-micro text-ink-faint">
+      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 border-t border-line/70 pt-1.5 text-micro text-ink-faint">
         <span className="flex items-center gap-1.5">
           <i className="h-2.5 w-2.5 rounded-sm" style={{ background: day.color }} />游览
         </span>
@@ -137,7 +137,7 @@ function DayRibbon({ plan, dayIndex }: { plan: PlanResult; dayIndex: number }) {
           <i className="h-2.5 w-2.5 rounded-sm bg-paper-deep" />缓冲
         </span>
         <span className="flex items-center gap-1.5">
-          <i className="gap-stripes h-2.5 w-2.5 rounded-sm" />空档 ≥ 45 分钟
+          <i className="gap-stripes h-2.5 w-2.5 rounded-sm" />空档 ≥45 分
         </span>
       </div>
     </div>
@@ -255,40 +255,73 @@ export default function DayWorkspace({
   const ribbon = <DayRibbon plan={plan} dayIndex={day.index} />;
 
   return (
-    <div className="grid gap-3.5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_360px] xl:items-start">
+    <div className="grid gap-3.5 xl:grid-cols-[380px_minmax(0,1fr)_340px] xl:items-start">
       {/* ---------- 左：时间轴 ---------- */}
       <section
         aria-label="当天行程"
         className="scroll-thin rounded-2xl border border-line bg-card xl:sticky xl:top-[68px] xl:max-h-[calc(100vh-84px)] xl:overflow-y-auto"
       >
-        <div className="flex gap-1 overflow-x-auto border-b border-line px-3 pt-2" role="tablist">
-          {plan.days.map((d) => (
-            <button
-              key={d.index}
-              type="button"
-              role="tab"
-              aria-selected={d.index === day.index}
-              onClick={() => onActiveDay(d.index)}
-              className={cn(
-                "flex shrink-0 items-center gap-2 rounded-t-lg px-3 pb-2 pt-1.5 text-meta font-medium transition",
-                d.index === day.index
-                  ? "border-b-2 text-ink"
-                  : "border-b-2 border-transparent text-ink-faint hover:bg-paper/70 hover:text-ink",
-              )}
-              style={d.index === day.index ? { borderBottomColor: d.color } : undefined}
-            >
-              <span
-                className="grid h-5 w-5 place-items-center rounded-full text-micro font-semibold text-white"
-                style={{ background: d.color }}
+        {/* 日切换：三列并排，每列一格「Day N / 片区 / 几个点」。
+            以前是一条横向胶囊，第三天起就被切掉半个、还得横着滚——用户看不出后面还有几天。 */}
+        <div
+          className={cn(
+            "scroll-thin grid grid-cols-3 gap-1.5 border-b border-line p-2",
+            // 超过 6 天时收起成三行（正好三排卡片），再长就滚动；
+            // 15 天的行程按原来的横排胶囊会滚出一条看不见的尾巴。
+            plan.days.length > 6 && "max-h-[196px] overflow-y-auto",
+          )}
+          role="tablist"
+          aria-label="选择第几天"
+        >
+          {plan.days.map((d) => {
+            const active = d.index === day.index;
+            const sights = d.stops.filter((stop) => stop.kind === "sight").length;
+            return (
+              <button
+                key={d.index}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => onActiveDay(d.index)}
+                className={cn(
+                  "relative min-w-0 rounded-lg border px-2 py-1.5 text-left transition",
+                  active
+                    ? "border-line bg-paper shadow-[0_8px_18px_-16px_rgba(21,32,28,0.6)]"
+                    : "border-transparent hover:bg-paper/80",
+                )}
               >
-                {d.index}
-              </span>
-              {d.area.replace(/^远足\s*·\s*/, "")}
-              <span className="tnum text-micro text-ink-faint">
-                {d.stops.filter((stop) => stop.kind === "sight").length} 点
-              </span>
-            </button>
-          ))}
+                {active ? (
+                  <span
+                    aria-hidden
+                    className="absolute bottom-1.5 left-0 top-1.5 w-[3px] rounded-full"
+                    style={{ background: d.color }}
+                  />
+                ) : null}
+                <span className="flex items-baseline justify-between gap-1">
+                  <span
+                    className="tnum text-micro font-semibold"
+                    style={{ color: active ? d.color : "var(--color-ink-faint)" }}
+                  >
+                    Day {d.index}
+                  </span>
+                  <span className="tnum shrink-0 text-micro text-ink-faint">{sights} 点</span>
+                </span>
+                <span
+                  className={cn(
+                    "mt-0.5 block truncate text-meta font-medium",
+                    active ? "text-ink" : "text-ink-soft",
+                  )}
+                >
+                  {d.area.replace(/^远足\s*·\s*/, "")}
+                </span>
+              </button>
+            );
+          })}
+          {plan.days.length > 9 ? (
+            <p className="col-span-3 px-0.5 pt-0.5 text-micro text-ink-faint">
+              共 {plan.days.length} 天 · 上下滚动看全
+            </p>
+          ) : null}
         </div>
 
         <header className="px-5 pb-3 pt-3">

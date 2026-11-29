@@ -864,12 +864,21 @@ export async function planTrip(input: TripInput): Promise<PlanResult> {
 
   // 每一版行程都过一遍体检。规则改动后最容易出现的是「程序没报错、
   // 结果却不像人排的」，这里把它变成一条能进日志、能统计的信号。
+  //
+  // 结论除了写日志，也随行程返回（meta.audit）：诊断页要把同一把尺子的原话
+  // 摊开给用户看，而不是「我们内部检查过了，请放心」。体检本身是纯函数、
+  // 只读 plan，放在最后不会反过来影响排线结果。
+  const issues = auditPlan(plan, {
+    pace,
+    isFixed: meta.isFixed,
+    params,
+  });
+  plan.meta.audit = {
+    errors: issues.filter((issue) => issue.severity === "error").length,
+    warns: issues.filter((issue) => issue.severity === "warn").length,
+    issues,
+  };
   if (process.env.NODE_ENV !== "production" || process.env.PLAN_AUDIT === "1") {
-    const issues = auditPlan(plan, {
-      pace,
-      isFixed: meta.isFixed,
-      params,
-    });
     const errors = issues.filter((issue) => issue.severity === "error");
     if (errors.length) {
       console.warn(

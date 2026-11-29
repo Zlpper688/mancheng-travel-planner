@@ -420,7 +420,29 @@ export interface PlanMeta {
   archetype?: { id: string; label: string; summary: string };
   /** 这一版用的是哪个版本（经典 / 小众 / 轻松）。旧计划没有这个字段。 */
   variant?: { id: import("./plan/variants").VariantId; label: string };
+  /**
+   * 行程体检的原始结论（同一把尺子，每版都量一遍）。
+   *
+   * 以前它只写进服务端日志：用户看到的「引擎标出的问题」来自 warnings，
+   * 而真正判「离谱」的 auditPlan 从来没露过面。诊断页要把 code / 严重度 /
+   * 原话摊开，所以随 plan 一起返回；老客户端忽略即可。
+   */
+  audit?: PlanAudit;
   generatedAt: string;
+}
+
+/** 体检问题（与 plan/audit.ts 的 AuditIssue 同构，这里独立声明避免循环引用）。 */
+export interface PlanAuditIssue {
+  code: string;
+  severity: "error" | "warn";
+  day?: number;
+  detail: string;
+}
+
+export interface PlanAudit {
+  errors: number;
+  warns: number;
+  issues: PlanAuditIssue[];
 }
 
 export type LodgingKind =
