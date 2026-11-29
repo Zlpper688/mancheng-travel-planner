@@ -753,7 +753,7 @@ export default function PlanPanel({
                   type="button"
                   onClick={onSaveJournal}
                   disabled={loading}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-jade/40 bg-jade-soft px-3.5 py-2 text-micro text-jade transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-jade/40 bg-jade-soft px-3.5 py-2 text-micro text-jade transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50 xl:hidden"
                 >
                   <Icon name="check" size={12} />
                   记下这趟
@@ -824,7 +824,7 @@ export default function PlanPanel({
                 type="button"
                 onClick={onShare}
                 title="复制这一版的链接，朋友打开就是同样的行程"
-                className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-micro text-ink-faint transition hover:border-ink/25 hover:text-ink"
+                className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-micro text-ink-faint transition hover:border-ink/25 hover:text-ink xl:hidden"
               >
                 <Icon name="link" size={11} />
                 分享
@@ -835,7 +835,7 @@ export default function PlanPanel({
                 type="button"
                 onClick={onCopyGuide}
                 title="把行程复制成文字，直接粘到微信或备忘录"
-                className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-micro text-ink-faint transition hover:border-ink/25 hover:text-ink"
+                className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-micro text-ink-faint transition hover:border-ink/25 hover:text-ink xl:hidden"
               >
                 <Icon name="copy" size={11} />
                 复制

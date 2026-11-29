@@ -32,7 +32,10 @@ import {
 } from "@/lib/share";
 import PlaceCatalog from "./PlaceCatalog";
 import PlanPanel from "./PlanPanel";
+import AppRail, { type AppView } from "./AppRail";
 import DayWorkspace from "./plan/DayWorkspace";
+import HealthView from "./plan/HealthView";
+import TodoView from "./plan/TodoView";
 import VersionSwitch from "./plan/VersionSwitch";
 import {
   DEFAULT_VARIANT,
@@ -170,7 +173,9 @@ export default function PlannerApp({
   const [slimDays, setSlimDays] = useState<Record<number, number>>({});
   const [guideResetKey, setGuideResetKey] = useState(0);
 
-  const [view, setView] = useState<"plan" | "catalog" | "workspace">("plan");
+  const [view, setView] = useState<AppView>("plan");
+  /** 生成-体检-修订循环的原始记录，诊断页拿它说明「引擎做了什么」。 */
+  const [refine, setRefine] = useState<PlanResponse["refine"] | null>(null);
   /** xl（≥1280px）以上才有三栏空间跑「逐日工作台」；窄屏保持原布局。 */
   const [wide, setWide] = useState(false);
   useEffect(() => {
@@ -479,6 +484,7 @@ export default function PlannerApp({
       }
       const nextPlan = outcome.data.plan;
       setPlan(nextPlan);
+      setRefine(outcome.data.refine ?? null);
       finishGuide();
       // 只有真的排出来了才认这一版：中途失败时地址栏应停留在上一版。
       syncUrl(currentRecipe(overrides));
@@ -736,8 +742,12 @@ export default function PlannerApp({
     commitChange({ fixedPlaces: [] });
   }
 
-  function handleViewChange(next: "plan" | "catalog" | "workspace") {
+  function handleViewChange(next: AppView) {
     setView(next);
+    // 换视图回到顶部：细节页很长，停在上一页的滚动位置会看到半截内容。
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   }
 
   function handleToggleCatalog(place: Place) {
@@ -959,14 +969,37 @@ export default function PlannerApp({
   const busy = loading || reverseLoading;
   const selectedIds = selectedPlaces.map((place) => place.id);
 
+  const immersive =
+    Boolean(plan) && wide && (view === "workspace" || view === "todo" || view === "health");
+  const VIEW_TITLE: Record<AppView, string> = {
+    plan: "概览",
+    workspace: "逐日",
+    catalog: "图鉴",
+    todo: "待办",
+    health: "诊断",
+  };
+  const dayOfPlan =
+    plan && activeDay !== "all"
+      ? plan.days.find((item) => item.index === activeDay)
+      : undefined;
+
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen xl:flex xl:items-start">
+      {/* xl 以上的外壳：左侧 68px 竖栏 + 右侧内容。窄屏见下方手机底栏。 */}
+      <AppRail
+        view={view}
+        onView={handleViewChange}
+        hasPlan={Boolean(plan)}
+        accent={dayOfPlan?.color}
+        onPrefs={() => setPrefsOpen(true)}
+      />
+      <div className="min-w-0 flex-1">
       <header className="sticky top-0 z-40 border-b border-line/60 bg-paper/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1560px] items-center gap-3 px-3 py-2.5 sm:px-4 lg:px-6">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-paper shadow-[0_12px_24px_-14px_rgba(35,42,36,0.8)]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-paper shadow-[0_12px_24px_-14px_rgba(35,42,36,0.8)] xl:hidden">
             <Icon name="compass" size={18} />
           </span>
-          <div className="min-w-0 leading-none">
+          <div className="min-w-0 leading-none xl:hidden">
             <div className="flex items-baseline gap-2">
               {/* 整站的主标题：读屏与「跳到正文」靠它定位，视觉上与原来的品牌字一致。 */}
               <h1 className="font-serif text-h3 tracking-[0.22em] text-ink">
@@ -980,10 +1013,36 @@ export default function PlannerApp({
               从一间酒店出发的城市漫游计划
             </p>
           </div>
+
+          {/* xl 以上品牌在竖栏里，页头换成「这是哪一趟、在看哪天」的路牌。 */}
+          <div className="hidden min-w-0 xl:block">
+            <h1 className="flex min-w-0 items-baseline gap-2 font-serif text-h3 leading-none tracking-[0.06em] text-ink">
+              <span className="text-ink-faint">我的行程</span>
+              <span className="text-ink-faint">·</span>
+              <span className="truncate">
+                {city.name} · {plan?.meta.days ?? days}日
+              </span>
+              {dayOfPlan ? (
+                <>
+                  <span className="text-ink-faint">/</span>
+                  <span className="shrink-0" style={{ color: dayOfPlan.color }}>
+                    Day {dayOfPlan.index}
+                  </span>
+                </>
+              ) : null}
+            </h1>
+            <p className="mt-1.5 truncate text-micro text-ink-faint">
+              {VIEW_TITLE[view]}
+              {dayOfPlan ? ` · ${dayOfPlan.theme}` : ""}
+              {" · "}
+              {plan?.meta.subtitle ?? "从落脚片区出发 · 不走回头路 · 晚上回到住处"}
+            </p>
+          </div>
+
           <div className="ml-auto flex items-center gap-2">
             <Link
               href="/chat"
-              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card/80 px-2.5 py-1 text-micro text-ink-soft transition hover:border-accent/40 hover:text-accent"
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card/80 px-2.5 py-1 text-micro text-ink-soft transition hover:border-accent/40 hover:text-accent xl:hidden"
               title="对话定制：像聊天一样说需求，直接排出路线"
             >
               <Icon name="sparkles" size={11} />
@@ -991,17 +1050,56 @@ export default function PlannerApp({
             </Link>
             <Link
               href="/journal"
-              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card/80 px-2.5 py-1 text-micro text-ink-soft transition hover:border-jade/40 hover:text-jade"
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card/80 px-2.5 py-1 text-micro text-ink-soft transition hover:border-jade/40 hover:text-jade xl:hidden"
               title="旅行记录：去过哪、花了多少、分享给别人一键排同款"
             >
               <Icon name="footprints" size={11} />
               <span className="hidden sm:inline">旅行记录</span>
             </Link>
+            <button
+              type="button"
+              onClick={() => setPrefsOpen(true)}
+              title="调整偏好：城市、住处、天数、节奏、预算"
+              className="hidden items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1.5 text-micro text-ink-soft transition hover:border-ink/25 hover:text-ink xl:inline-flex"
+            >
+              <Icon name="settings" size={12} />
+              调整偏好
+            </button>
+            {plan ? (
+              <div className="hidden items-center gap-1.5 xl:flex">
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  title="复制这一版的链接，朋友打开就是同样的行程"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1.5 text-micro text-ink-soft transition hover:border-ink/25 hover:text-ink"
+                >
+                  <Icon name="link" size={12} />
+                  分享
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyGuide}
+                  title="把行程复制成文字，直接粘到微信或备忘录"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1.5 text-micro text-ink-soft transition hover:border-ink/25 hover:text-ink"
+                >
+                  <Icon name="copy" size={12} />
+                  导出文字
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveJournal}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-micro text-paper transition hover:bg-accent-deep"
+                >
+                  <Icon name="check" size={12} />
+                  记下这趟
+                </button>
+              </div>
+            ) : null}
             <span className="hidden items-center gap-1.5 rounded-full border border-line bg-card/80 px-2.5 py-1 text-micro text-ink-soft sm:inline-flex">
               <span className={cn("h-1.5 w-1.5 rounded-full", sourceDot)} />
               {sourceLabel}
             </span>
-            <span className="hidden text-micro tracking-wide text-ink-faint md:inline">
+            <span className="hidden text-micro tracking-wide text-ink-faint md:inline xl:hidden">
               {view === "catalog"
                 ? "点标记看介绍 · 加入想去的景点"
                 : "点 = 停留 · 线 = 路程"}
@@ -1010,24 +1108,42 @@ export default function PlannerApp({
         </div>
       </header>
 
+      {/* 偏好抽屉的遮罩：只压在内容上，点一下关掉。 */}
+      {(prefsOpen || guideActive) && wide ? (
+        <div
+          aria-hidden
+          onClick={() => setPrefsOpen(false)}
+          className="fixed inset-0 z-40 hidden bg-ink/25 xl:block"
+        />
+      ) : null}
+
       <main className="mx-auto w-full max-w-[1560px] px-3 pb-24 pt-3 sm:px-4 lg:px-6 lg:pb-8">
-        <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[392px_minmax(0,1fr)] lg:items-start xl:grid-cols-[392px_minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[392px_minmax(0,1fr)] lg:items-start xl:grid-cols-[minmax(0,1fr)_440px]">
           {/* 手机上首次向导放在最前面：地图这时还是空的，先让人把三件事选完。 */}
           <aside
             className={cn(
               "order-3 lg:order-none lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-stretch xl:row-span-1",
-              view === "workspace" && wide && plan
+              immersive
                 ? "hidden"
                 : guideActive
-                ? "order-1 max-lg:block"
-                : prefsOpen
-                  ? "max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:bg-paper max-lg:px-3 max-lg:pb-28"
-                  : "max-lg:hidden",
+                  ? // 首次三步向导在 xl 也必须是主角：收成左侧抽屉，内容区让位
+                    "order-1 max-lg:block xl:fixed xl:inset-y-0 xl:left-[68px] xl:z-50 xl:w-[480px] xl:overflow-y-auto xl:overscroll-contain xl:border-r xl:border-line xl:bg-paper xl:px-4 xl:pb-10 xl:pt-4 xl:shadow-lift"
+                  : prefsOpen
+                    ? wide
+                      ? // xl：偏好面板不再是常驻第三栏，改成从竖栏「设置」拉出来的抽屉
+                        "max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:bg-paper max-lg:px-3 max-lg:pb-28 xl:fixed xl:inset-y-0 xl:left-[68px] xl:z-50 xl:w-[440px] xl:overflow-y-auto xl:overscroll-contain xl:border-r xl:border-line xl:bg-paper xl:px-4 xl:pb-10 xl:pt-3 xl:shadow-lift"
+                      : "max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:bg-paper max-lg:px-3 max-lg:pb-28"
+                    : "max-lg:hidden xl:hidden",
             )}
           >
-            <div className="scroll-thin lg:sticky lg:top-[68px] lg:max-h-[calc(100vh-84px)] lg:overflow-y-auto lg:pr-1">
+            <div
+              className={cn(
+                "scroll-thin lg:sticky lg:top-[68px] lg:max-h-[calc(100vh-84px)] lg:overflow-y-auto lg:pr-1",
+                prefsOpen && wide && "xl:static xl:max-h-none xl:overflow-visible xl:pr-0",
+              )}
+            >
               {prefsOpen ? (
-                <div className="sticky top-0 z-20 -mx-3 mb-2 flex items-center justify-between gap-3 border-b border-line/70 bg-paper/95 px-4 py-2.5 backdrop-blur lg:hidden">
+                <div className="sticky top-0 z-20 -mx-3 mb-2 flex items-center justify-between gap-3 border-b border-line/70 bg-paper/95 px-4 py-2.5 backdrop-blur xl:-mx-4">
                   <div className="min-w-0">
                     <p className="font-serif text-body-lg tracking-wide text-ink">
                       调整行程偏好
@@ -1094,9 +1210,9 @@ export default function PlannerApp({
             id="trip-map"
             className={cn(
               cn(
-                "h-[50vh] min-h-[340px] max-h-[560px] scroll-mt-[62px] lg:order-none lg:col-start-2 lg:row-start-1 lg:h-[460px] lg:max-h-none xl:sticky xl:top-[68px] xl:col-start-3 xl:h-[calc(100vh-84px)]",
+                "h-[50vh] min-h-[340px] max-h-[560px] scroll-mt-[62px] lg:order-none lg:col-start-2 lg:row-start-1 lg:h-[460px] lg:max-h-none xl:sticky xl:top-[68px] xl:col-start-2 xl:h-[calc(100vh-84px)]",
                 guideActive ? "order-2" : "order-1",
-                view === "workspace" && wide && plan ? "hidden" : "",
+                immersive ? "hidden" : "",
               ),
             )}
           >
@@ -1121,13 +1237,14 @@ export default function PlannerApp({
           <div
             className={cn(
               cn(
-                "lg:order-none lg:col-start-2 lg:row-start-2 xl:col-start-2 xl:row-start-1",
+                "lg:order-none lg:col-start-2 lg:row-start-2 xl:col-start-1 xl:row-start-1",
                 guideActive ? "order-3" : "order-2",
-                view === "workspace" && wide && plan ? "lg:col-span-full xl:col-span-full" : "",
+                immersive ? "lg:col-span-full xl:col-span-full" : "",
               ),
             )}
           >
-            <div className="mb-2 flex w-fit items-center gap-1 rounded-full border border-line/70 bg-card/70 p-1">
+            {/* 窄屏（<xl）没有竖栏，视图切换留在这儿；xl 以上交给 AppRail。 */}
+            <div className="mb-2 flex w-fit items-center gap-1 rounded-full border border-line/70 bg-card/70 p-1 xl:hidden">
               <button
                 type="button"
                 onClick={() => handleViewChange("plan")}
@@ -1146,7 +1263,7 @@ export default function PlannerApp({
                 disabled={!plan}
                 onClick={() => handleViewChange("workspace")}
                 className={cn(
-                  "hidden items-center gap-1.5 rounded-full px-3.5 py-1.5 text-micro transition disabled:cursor-not-allowed disabled:opacity-50 xl:inline-flex",
+                  "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-micro transition disabled:cursor-not-allowed disabled:opacity-50",
                   view === "workspace"
                     ? "bg-ink text-paper shadow-[0_8px_18px_-14px_rgba(35,42,36,0.8)]"
                     : "text-ink-soft hover:text-ink",
@@ -1228,7 +1345,11 @@ export default function PlannerApp({
                   </div>
                 }
               />
-            ) : view === "plan" ? (
+            ) : view === "todo" && plan ? (
+              <TodoView plan={plan} city={city.name} hotelName={hotel?.name ?? "落脚片区"} loading={loading} />
+            ) : view === "health" && plan ? (
+              <HealthView plan={plan} refine={refine} loading={loading} />
+            ) : view === "plan" || !plan ? (
               <PlanPanel
                 plan={plan}
                 loading={loading}
@@ -1319,6 +1440,7 @@ export default function PlannerApp({
           {toast}
         </div>
       ) : null}
+      </div>
     </div>
   );
 }

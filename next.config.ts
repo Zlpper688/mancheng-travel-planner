@@ -13,6 +13,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // 开发模式的浮球（左下角那个圆点）会压住侧栏和底栏，看起来像自己画的按钮。
+  // 它不是产品的一部分，关掉；编译错误仍然会以浮层弹出来。
+  devIndicators: false,
   // 允许用独立目录做一次干净构建（NEXT_DIST_DIR=.next-build npm run build），
   // 这样验证构建时不必删掉正在用的 .next。默认仍是 .next。
   distDir: process.env.NEXT_DIST_DIR || ".next",
