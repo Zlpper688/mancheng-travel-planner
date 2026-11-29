@@ -550,18 +550,14 @@ export default function PlannerApp({
       typeof window === "undefined"
         ? null
         : decodeRecipe(window.location.search, defaultRecipe(initialDate));
-    if (!guideDone()) {
-      // 分享链接里已经有别人的一版行程，直接照着排；否则先让用户自己选三件事。
-      if (shared) markGuideDone();
-      else {
-        setGuideStep(1);
-        return;
-      }
-    }
     if (!shared) {
-      void requestPlan();
+      // 地址栏里没有上一版的参数 → 先走三步设置。
+      // 这里以前是 `void requestPlan()`：打开就用默认值（厦门 / 今天 / 适中）排一版，
+      // 用户看到的是一份没人选过的行程，还以为城市和日期是写死的。
+      setGuideStep(1);
       return;
     }
+    if (!guideDone()) markGuideDone();
     // 这条链接带着别人的一版行程，先把界面状态对齐，再照着排一次。
     setCity(shared.city);
     setHotel(shared.hotel);
