@@ -12,6 +12,7 @@ import {
   straightLine,
 } from "../geo";
 import type { PlaceProvider, RawRoute } from "../providers/types";
+import { isCarFreeIsland } from "../island";
 import { metroLabel, usableMetroTrip } from "../transit/metro";
 import type { MetroTrip } from "../transit/types";
 import { LUNCH_IDLE_TOLERANCE, LUNCH_LIMIT_MIN, LATEST_START } from "./limits";
@@ -203,6 +204,16 @@ export function pickTransportMode(
   const crossing =
     Boolean(from.island || to.island) && from.island !== to.island;
   if (crossing) return "transit";
+  // 同一座不通车的岛（鼓浪屿全岛无机动车）：岛上没有公交也没有出租车，
+  // 两点之间除了走路没有第二种走法，别再给一段「公交换乘暂不可用」的估算。
+  if (
+    from.island &&
+    from.island === to.island &&
+    isCarFreeIsland(from.island) &&
+    placeDistance(from, to) <= 3
+  ) {
+    return "walk";
+  }
   const km = placeDistance(from, to);
   const citywalk = styles.includes("citywalk");
   const family = styles.includes("family");
@@ -2194,6 +2205,10 @@ export async function scheduleDay(input: ScheduleInput): Promise<ScheduleResult>
     attempt = filled.attempt;
     last = filled.built;
     localUsed = filled.used;
+    // 补进去的点会重排整天，午饭也跟着往后挪：厦门 D3 补完尾段空洞后
+    // 午饭从 12:25 掉到 14:00，而上一轮 guardLunch 已经收工了。
+    // 补点之后必须再核一次，否则「多塞一个景点」是拿午饭换的。
+    last = await guardLunch(last);
   }
 
   localUsed.forEach((id) => input.usedMealIds.add(id));

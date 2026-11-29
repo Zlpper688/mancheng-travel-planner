@@ -25,6 +25,12 @@ type EnrichPlace = {
   ticket?: string;
   hours?: string;
   intro?: string;
+  /**
+   * 点位所在的海岛（如「鼓浪屿」）。核实包里写明这条，是因为
+   * 这些坐标来自网页核对、系统性偏 300–600m，落在岛的轮廓外——
+   * 只靠几何会被判成「不在岛上」，跨海段和岛上住宿判断跟着一起失效。
+   */
+  island?: string;
   source?: string;
   verified?: boolean;
 };
@@ -245,6 +251,7 @@ export async function readLocalKnowledge(city: string): Promise<{
       // 复用现有合法枚举：wikidata 表示「非实时地图、已核实的开放知识」
       source: "wikidata",
       tags,
+      island: p.island,
     });
   }
 
@@ -288,6 +295,9 @@ export function mergeLocalKnowledge(
       added += 1;
       continue;
     }
+    // 实时源不知道「在不在岛上」，核实包知道：同名点位上把这条事实并过去，
+    // 后面选点、排线、住宿都用得上。
+    if (lp.island && !hit.island) hit.island = lp.island;
     if (lp.tags?.includes("must")) {
       hit.tags = Array.from(
         new Set([...(hit.tags ?? []), "must", "knowledge", "verified"]),

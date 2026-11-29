@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cached } from "@/lib/cache";
 import { buildCatalog } from "@/lib/catalog";
 import { TravelError } from "@/lib/errors";
+import { stampIslands } from "@/lib/island";
 import { logEvent } from "@/lib/log";
 import { checkRoute, clientIp, rateLimitResponse } from "@/lib/rate-limit";
 import { getProvider } from "@/lib/providers";
@@ -75,7 +76,8 @@ export async function GET(request: Request): Promise<NextResponse> {
           notes.push(`其中 ${enriched} 个点从维基数据补全了简介或实景图。`);
         }
         const result = buildCatalog(
-          sniffed.sights,
+          // 图鉴侧也要认岛：用户在这一页勾「必去」，勾中的点位会直接进入排线。
+          stampIslands(sniffed.sights, city),
           city,
           sniffed.source,
           sniffed.sourceNote,

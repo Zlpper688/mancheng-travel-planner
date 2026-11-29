@@ -8,6 +8,7 @@ import { TravelError } from "../errors";
 import { addDaysISO, formatDateRange, placeDistance } from "../geo";
 import { crowdFactor, getHoliday } from "../holidays";
 import { getProvider } from "../providers";
+import { stampIslands, withIsland } from "../island";
 import {
   FORM_LABELS,
   mergeLocalKnowledge,
@@ -217,17 +218,33 @@ export async function discoverForTrip(input: TripInput): Promise<DiscoverResult>
       notes.push(
         `本次按「${FORM_LABELS[local.form]}」组织行程：${formTip[local.form]}`,
       );
-      return {
-        ...discovered,
-        sights: merged.places,
-        notes,
-        sourceNote: `${discovered.sourceNote} · 本地知识库兜底`,
-      };
+      return stampDiscovery(
+        {
+          ...discovered,
+          sights: merged.places,
+          notes,
+          sourceNote: `${discovered.sourceNote} · 本地知识库兜底`,
+        },
+        input.city,
+      );
     }
   } catch {
     // 本地包读取失败时维持原实时结果，不让演示整城崩掉。
   }
-  return discovered;
+  return stampDiscovery(discovered, input.city);
+}
+
+/**
+ * 候选池离开 discover 之前补齐岛屿归属。
+ * 放在这里而不是数据源里：磁盘热缓存存的是原始 POI（不含 island），
+ * 在这一层补，旧缓存不用作废也能立刻修正；写入缓存时仍是原始事实。
+ */
+function stampDiscovery(result: DiscoverResult, city: string): DiscoverResult {
+  return {
+    ...result,
+    sights: stampIslands(result.sights, city),
+    meals: stampIslands(result.meals, city),
+  };
 }
 
 function buildMeta(
@@ -395,7 +412,42 @@ function pickRainBackup(
   return best;
 }
 
-export async function planTrip(input: TripInput): Promise<PlanResult> {
+/**
+ * 客户端带进来的点位（自选住宿、点名必去、锁定点）绕过了 discover，
+ * 高德/OSM 的原始 POI 又没有 island 字段，统一在这里补一遍。
+ * 不补的后果是「住鼓浪屿却每天坐轮渡回酒店」这类判断整体静默失效。
+ */
+function withInputIslands(raw: TripInput): TripInput {
+  const city = raw.city;
+  const hotel = raw.hotel ? withIsland(raw.hotel, city) : undefined;
+  const selectedPlaces = raw.selectedPlaces?.length
+    ? stampIslands(raw.selectedPlaces, city)
+    : raw.selectedPlaces;
+  const fixedPlaces = raw.fixedPlaces?.length
+    ? raw.fixedPlaces.map((item) => ({
+        ...item,
+        place: withIsland(item.place, city),
+      }))
+    : raw.fixedPlaces;
+  const lockedPlaces = raw.lockedPlaces?.length
+    ? raw.lockedPlaces.map((item) => ({
+        ...item,
+        place: withIsland(item.place, city),
+      }))
+    : raw.lockedPlaces;
+  if (
+    hotel === raw.hotel &&
+    selectedPlaces === raw.selectedPlaces &&
+    fixedPlaces === raw.fixedPlaces &&
+    lockedPlaces === raw.lockedPlaces
+  ) {
+    return raw;
+  }
+  return { ...raw, hotel, selectedPlaces, fixedPlaces, lockedPlaces };
+}
+
+export async function planTrip(rawInput: TripInput): Promise<PlanResult> {
+  const input = withInputIslands(rawInput);
   const provider = getProvider();
   // 分段计时：MC_TIMING=1 时打到 stderr。排线各阶段全是外部 I/O，
   // 没有这个就只能靠猜「哪里慢」——实测猜错过两次。
