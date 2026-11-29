@@ -140,7 +140,7 @@ interface BuiltDay {
   warnings: string[];
   tip: string;
   narrative: DayNarrative;
-  energy: { start: number; end: number; low: number; lowPlaceId?: string };
+  energy: import("../types").DayPlan["energy"];
 }
 
 const MODES: TransportMode[] = ["walk", "transit", "taxi"];
@@ -1598,6 +1598,7 @@ async function buildOnce(
       end: energyFlow.end,
       low: energyFlow.low,
       lowPlaceId: energyFlow.lowPlaceId,
+      points: energyFlow.points,
     },
   };
 }

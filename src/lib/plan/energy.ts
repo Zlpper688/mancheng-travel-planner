@@ -226,6 +226,14 @@ export function energyNote(
     : "走到这会儿有点乏，这一站别贪多，看完主景就撤";
 }
 
+/** 体力曲线上的一点（供前端画折线；t 是当天分钟时刻）。 */
+export interface EnergyPoint {
+  t: number;
+  e: number;
+  label: string;
+  kind: "sight" | "meal" | "cafe" | "start";
+}
+
 export interface DayEnergy {
   /** 出门时的能量 */
   start: number;
@@ -237,6 +245,8 @@ export interface DayEnergy {
   lowPlaceId?: string;
   /** 是否触发了「体力见底」的提示 */
   strained: boolean;
+  /** 逐点曲线（含「出门」起点）；有停靠时刻时才有。 */
+  points?: EnergyPoint[];
 }
 
 /**
@@ -258,6 +268,10 @@ export function summarizeEnergy(
   let energy = start;
   let low = start;
   let lowPlaceId: string | undefined;
+  const points: EnergyPoint[] = [];
+  if (dayStartMin !== undefined) {
+    points.push({ t: dayStartMin, e: Math.round(start), label: "出门", kind: "start" });
+  }
   // 有停靠时刻时就把「待在外面」的耗时消耗算进去：从上一站结束到这一站结束，
   // 覆盖路程与停留两部分。口径与 schedule 的循环一致（都不含站后缓冲）。
   let clock = dayStartMin ?? stops[0]?.startMin ?? 0;
@@ -275,6 +289,23 @@ export function summarizeEnergy(
     );
     if (stop.endMin !== undefined) clock = stop.endMin;
     else clock += stop.dwellMin;
+    if (dayStartMin !== undefined) {
+      points.push({
+        t: clock,
+        e: Math.round(energy),
+        label: stop.place.name,
+        kind:
+          stop.slot === "lunch" || stop.slot === "dinner"
+            ? "meal"
+            : stop.slot === "cafe"
+              ? "cafe"
+              : stop.place.category === "food"
+                ? "meal"
+                : stop.place.category === "cafe"
+                  ? "cafe"
+                  : "sight",
+      });
+    }
     if (energy < low) {
       low = energy;
       lowPlaceId = stop.place.id;
@@ -286,5 +317,6 @@ export function summarizeEnergy(
     low: Math.round(low),
     lowPlaceId,
     strained: low < 25,
+    points: points.length ? points : undefined,
   };
 }

@@ -32,6 +32,7 @@ import {
 } from "@/lib/share";
 import PlaceCatalog from "./PlaceCatalog";
 import PlanPanel from "./PlanPanel";
+import DayWorkspace from "./plan/DayWorkspace";
 import SetupPanel from "./SetupPanel";
 import { cn } from "./ui";
 
@@ -157,7 +158,16 @@ export default function PlannerApp({
   const [slimDays, setSlimDays] = useState<Record<number, number>>({});
   const [guideResetKey, setGuideResetKey] = useState(0);
 
-  const [view, setView] = useState<"plan" | "catalog">("plan");
+  const [view, setView] = useState<"plan" | "catalog" | "workspace">("plan");
+  /** xl（≥1280px）以上才有三栏空间跑「逐日工作台」；窄屏保持原布局。 */
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 1280px)");
+    const sync = () => setWide(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
   const [catalog, setCatalog] = useState<CatalogResult | null>(null);
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogScanning, setCatalogScanning] = useState(false);
@@ -708,7 +718,7 @@ export default function PlannerApp({
     commitChange({ fixedPlaces: [] });
   }
 
-  function handleViewChange(next: "plan" | "catalog") {
+  function handleViewChange(next: "plan" | "catalog" | "workspace") {
     setView(next);
   }
 
@@ -979,7 +989,9 @@ export default function PlannerApp({
           <aside
             className={cn(
               "order-3 lg:order-none lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-stretch xl:row-span-1",
-              guideActive
+              view === "workspace" && wide && plan
+                ? "hidden"
+                : guideActive
                 ? "order-1 max-lg:block"
                 : prefsOpen
                   ? "max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:bg-paper max-lg:px-3 max-lg:pb-28"
@@ -1054,8 +1066,11 @@ export default function PlannerApp({
           <div
             id="trip-map"
             className={cn(
-              "h-[50vh] min-h-[340px] max-h-[560px] scroll-mt-[62px] lg:order-none lg:col-start-2 lg:row-start-1 lg:h-[460px] lg:max-h-none xl:sticky xl:top-[68px] xl:col-start-3 xl:h-[calc(100vh-84px)]",
-              guideActive ? "order-2" : "order-1",
+              cn(
+                "h-[50vh] min-h-[340px] max-h-[560px] scroll-mt-[62px] lg:order-none lg:col-start-2 lg:row-start-1 lg:h-[460px] lg:max-h-none xl:sticky xl:top-[68px] xl:col-start-3 xl:h-[calc(100vh-84px)]",
+                guideActive ? "order-2" : "order-1",
+                view === "workspace" && wide && plan ? "hidden" : "",
+              ),
             )}
           >
             <MapView
@@ -1078,8 +1093,11 @@ export default function PlannerApp({
 
           <div
             className={cn(
-              "lg:order-none lg:col-start-2 lg:row-start-2 xl:col-start-2 xl:row-start-1",
-              guideActive ? "order-3" : "order-2",
+              cn(
+                "lg:order-none lg:col-start-2 lg:row-start-2 xl:col-start-2 xl:row-start-1",
+                guideActive ? "order-3" : "order-2",
+                view === "workspace" && wide && plan ? "lg:col-span-full xl:col-span-full" : "",
+              ),
             )}
           >
             <div className="mb-2 flex w-fit items-center gap-1 rounded-full border border-line/70 bg-card/70 p-1">
@@ -1095,6 +1113,20 @@ export default function PlannerApp({
               >
                 <Icon name="route" size={12} />
                 行程方案
+              </button>
+              <button
+                type="button"
+                disabled={!plan}
+                onClick={() => handleViewChange("workspace")}
+                className={cn(
+                  "hidden items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] transition disabled:cursor-not-allowed disabled:opacity-50 xl:inline-flex",
+                  view === "workspace"
+                    ? "bg-ink text-paper shadow-[0_8px_18px_-14px_rgba(35,42,36,0.8)]"
+                    : "text-ink-soft hover:text-ink",
+                )}
+              >
+                <Icon name="calendar" size={12} />
+                逐日工作台
               </button>
               <button
                 type="button"
@@ -1134,7 +1166,42 @@ export default function PlannerApp({
               </button>
             </div>
 
-            {view === "plan" ? (
+            {plan && view === "workspace" && wide ? (
+              <DayWorkspace
+                plan={plan}
+                activeDay={activeDay}
+                onActiveDay={handleActiveDay}
+                focus={focus}
+                onFocusStop={handleFocusStop}
+                lockedIds={lockedPlaces.map((item) => item.place.id)}
+                onToggleLock={handleToggleLock}
+                onReplaceStop={handleReplaceStop}
+                onRemoveStop={handleRemoveStop}
+                hotelName={hotel?.name ?? "落脚片区"}
+                city={city.name}
+                loading={loading}
+                mapSlot={
+                  <div className="overflow-hidden rounded-2xl border border-line xl:sticky xl:top-[68px] xl:h-[calc(100vh-84px)]">
+                    <MapView
+                      hotel={mapHotel}
+                      plan={plan}
+                      activeDay={activeDay}
+                      focus={focus}
+                      mode="plan"
+                      catalog={null}
+                      catalogLoading={false}
+                      selectedIds={[]}
+                      picking={picking}
+                      loading={loading}
+                      onPick={handlePick}
+                      onExitPick={() => setPicking(false)}
+                      onStopClick={handleMapStopClick}
+                      onToggleCatalog={() => {}}
+                    />
+                  </div>
+                }
+              />
+            ) : view === "plan" ? (
               <PlanPanel
                 plan={plan}
                 loading={loading}

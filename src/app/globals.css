@@ -843,3 +843,8 @@ button {
     animation: none;
   }
 }
+
+/* 数字与时间统一等宽，上下能对齐（视觉方案 §3.2）。 */
+.tnum {
+  font-variant-numeric: tabular-nums;
+}

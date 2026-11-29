@@ -366,6 +366,8 @@ export interface DayPlan {
     low: number;
     lowPlaceId?: string;
     strained?: boolean;
+    /** 逐点体力曲线（scheduleDay 输出；供逐日工作台画折线）。 */
+    points?: import("./plan/energy").EnergyPoint[];
   };
 }
 
@@ -442,6 +444,8 @@ export interface LodgingPlan {
   bases: LodgingBase[];
   notes: string[];
 }
+
+export type { EnergyPoint } from "./plan/energy";
 
 /** 必去点「没排进去」的原因码（宪法三：不排可以，必须说明）。 */
 export type MustSkipCode =
