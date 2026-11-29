@@ -43,8 +43,10 @@ const nextConfig: NextConfig = {
       "default-src 'self'",
       "img-src 'self' data: blob: https:",
       "media-src 'self' https:",
-      "style-src 'self' 'unsafe-inline'",
-      "font-src 'self' data:",
+      // Google Fonts（Barlow 数字 / 站酷黄油体标题）：离线时 @import 拿不到，
+      // font-family 会自动退回系统字体，不需要为它放宽 script 或 connect。
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "font-src 'self' data: https://fonts.gstatic.com",
       "script-src 'self' 'unsafe-inline'" +
         (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""),
       "worker-src 'self' blob:",

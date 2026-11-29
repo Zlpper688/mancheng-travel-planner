@@ -198,14 +198,17 @@ export const QUICK_CITIES: CityOption[] = [
   { name: "北京", lat: 39.904, lng: 116.407, address: "北京市" },
 ];
 
+// 按天线路色：像地铁线一样回答「这是哪一天」。
+// 全部校过白字对比度（4.9–5.9，≥4.5），换设计系统时一起换的，见视觉方案 §3.1。
 export const DAY_COLORS = [
-  "#C25A36",
-  "#2F6A52",
-  "#435E8C",
-  "#B68633",
-  "#7B4E6E",
-  "#2B7575",
-  "#7A5844",
+  "#C8431D",
+  "#0E7C87",
+  "#5B5BD6",
+  "#9A5F06",
+  "#B8325A",
+  "#2E7D4F",
+  "#3D63A8",
+  "#7B4FB0",
 ];
 
 export const CATEGORY_LABELS: Record<Category, string> = {

@@ -417,9 +417,12 @@ export default function MapView({
               type: "raster",
               source: "basemap",
               paint: {
-                "raster-saturation": -0.08,
-                "raster-brightness-min": 0.04,
-                "raster-brightness-max": 0.98,
+                // 底图去饱和（视觉方案 §7）：界面与线路色负责颜色，底图只做中性背景。
+                // 还是高德的瓦片，不换数据源，只调四个绘制参数。
+                "raster-saturation": -0.85,
+                "raster-contrast": -0.06,
+                "raster-brightness-min": 0.08,
+                "raster-brightness-max": 0.99,
               },
             },
           ],
@@ -918,7 +921,7 @@ export default function MapView({
       ) : null}
 
       {basemapWarning && !mapFailed ? (
-        <div className="pointer-events-none absolute left-3 top-3 z-10 flex items-center gap-1.5 rounded-full border border-white/60 bg-card/92 px-3 py-1.5 text-[10px] text-amber shadow-lift backdrop-blur">
+        <div className="pointer-events-none absolute left-3 top-3 z-10 flex items-center gap-1.5 rounded-full border border-white/60 bg-card/92 px-3 py-1.5 text-[12px] text-amber shadow-lift backdrop-blur">
           <span className="h-1.5 w-1.5 rounded-full bg-amber" />
           底图瓦片加载较慢，点位与路线仍可查看
         </div>
@@ -958,7 +961,7 @@ export default function MapView({
         </div>
       ) : null}
 
-      <div className="pointer-events-none absolute bottom-2 left-2 z-10 max-w-[calc(100%-1rem)] rounded-xl border border-white/60 bg-card/90 px-3 py-2 text-[10.5px] leading-relaxed text-ink-soft shadow-lift backdrop-blur">
+      <div className="pointer-events-none absolute bottom-2 left-2 z-10 max-w-[calc(100%-1rem)] rounded-xl border border-white/60 bg-card/90 px-3 py-2 text-[12px] leading-relaxed text-ink-soft shadow-lift backdrop-blur">
         {mode === "browse" ? (
           <>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -983,7 +986,7 @@ export default function MapView({
                 已选
               </span>
             </div>
-            <p className="mt-1 text-[10px] text-ink-faint">
+            <p className="mt-1 text-[12px] text-ink-faint">
               颜色 = 主题 · 大小 = 热度 · 共 {catalog?.length ?? 0} 个景点
             </p>
           </>
@@ -1007,7 +1010,7 @@ export default function MapView({
                 路线
               </span>
             </div>
-            <p className="mt-1 text-[10px] text-ink-faint">实线 = 真实路径 · 虚线 = 估算</p>
+            <p className="mt-1 text-[12px] text-ink-faint">实线 = 真实路径 · 虚线 = 估算</p>
           </>
         )}
       </div>

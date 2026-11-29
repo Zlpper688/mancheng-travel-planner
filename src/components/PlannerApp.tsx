@@ -939,14 +939,14 @@ export default function PlannerApp({
                 MANCHENG
               </span>
             </div>
-            <p className="mt-1.5 truncate text-[10.5px] tracking-[0.14em] text-ink-faint">
+            <p className="mt-1.5 truncate text-[12px] tracking-[0.14em] text-ink-faint">
               从一间酒店出发的城市漫游计划
             </p>
           </div>
           <div className="ml-auto flex items-center gap-2">
             <Link
               href="/chat"
-              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card/80 px-2.5 py-1 text-[11px] text-ink-soft transition hover:border-accent/40 hover:text-accent"
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card/80 px-2.5 py-1 text-[12px] text-ink-soft transition hover:border-accent/40 hover:text-accent"
               title="对话定制：像聊天一样说需求，直接排出路线"
             >
               <Icon name="sparkles" size={11} />
@@ -954,17 +954,17 @@ export default function PlannerApp({
             </Link>
             <Link
               href="/journal"
-              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card/80 px-2.5 py-1 text-[11px] text-ink-soft transition hover:border-jade/40 hover:text-jade"
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card/80 px-2.5 py-1 text-[12px] text-ink-soft transition hover:border-jade/40 hover:text-jade"
               title="旅行记录：去过哪、花了多少、分享给别人一键排同款"
             >
               <Icon name="footprints" size={11} />
               <span className="hidden sm:inline">旅行记录</span>
             </Link>
-            <span className="hidden items-center gap-1.5 rounded-full border border-line bg-card/80 px-2.5 py-1 text-[11px] text-ink-soft sm:inline-flex">
+            <span className="hidden items-center gap-1.5 rounded-full border border-line bg-card/80 px-2.5 py-1 text-[12px] text-ink-soft sm:inline-flex">
               <span className={cn("h-1.5 w-1.5 rounded-full", sourceDot)} />
               {sourceLabel}
             </span>
-            <span className="hidden text-[10.5px] tracking-wide text-ink-faint md:inline">
+            <span className="hidden text-[12px] tracking-wide text-ink-faint md:inline">
               {view === "catalog"
                 ? "点标记看介绍 · 加入想去的景点"
                 : "点 = 停留 · 线 = 路程"}
@@ -974,11 +974,11 @@ export default function PlannerApp({
       </header>
 
       <main className="mx-auto w-full max-w-[1560px] px-3 pb-24 pt-3 sm:px-4 lg:px-6 lg:pb-8">
-        <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[392px_minmax(0,1fr)] lg:items-start">
+        <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[392px_minmax(0,1fr)] lg:items-start xl:grid-cols-[392px_minmax(0,1fr)_minmax(0,1fr)]">
           {/* 手机上首次向导放在最前面：地图这时还是空的，先让人把三件事选完。 */}
           <aside
             className={cn(
-              "order-3 lg:order-none lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-stretch",
+              "order-3 lg:order-none lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-stretch xl:row-span-1",
               guideActive
                 ? "order-1 max-lg:block"
                 : prefsOpen
@@ -993,7 +993,7 @@ export default function PlannerApp({
                     <p className="font-serif text-[16px] tracking-wide text-ink">
                       调整行程偏好
                     </p>
-                    <p className="mt-0.5 text-[10.5px] text-ink-faint">
+                    <p className="mt-0.5 text-[12px] text-ink-faint">
                       改动会立即重排路线
                     </p>
                   </div>
@@ -1054,7 +1054,7 @@ export default function PlannerApp({
           <div
             id="trip-map"
             className={cn(
-              "h-[50vh] min-h-[340px] max-h-[560px] scroll-mt-[62px] lg:order-none lg:col-start-2 lg:row-start-1 lg:h-[460px] lg:max-h-none",
+              "h-[50vh] min-h-[340px] max-h-[560px] scroll-mt-[62px] lg:order-none lg:col-start-2 lg:row-start-1 lg:h-[460px] lg:max-h-none xl:sticky xl:top-[68px] xl:col-start-3 xl:h-[calc(100vh-84px)]",
               guideActive ? "order-2" : "order-1",
             )}
           >
@@ -1078,7 +1078,7 @@ export default function PlannerApp({
 
           <div
             className={cn(
-              "lg:order-none lg:col-start-2 lg:row-start-2",
+              "lg:order-none lg:col-start-2 lg:row-start-2 xl:col-start-2 xl:row-start-1",
               guideActive ? "order-3" : "order-2",
             )}
           >
@@ -1174,7 +1174,7 @@ export default function PlannerApp({
           </div>
         </div>
 
-        <footer className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3 text-[10.5px] text-ink-faint">
+        <footer className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3 text-[12px] text-ink-faint">
           <p>漫城 MANCHENG · 用真实地图，把旅行排成一个圈</p>
           <p>数据来自高德 / OpenStreetMap / OSRM / Open-Meteo · 时间与价格请以现场为准</p>
         </footer>

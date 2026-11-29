@@ -159,6 +159,12 @@ export interface TripInput {
    * 硬约束不在这里：日期/天数/人数/点名必去点/已订酒店/排除点仍由用户决定。
    */
   planParams?: import("./plan/params").PlanParams;
+  /**
+   * 连续偏好向量（每维 0~1，0.5 = 中性）。
+   * 与 styles 的分工：styles 回答「玩什么」，它回答「玩到多深」——
+   * 愿不愿意走、怕不怕人多、要不要出片。不传时对打分零影响。
+   */
+  prefs?: import("./plan/prefs").TripVector;
 }
 
 export interface WishlistGoal {
@@ -248,6 +254,14 @@ export interface StopPlan {
   estimatedTicket?: boolean;
   slot?: "lunch" | "dinner" | "cafe";
   flexible?: boolean;
+  /**
+   * 1 / 2：同一个景点被午饭切成前后两段。
+   *
+   * 一个点要占掉大半天（岛、大景区、大博物馆）时，午饭既挪不到它前面、
+   * 也塞不进它后面，只能在景点里吃。拆成两站比「上午空着等吃饭」和
+   * 「15 点才吃午饭」都更接近真人的排法。
+   */
+  splitPart?: 1 | 2;
   attrs?: string[];
   tips?: PlanTip[];
 }
@@ -342,6 +356,17 @@ export interface DayPlan {
   weather?: DayWeather;
   tips?: PlanTip[];
   alternatives?: DayAlternative[];
+  /**
+   * 当天体力曲线：出门时 / 回到住处时的能量，以及全天最低点。
+   * 纯记录，不参与排线决策——排序时用的是 energy.ts 的代价函数。
+   */
+  energy?: {
+    start: number;
+    end: number;
+    low: number;
+    lowPlaceId?: string;
+    strained?: boolean;
+  };
 }
 
 export interface BudgetItem {
@@ -405,6 +430,8 @@ export interface LodgingBase {
   nights: number[];
   reason: string;
   tradeoff?: string;
+  /** 基地落在岛上时必须带上岛名：排线靠它判断「回住处」算不算跨海。 */
+  island?: string;
 }
 
 export interface LodgingPlan {
@@ -416,6 +443,29 @@ export interface LodgingPlan {
   notes: string[];
 }
 
+/** 必去点「没排进去」的原因码（宪法三：不排可以，必须说明）。 */
+export type MustSkipCode =
+  | "TOO_FAR"
+  | "NO_TIME"
+  | "CONFLICT"
+  | "LOWER_VALUE"
+  | "OTHER_DIRECTION"
+  | "NOT_A_STOP";
+
+export interface MustSkip {
+  name: string;
+  code: MustSkipCode;
+  reason: string;
+  /** 能点的改法；没有就留空（比如路过即到的交通节点）。 */
+  fix?: string;
+}
+
+export interface MustCoverage {
+  total: number;
+  covered: Array<{ name: string; day: number }>;
+  missing: MustSkip[];
+}
+
 export interface PlanResult {
   meta: PlanMeta;
   days: DayPlan[];
@@ -424,6 +474,8 @@ export interface PlanResult {
   tips?: PlanTip[];
   wishlist?: WishlistGoal[];
   lodging?: LodgingPlan;
+  /** 知识库必去点的覆盖与缺口解释（宪法三）。有本地知识库的城市才有。 */
+  mustCoverage?: MustCoverage;
 }
 
 export interface PlanResponse {

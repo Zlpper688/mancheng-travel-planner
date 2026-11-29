@@ -10,6 +10,7 @@ import {
   TRANSPORT_LABELS,
 } from "@/lib/constants";
 import { clockRange, moneyRange } from "@/lib/format";
+import { MUST_SKIP_LABELS } from "@/lib/plan/must-coverage";
 import {
   formatDateCN,
   formatDuration,
@@ -95,7 +96,7 @@ function WhyBlock({ why }: { why?: string[] }) {
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        className="inline-flex items-center gap-1 rounded-full border border-jade/25 bg-card/70 px-2 py-0.5 text-[10px] text-jade transition hover:border-jade/50"
+        className="inline-flex items-center gap-1 rounded-full border border-jade/25 bg-card/70 px-2 py-0.5 text-[12px] text-jade transition hover:border-jade/50"
       >
         <Icon name="info" size={11} />
         为什么这么排
@@ -106,7 +107,7 @@ function WhyBlock({ why }: { why?: string[] }) {
         />
       </button>
       {open ? (
-        <ul className="mt-1.5 space-y-1 rounded-xl border border-line/60 bg-card/70 px-2.5 py-2 text-[10.5px] leading-relaxed text-ink-soft">
+        <ul className="mt-1.5 space-y-1 rounded-xl border border-line/60 bg-card/70 px-2.5 py-2 text-[12px] leading-relaxed text-ink-soft">
           {why.map((line) => (
             <li key={line} className="flex gap-1.5">
               <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-jade/60" />
@@ -123,7 +124,7 @@ function StrategyStrip({ day }: { day: DayPlan }) {
   if (!day.strategy && !day.why?.length) return null;
   return (
     <div className="mb-3 rounded-xl border border-jade/25 bg-jade-soft/30 px-3 py-2">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] font-medium text-jade">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-medium text-jade">
         <Icon name="route" size={12} />
         今日走法
         {day.heroName ? (
@@ -134,7 +135,7 @@ function StrategyStrip({ day }: { day: DayPlan }) {
         ) : null}
       </div>
       {day.strategy ? (
-        <p className="mt-1 text-[11.5px] leading-relaxed text-ink-soft">
+        <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
           {day.strategy}
         </p>
       ) : null}
@@ -149,7 +150,7 @@ function StrategyStrip({ day }: { day: DayPlan }) {
 function TipCard({ tip }: { tip: PlanTip }) {
   return (
     <div className="rounded-xl border border-line/60 bg-card px-3 py-2">
-      <p className="flex items-start gap-1.5 text-[11.5px] font-medium leading-snug text-ink">
+      <p className="flex items-start gap-1.5 text-[12px] font-medium leading-snug text-ink">
         <Icon
           name={TIP_ICONS[tip.kind]}
           size={11}
@@ -157,7 +158,7 @@ function TipCard({ tip }: { tip: PlanTip }) {
         />
         {tip.title}
       </p>
-      <p className="mt-1 text-[11.5px] leading-relaxed text-ink-soft">
+      <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
         {tip.body}
       </p>
       <p className="mt-1.5 text-micro text-ink-faint">{tip.source}</p>
@@ -218,7 +219,7 @@ function alternativeIcon(alternative: RouteAlternative): string {
 function LegRow({ leg }: { leg: RouteLeg }) {
   return (
     <div
-      className="rounded-lg px-2.5 py-2 text-[11.5px] text-ink-faint"
+      className="rounded-lg px-2.5 py-2 text-[12px] text-ink-faint"
       title={leg.note}
     >
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
@@ -243,7 +244,7 @@ function LegRow({ leg }: { leg: RouteLeg }) {
           {minutesToTime(leg.departMin)} → {minutesToTime(leg.arriveMin)}
         </span>
       </div>
-      <div className="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5 text-[10.5px] text-ink-faint">
+      <div className="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5 text-[12px] text-ink-faint">
         {leg.alternatives.map((alternative) => (
           <span key={alternative.mode} className="inline-flex items-center gap-0.5">
             <Icon name={alternativeIcon(alternative)} size={9} />
@@ -304,7 +305,7 @@ function DayTimeline({
           <p className="text-[13px] font-medium text-ink">
             从 {hotelName} 出发
           </p>
-          <p className="mt-0.5 text-[10.5px] text-ink-faint">
+          <p className="mt-0.5 text-[12px] text-ink-faint">
             {minutesToTime(firstLeg?.departMin ?? day.startMin)} ·
             早餐吃饱，水杯灌满
           </p>
@@ -387,7 +388,7 @@ function DayTimeline({
               <p className="text-[13px] font-medium text-ink">
                 回到 {hotelName}
               </p>
-              <p className="mt-0.5 text-[10.5px] text-ink-faint">
+              <p className="mt-0.5 text-[12px] text-ink-faint">
                 {minutesToTime(returnLeg.arriveMin)} · 今天一共走了{" "}
                 {day.stats.distanceKm.toFixed(1)} km
               </p>
@@ -397,7 +398,7 @@ function DayTimeline({
       ) : null}
 
       {day.tip ? (
-        <div className="relative mt-3 ml-11 rounded-xl bg-paper/80 px-3 py-2 text-[11.5px] leading-relaxed text-ink-soft">
+        <div className="relative mt-3 ml-11 rounded-xl bg-paper/80 px-3 py-2 text-[12px] leading-relaxed text-ink-soft">
           <span className="mr-1 inline-flex translate-y-px items-center text-jade">
             <Icon name="sparkles" size={11} />
           </span>
@@ -415,18 +416,18 @@ function DayTimeline({
 
       {day.alternatives?.length ? (
         <div className="relative mt-2 ml-11 rounded-xl border border-dashed border-line bg-card/60 px-3 py-2">
-          <p className="text-[10px] tracking-[0.12em] text-ink-faint">
+          <p className="text-[12px] tracking-[0.12em] text-ink-faint">
             如果人太多或天气变了 · 同日备选
           </p>
           <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
             {day.alternatives.map((alt) => (
               <span
                 key={alt.placeId}
-                className="inline-flex items-baseline gap-1 text-[11px] text-ink-soft"
+                className="inline-flex items-baseline gap-1 text-[12px] text-ink-soft"
               >
                 <Icon name="map-pin" size={9} className="text-jade" />
                 <span className="text-ink">{alt.name}</span>
-                <span className="text-[10px] text-ink-faint">
+                <span className="text-[12px] text-ink-faint">
                   {alt.reason}
                 </span>
               </span>
@@ -464,11 +465,11 @@ function DayCard({
             <h3 className="truncate font-serif text-[16px] tracking-wide text-ink">
               {day.theme}
             </h3>
-            <span className="ml-auto shrink-0 text-[10.5px] text-ink-faint">
+            <span className="ml-auto shrink-0 text-[12px] text-ink-faint">
               {formatDateCN(day.date)} {weekdayCN(day.date)}
             </span>
           </div>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11.5px] text-ink-faint">
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] text-ink-faint">
             {day.far ? (
               <span className="shrink-0 rounded bg-jade-soft px-1 py-px text-micro tracking-wide text-jade">
                 远足日
@@ -502,6 +503,23 @@ function DayCard({
                 {day.tips.length} 条贴士
               </span>
             ) : null}
+            {day.energy ? (
+              <span
+                className={`inline-flex shrink-0 items-center gap-0.5 rounded px-1 py-px text-micro ${
+                  day.energy.strained || day.energy.low <= 40
+                    ? "bg-amber-soft text-amber"
+                    : "bg-paper text-ink-soft"
+                }`}
+                title={`出门 ${day.energy.start} 分 → 回住处 ${day.energy.end} 分，全天最低 ${day.energy.low} 分。100 分是刚出门的体力；低于 40 分就不该再塞硬景点了。`}
+              >
+                <Icon name="footprints" size={8} />
+                <span className="tabular-nums">
+                  {day.energy.strained || day.energy.low <= 40
+                    ? `体力吃紧 ${day.energy.low}`
+                    : `体力 ${day.energy.end}`}
+                </span>
+              </span>
+            ) : null}
             {day.heroName ? (
               <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-amber-soft px-1 py-px text-micro text-amber">
                 <Icon name="star" size={8} />
@@ -513,12 +531,12 @@ function DayCard({
             <span className="truncate">{day.area}</span>
           </p>
           {day.strategy ? (
-            <p className="mt-1 line-clamp-1 text-[10.5px] leading-relaxed text-ink-faint">
+            <p className="mt-1 line-clamp-1 text-[12px] leading-relaxed text-ink-faint">
               <Icon name="route" size={9} className="mr-0.5 inline text-jade" />
               {day.strategy}
             </p>
           ) : null}
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11.5px] text-ink-soft">
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] text-ink-soft">
             <span>{day.stats.stopCount} 个停留</span>
             <span className="text-line">·</span>
             <span>{day.stats.distanceKm.toFixed(1)} km</span>
@@ -533,7 +551,7 @@ function DayCard({
             {day.stops.map((stop) => (
               <span
                 key={stop.id}
-                className="inline-flex max-w-full items-center gap-1 rounded-full bg-paper px-2 py-0.5 text-[10.5px] text-ink-soft"
+                className="inline-flex max-w-full items-center gap-1 rounded-full bg-paper px-2 py-0.5 text-[12px] text-ink-soft"
               >
                 <Icon
                   name={CATEGORY_ICONS[stop.place.category]}
@@ -593,7 +611,7 @@ function BudgetRow({
       >
         <span className="flex items-baseline gap-2 text-[12px]">
           <span className="shrink-0 font-medium text-ink">{item.label}</span>
-          <span className="truncate text-[10.5px] text-ink-faint">
+          <span className="truncate text-[12px] text-ink-faint">
             {item.detail}
           </span>
           <span className="ml-auto shrink-0 tabular-nums text-ink-soft">
@@ -617,7 +635,7 @@ function BudgetRow({
       </button>
       {open ? (
         <div
-          className="mb-1 ml-1.5 space-y-1 border-l-2 pl-2.5 text-[11px] leading-relaxed text-ink-soft"
+          className="mb-1 ml-1.5 space-y-1 border-l-2 pl-2.5 text-[12px] leading-relaxed text-ink-soft"
           style={{ borderColor: color }}
         >
           <p className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
@@ -714,7 +732,7 @@ export default function PlanPanel({
                 </span>
               ) : null}
             </div>
-            <p className="mt-1 truncate text-[11.5px] text-ink-faint">
+            <p className="mt-1 truncate text-[12px] text-ink-faint">
               {plan
                 ? plan.meta.subtitle
                 : "从落脚片区出发 · 不走回头路 · 晚上回到住处"}
@@ -747,7 +765,7 @@ export default function PlanPanel({
         </div>
 
         {plan?.meta.holiday ? (
-          <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-amber-soft px-2.5 py-1 text-[10.5px] text-amber">
+          <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-amber-soft px-2.5 py-1 text-[12px] text-amber">
             <Icon name="calendar" size={10} />
             {plan.meta.holiday.name} · 人流约 +{plan.meta.holiday.crowdPct}% ·
             已计入路程与房价
@@ -788,7 +806,7 @@ export default function PlanPanel({
                 type="button"
                 onClick={onShare}
                 title="复制这一版的链接，朋友打开就是同样的行程"
-                className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-[11px] text-ink-faint transition hover:border-ink/25 hover:text-ink"
+                className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-[12px] text-ink-faint transition hover:border-ink/25 hover:text-ink"
               >
                 <Icon name="link" size={11} />
                 分享
@@ -799,14 +817,14 @@ export default function PlanPanel({
                 type="button"
                 onClick={onCopyGuide}
                 title="把行程复制成文字，直接粘到微信或备忘录"
-                className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-[11px] text-ink-faint transition hover:border-ink/25 hover:text-ink"
+                className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-[12px] text-ink-faint transition hover:border-ink/25 hover:text-ink"
               >
                 <Icon name="copy" size={11} />
                 复制
               </button>
               ) : null}
               {loading ? (
-                <span className="inline-flex items-center gap-1 text-[11px] text-ink-faint">
+                <span className="inline-flex items-center gap-1 text-[12px] text-ink-faint">
                   <Spinner className="h-3 w-3 text-accent" />
                   重排中
                 </span>
@@ -820,7 +838,7 @@ export default function PlanPanel({
         {error ? (
           <div
             className={cn(
-              "mb-3 rounded-xl border px-3 py-2.5 text-[11.5px] leading-relaxed",
+              "mb-3 rounded-xl border px-3 py-2.5 text-[12px] leading-relaxed",
               plan
                 ? "border-amber/30 bg-amber-soft/70 text-amber"
                 : "border-accent/25 bg-accent-soft/70 text-accent-deep",
@@ -857,7 +875,7 @@ export default function PlanPanel({
               <p className="font-serif text-[17px] text-ink">
                 定好城市和时间，就能生成第一条路线
               </p>
-              <p className="mx-auto mt-1.5 max-w-xs text-[11.5px] leading-relaxed text-ink-faint">
+              <p className="mx-auto mt-1.5 max-w-xs text-[12px] leading-relaxed text-ink-faint">
                 住处没定也没关系：漫城会先找出必去地标，按景点分布推荐落脚片区，再把顺路的点位串成一天。
               </p>
               <button
@@ -923,22 +941,22 @@ export default function PlanPanel({
                       <p className="font-serif text-[18px] leading-none text-ink">
                         {totals.stops}
                       </p>
-                      <p className="mt-1 text-[10.5px] text-ink-faint">停留点</p>
+                      <p className="mt-1 text-[12px] text-ink-faint">停留点</p>
                     </div>
                     <div className="border-x border-line/60">
                       <p className="font-serif text-[18px] leading-none text-ink">
                         {totals.distance.toFixed(1)}
-                        <span className="ml-0.5 text-[10.5px] text-ink-faint">
+                        <span className="ml-0.5 text-[12px] text-ink-faint">
                           km
                         </span>
                       </p>
-                      <p className="mt-1 text-[10.5px] text-ink-faint">总路程</p>
+                      <p className="mt-1 text-[12px] text-ink-faint">总路程</p>
                     </div>
                     <div>
                       <p className="font-serif text-[18px] leading-none text-ink">
                         {hoursLabel(totals.travel)}
                       </p>
-                      <p className="mt-1 text-[10.5px] text-ink-faint">路上时间</p>
+                      <p className="mt-1 text-[12px] text-ink-faint">路上时间</p>
                     </div>
                   </div>
                 ) : null}
@@ -970,14 +988,14 @@ export default function PlanPanel({
           <div>
             <div className="flex flex-wrap items-end gap-3">
               <div>
-                <p className="text-[10.5px] tracking-[0.16em] text-ink-faint">
+                <p className="text-[12px] tracking-[0.16em] text-ink-faint">
                   总预算 · {plan.budget.travelers} 人
                 </p>
                 <p className="mt-1 font-serif text-[30px] leading-none tabular-nums text-ink">
                   {moneyRange(plan.budget.totalMin, plan.budget.totalMax)}
                 </p>
               </div>
-              <span className="ml-auto rounded-full bg-paper px-2.5 py-1.5 text-[11.5px] text-ink-soft">
+              <span className="ml-auto rounded-full bg-paper px-2.5 py-1.5 text-[12px] text-ink-soft">
                 人均{" "}
                 {moneyRange(
                   plan.budget.perPersonMin,
@@ -986,7 +1004,7 @@ export default function PlanPanel({
               </span>
             </div>
 
-            <p className="mt-3 text-[10.5px] text-ink-faint">
+            <p className="mt-3 text-[12px] text-ink-faint">
               点任意一项，展开看人均、每天折算和算法口径
             </p>
 
@@ -1009,7 +1027,7 @@ export default function PlanPanel({
               ))}
             </div>
 
-            <p className="mt-4 rounded-lg bg-paper/70 px-2.5 py-2 text-[10.5px] leading-relaxed text-ink-faint">
+            <p className="mt-4 rounded-lg bg-paper/70 px-2.5 py-2 text-[12px] leading-relaxed text-ink-faint">
               预算按 {plan.meta.travelers} 人、{plan.meta.days} 天计算。住宿按出发前{" "}
               {Math.max(0, plan.meta.days - 1)} 晚计
               {plan.meta.holiday ? "，已计入假期酒店上浮" : ""}
@@ -1028,13 +1046,57 @@ export default function PlanPanel({
                   {plan.warnings.map((warning) => (
                     <li
                       key={warning}
-                      className="flex gap-1.5 text-[11.5px] leading-relaxed text-amber/90"
+                      className="flex gap-1.5 text-[12px] leading-relaxed text-amber/90"
                     >
                       <span className="mt-[5px] h-1 w-1 shrink-0 rounded-full bg-amber" />
                       {warning}
                     </li>
                   ))}
                 </ul>
+              </div>
+            ) : null}
+
+            {plan.mustCoverage ? (
+              <div className="rounded-xl bg-paper/60 p-3">
+                <p className="flex items-center gap-1.5 text-[12px] font-medium text-ink">
+                  <Icon name="check" size={12} className="text-accent" />
+                  必去点覆盖 {plan.mustCoverage.covered.length}/{plan.mustCoverage.total}
+                </p>
+                <p className="mt-1 text-[12px] leading-relaxed text-ink-faint">
+                  来自攻略语料的必去清单。没排进去的每一个都写了原因，并给出改法——留白可以，糊弄不行。
+                </p>
+                {plan.mustCoverage.covered.length ? (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {plan.mustCoverage.covered.map((item) => (
+                      <span
+                        key={item.name}
+                        className="rounded-full bg-jade-soft px-2 py-0.5 text-[12px] text-jade"
+                      >
+                        {item.name}
+                        {item.day ? ` · Day ${item.day}` : ""}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+                {plan.mustCoverage.missing.length ? (
+                  <ul className="mt-2 space-y-2">
+                    {plan.mustCoverage.missing.map((skip) => (
+                      <li
+                        key={skip.name}
+                        className="text-[12px] leading-relaxed text-ink-soft"
+                      >
+                        <span className="font-medium text-ink">{skip.name}</span>
+                        <span className="ml-1.5 rounded bg-amber-soft px-1.5 py-0.5 text-[12px] text-amber">
+                          {MUST_SKIP_LABELS[skip.code] ?? skip.code}
+                        </span>
+                        <span className="mt-0.5 block text-ink-faint">{skip.reason}</span>
+                        {skip.fix ? (
+                          <span className="mt-0.5 block text-accent">改法：{skip.fix}</span>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </div>
             ) : null}
 
@@ -1049,7 +1111,7 @@ export default function PlanPanel({
                     <TipCard key={tip.id} tip={tip} />
                   ))}
                 </div>
-                <p className="mt-2 text-[10.5px] leading-relaxed text-ink-faint">
+                <p className="mt-2 text-[12px] leading-relaxed text-ink-faint">
                   由公开攻略与景区/交通公告提炼，每个停留点还会带预约、最佳时段与停留建议；规则、价格和班次可能调整，出发前以官方最新公告为准。
                 </p>
               </div>
@@ -1064,7 +1126,7 @@ export default function PlanPanel({
                 {plan.meta.dataNotes.map((note) => (
                   <li
                     key={note}
-                    className="flex gap-1.5 text-[11.5px] leading-relaxed text-ink-soft"
+                    className="flex gap-1.5 text-[12px] leading-relaxed text-ink-soft"
                   >
                     <span className="mt-[5px] h-1 w-1 shrink-0 rounded-full bg-line" />
                     {note}
@@ -1073,7 +1135,7 @@ export default function PlanPanel({
               </ul>
             </div>
 
-            <div className="space-y-1 text-[10.5px] leading-relaxed text-ink-faint">
+            <div className="space-y-1 text-[12px] leading-relaxed text-ink-faint">
               <p>
                 数据来源：
                 {plan.meta.source === "amap"

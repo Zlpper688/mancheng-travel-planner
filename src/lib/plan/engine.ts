@@ -14,6 +14,7 @@ import {
   readLocalKnowledge,
 } from "../providers/knowledge";
 import { DEFAULT_PARAMS } from "./params";
+import { describePrefs } from "./prefs";
 import { withSlots } from "./slots";
 import { selectRegionDays } from "./select-region";
 import { isRegionSpan } from "./segments";
@@ -40,6 +41,7 @@ import { auditPlan } from "./audit";
 import { buildBudget } from "./budget";
 import { alternativesFor, buildWishlist, EXPERIENCE_DEFS } from "./experience";
 import { alignLodgingNights, planLodging } from "./lodging";
+import { explainMustCoverage } from "./must-coverage";
 import { routeArchetypeOf, type RouteArchetype } from "./route-archetype";
 import { scheduleDay } from "./schedule";
 import { distributeSelectedPlaces } from "./selected";
@@ -189,6 +191,11 @@ export async function discoverForTrip(input: TripInput): Promise<DiscoverResult>
           `已并入 ${merged.added} 个本地核实的必去/知名景点（攻略语料 + 联网查证坐标）。`,
         );
       }
+      if (merged.upgraded > 0) {
+        notes.push(
+          `候选池里 ${merged.upgraded} 个地方与核实的必去点同名，已按必去点对待：优先当主景、放宽单程、带上门票与简介。`,
+        );
+      }
       if (discovered.sights.length === 0) {
         notes.push("实时地图这次没返回点位，行程由本地核实知识库支撑。");
       }
@@ -274,6 +281,9 @@ function buildMeta(
   if (input.notes) {
     dataNotes.push(`按你的补充要求安排：${input.notes.slice(0, 120)}`);
   }
+  // 连续偏好：说清引擎到底收到什么。没有这句，用户永远不知道「骑行」有没有被听进去。
+  const prefLine = describePrefs(input.prefs);
+  if (prefLine) dataNotes.push(prefLine);
   if (selectedCount) {
     dataNotes.push(
       selectedDays > 0
@@ -458,6 +468,7 @@ export async function planTrip(input: TripInput): Promise<PlanResult> {
     fixedPlaces,
     fixedSource,
     params,
+    prefs: input.prefs,
     lockedPlaces: input.lockedPlaces,
     slimDays: input.slimDays,
     farDays: input.farDays,
@@ -508,6 +519,9 @@ export async function planTrip(input: TripInput): Promise<PlanResult> {
         lat: candidate.lat,
         lng: candidate.lng,
         category: "hotel",
+        // 岛屿信息必须跟着基地走：住「鼓浪屿岛上」时，回岛上的酒店不是跨海，
+        // 少了这一个字段，引擎会给当天排一段 50 分钟的「返程轮渡」。
+        island: candidate.island,
       };
       const km = placeDistance(anchor, spot);
       if (km < bestKm) {
@@ -559,6 +573,8 @@ export async function planTrip(input: TripInput): Promise<PlanResult> {
       usedMealIds,
       weather: core,
       spares: planSights.filter((place) => !usedPlaceIds.has(place.id)),
+      // restFreq 在这里才用得上：说「走一会要歇」的人，站间缓冲放宽。
+      prefs: input.prefs,
     });
     days.push(result.plan);
     for (const stop of result.plan.stops) {
@@ -732,14 +748,21 @@ export async function planTrip(input: TripInput): Promise<PlanResult> {
       .map((place) => place.id),
   );
   const enrichStarted = Date.now();
-  await enrichPlacesFromWikidata(enrichTargets, {
+  // 维基补全只锦上添花：简介本地知识库都有兜底，不该挡在响应路径上
+  // （实测厦门这一步 2.4 秒）。给响应一个 600ms 预算，超时的补全继续在后台跑，
+  // 结果会写进 place 对象，下一轮缓存命中时自然带上。
+  const enrichDone = enrichPlacesFromWikidata(enrichTargets, {
     maxNames: 40,
     city: input.city,
     budgetMs: 6_000,
-  });
+  }).catch(() => {});
+  await Promise.race([
+    enrichDone,
+    new Promise<void>((resolve) => setTimeout(resolve, 600)),
+  ]);
   if (timing) {
     console.error(
-      `[timing] ${input.city} enrichPlacesFromWikidata ${Date.now() - enrichStarted}ms 目标 ${enrichTargets.length} 个`,
+      `[timing] ${input.city} enrichPlacesFromWikidata ${Date.now() - enrichStarted}ms（响应只等 600ms）目标 ${enrichTargets.length} 个`,
     );
   }
   cursor = phase("enrich", cursor);
@@ -788,6 +811,34 @@ export async function planTrip(input: TripInput): Promise<PlanResult> {
     wishlist: wishlist.length ? wishlist : undefined,
     lodging: lodgingPlan,
   };
+
+  // 宪法三：没排进去的必去点必须给理由，不能静默丢掉。
+  // 知识库有必去清单的城市，逐个对照行程，缺口带原因码与可点的改法，
+  // 前端在「说明」页签里展示；没有知识库的城市不做（不假装有必去清单）。
+  try {
+    const kb = await readLocalKnowledge(input.city);
+    const musts = kb.places.filter((place) => place.tags?.includes("must"));
+    if (musts.length) {
+      const coverage = explainMustCoverage(plan, {
+        musts,
+        planned: [],
+        center: kb.center ?? input.center ?? null,
+        oneWayCapMin:
+          params.farOneWayCapByDays[
+            input.days <= 2 ? "twoOrLess" : input.days === 3 ? "three" : "longer"
+          ],
+        clusterKm: params.lodgingClusterKm,
+      });
+      plan.mustCoverage = coverage;
+      plan.meta.dataNotes.push(
+        coverage.missing.length
+          ? `必去点已覆盖 ${coverage.covered.length}/${coverage.total}；没排进去的 ${coverage.missing.length} 个都标了原因与改法（见「说明」页签）。`
+          : `知识库必去点已全部覆盖（${coverage.total}/${coverage.total}）。`,
+      );
+    }
+  } catch {
+    // 知识库缺失或读取失败：跳过覆盖解释，不影响行程本身。
+  }
 
   // 每一版行程都过一遍体检。规则改动后最容易出现的是「程序没报错、
   // 结果却不像人排的」，这里把它变成一条能进日志、能统计的信号。

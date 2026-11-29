@@ -10,6 +10,7 @@ import {
   startForFirst,
   type RhythmProfile,
 } from "./profile";
+import { DP_MAX_STOPS, dpStopsOf, orderWithTimeWindows } from "./order-dp";
 
 function hardPenalty(order: Entry[]): number {
   let penalty = 0;
@@ -41,6 +42,28 @@ export interface Entry {
   profile: RhythmProfile;
 }
 
+/**
+ * DP 是纯代价最优，它不认识 hardPenalty 里那几条结构规则。
+ *
+ * bandPenalty 确实罚得很重（把夜市排到中午罚 8 分×权重 6），但那是「贵」，
+ * 不是「不许」——当路程优势足够大时，DP 完全可能拿一条
+ * 「下午三点去夜市、天黑再回博物馆」的路线把代价压下去。
+ * 这里做一次廉价复核：不合法就退回启发式。
+ * 宁可少优化一点，也不要排出一条一眼错的行程。
+ */
+function structurallySane(order: Entry[]): boolean {
+  const n = order.length;
+  const hasNight = order.some((entry) => entry.profile.nightStreet);
+  const sunsetLast = hasNight ? n - 2 : n - 1;
+  for (let index = 0; index < n; index++) {
+    const profile = order[index].profile;
+    if (profile.nightStreet && index !== n - 1) return false;
+    if (profile.sunrise && index !== 0) return false;
+    if (profile.sunset && index < sunsetLast) return false;
+  }
+  return true;
+}
+
 interface ComposeState {
   order: Entry[];
   prev: Place;
@@ -63,12 +86,28 @@ export interface ComposeInput {
   seed: number;
 }
 
+/**
+ * 出门时间是由哪个决定推出来的。解释层（why.ts）按它说话，
+ * 不再从 rhythm 标志反推——「早市要赶早」就是这么把上岛的轮渡说成买菜的。
+ */
+export type DayStartReason =
+  | "sunrise"
+  | "market"
+  | "gateway"
+  | "morningOnly"
+  | "morningWindow"
+  | "longStay"
+  | "closing"
+  | "lateOnly"
+  | "default";
+
 export interface ComposedDay {
   places: Place[];
   heroId?: string;
   protectedIds: string[];
   rhythm: DayRhythm;
   startMinHint?: number;
+  startReason?: DayStartReason;
   warnings: string[];
 }
 
@@ -236,6 +275,39 @@ function plainSearch(
 ): { order: Entry[]; total: number } {
   const n = entries.length;
   if (n <= 1) return { order: [...entries], total: 0 };
+
+  // N ≤ 10 走精确解：带时间窗 + 体力 + 人流的 DP，见 rhythm/order-dp.ts。
+  // 原来的 beam search 只在点位超过 DP 上限时才兜底使用。
+  if (n <= DP_MAX_STOPS) {
+    const solved = orderWithTimeWindows({
+      hotel: input.hotel,
+      stops: dpStopsOf(
+        entries.map((entry) => entry.place),
+        {
+          city: input.city,
+          pace: input.pace,
+          styles: input.styles,
+          transport: input.transport,
+        },
+      ),
+      startMin,
+      city: input.city,
+      pace: input.pace,
+      styles: input.styles,
+      transport: input.transport,
+      dayIndex: input.dayIndex,
+    });
+    if (solved.order.length === n) {
+      const byId = new Map(entries.map((entry) => [entry.place.id, entry]));
+      const order = solved.order
+        .map((stop) => byId.get(stop.place.id))
+        .filter(Boolean) as Entry[];
+      if (order.length === n && structurallySane(order)) {
+        return { order, total: solved.cost };
+      }
+    }
+  }
+
   const buffer = PACES[input.pace].bufferMin;
 
   const initial: ComposeState[] = entries.map((entry) => {
@@ -308,6 +380,7 @@ interface DayFrame {
   middle: Entry[];
   closing: Entry[];
   startMin: number;
+  reason: DayStartReason;
 }
 
 function takeBest(
@@ -431,11 +504,13 @@ function buildFrame(entries: Entry[], input: ComposeInput): DayFrame {
     middle = middle.filter((entry) => entry !== morning);
   }
 
+  const timing = frameStart(opening, middle, closing, input);
   return {
     opening,
     middle,
     closing,
-    startMin: frameStart(opening, middle, closing, input),
+    startMin: timing.startMin,
+    reason: timing.reason,
   };
 }
 
@@ -444,7 +519,7 @@ function frameStart(
   middle: Entry[],
   closing: Entry[],
   input: ComposeInput,
-): number {
+): { startMin: number; reason: DayStartReason } {
   const raw = frameStartRaw(opening, middle, closing, input);
   const baseStart = input.baseStart ?? PACES[input.pace].startMin;
   // 只要这一天还有「早上进得去」的点，出发就不该晚过 LATEST_START。
@@ -453,7 +528,10 @@ function frameStart(
     entry.profile.windows.some(([start]) => start <= 10 * 60 + 30),
   );
   if (!morningPossible) return raw;
-  return Math.min(raw, Math.max(baseStart, LATEST_START[input.pace]));
+  return {
+    startMin: Math.min(raw.startMin, Math.max(baseStart, LATEST_START[input.pace])),
+    reason: raw.reason,
+  };
 }
 
 function frameStartRaw(
@@ -461,29 +539,32 @@ function frameStartRaw(
   middle: Entry[],
   closing: Entry[],
   input: ComposeInput,
-): number {
+): { startMin: number; reason: DayStartReason } {
   const baseStart = input.baseStart ?? PACES[input.pace].startMin;
   if (opening.some((entry) => entry.profile.sunrise)) {
-    return Math.max(5 * 60, Math.min(baseStart, 6 * 60));
+    return { startMin: Math.max(5 * 60, Math.min(baseStart, 6 * 60)), reason: "sunrise" };
   }
   if (opening.some((entry) => entry.profile.marketMorning)) {
-    return Math.min(
-      baseStart,
-      input.pace === "chill" ? 8 * 60 : 7 * 60 + 30,
-    );
+    return {
+      startMin: Math.min(
+        baseStart,
+        input.pace === "chill" ? 8 * 60 : 7 * 60 + 30,
+      ),
+      reason: "market",
+    };
   }
   if (opening.some((entry) => entry.profile.gateway)) {
-    return Math.min(baseStart, 7 * 60 + 30);
+    return { startMin: Math.min(baseStart, 7 * 60 + 30), reason: "gateway" };
   }
   if (opening.some((entry) => entry.profile.morningOnly)) {
-    return Math.max(7 * 60, Math.min(baseStart, 9 * 60));
+    return { startMin: Math.max(7 * 60, Math.min(baseStart, 9 * 60)), reason: "morningOnly" };
   }
   const firstClosing = closing[0];
   if (!firstClosing) {
     const first = opening[0] ?? middle[0];
     return first
-      ? startForFirst(first.profile, input.pace, baseStart)
-      : baseStart;
+      ? { startMin: startForFirst(first.profile, input.pace, baseStart), reason: "default" }
+      : { startMin: baseStart, reason: "default" };
   }
   // 植物园这类半天型大景，早上开门那段比午后更值钱：
   // 先走完大景再去接日落，别把四小时耗到天黑。
@@ -492,7 +573,10 @@ function frameStartRaw(
     .flatMap((entry) => entry.profile.windows.map(([start]) => start))
     .filter((start) => start >= 8 * 60 && start <= 10 * 60);
   if (earlyLongStay.length) {
-    return Math.max(baseStart, Math.min(...earlyLongStay));
+    return {
+      startMin: Math.max(baseStart, Math.min(...earlyLongStay)),
+      reason: "longStay",
+    };
   }
   // 收尾日如果中间有“上午十点前后才进入状态”的点（如厦大预约档），
   // 从那个窗口开始，比一律右对齐到傍晚更接近真实攻略。
@@ -500,7 +584,10 @@ function frameStartRaw(
     .flatMap((entry) => entry.profile.windows.map(([start]) => start))
     .filter((start) => start >= 9 * 60 + 30 && start <= 11 * 60 + 30);
   if (morningish.length) {
-    return Math.max(baseStart, Math.min(...morningish));
+    return {
+      startMin: Math.max(baseStart, Math.min(...morningish)),
+      reason: "morningWindow",
+    };
   }
   const prefix = advance(input.hotel, 0, 0, [...opening, ...middle], input);
   const pre =
@@ -515,7 +602,10 @@ function frameStartRaw(
     aligned < 13 * 60 &&
     middle.some((entry) => entry.profile.longStay);
   const mealReserve = spansLunch ? 60 + PACES[input.pace].bufferMin : 0;
-  return Math.max(baseStart, aligned - mealReserve);
+  return {
+    startMin: Math.max(baseStart, aligned - mealReserve),
+    reason: "closing",
+  };
 }
 
 function orderMiddle(
@@ -528,6 +618,38 @@ function orderMiddle(
   if (middle.length <= 1) return [...middle];
   const buffer = PACES[input.pace].bufferMin;
   const prefix = advance(input.hotel, startMin, 0, opening, input);
+
+  // 中间段是排序最难的部分：两端锚点已经定死，中间只负责「顺路 + 踩准时间窗」。
+  // 交给精确 DP，日落/夜市不再需要 scheduleDay 事后剔除来补救。
+  if (middle.length <= DP_MAX_STOPS) {
+    const solved = orderWithTimeWindows({
+      hotel: prefix.prev,
+      stops: dpStopsOf(
+        middle.map((entry) => entry.place),
+        {
+          city: input.city,
+          pace: input.pace,
+          styles: input.styles,
+          transport: input.transport,
+        },
+      ),
+      startMin: prefix.clock,
+      city: input.city,
+      pace: input.pace,
+      styles: input.styles,
+      transport: input.transport,
+      dayIndex: input.dayIndex,
+      tail: closing[0]?.place,
+    });
+    if (solved.order.length === middle.length) {
+      const byId = new Map(middle.map((entry) => [entry.place.id, entry]));
+      const order = solved.order
+        .map((stop) => byId.get(stop.place.id))
+        .filter(Boolean) as Entry[];
+      if (order.length === middle.length && structurallySane(order)) return order;
+    }
+  }
+
   const n = middle.length;
   const beamLimit = n <= 7 ? Number.POSITIVE_INFINITY : 2400;
 
@@ -587,10 +709,22 @@ function orderMiddle(
   return best?.order ?? [...middle];
 }
 
+/** 只有一个点时的出门理由，和 frameStartRaw 的分支同一套口径。 */
+function reasonForFirst(profile: RhythmProfile): DayStartReason {
+  if (profile.sunrise) return "sunrise";
+  if (profile.marketMorning) return "market";
+  if (profile.gateway) return "gateway";
+  if (profile.morningOnly) return "morningOnly";
+  if (profile.windows.length && Math.min(...profile.windows.map(([start]) => start)) >= 15 * 60) {
+    return "lateOnly";
+  }
+  return "default";
+}
+
 function buildOrder(
   entries: Entry[],
   input: ComposeInput,
-): { order: Entry[]; startMin: number } {
+): { order: Entry[]; startMin: number; reason: DayStartReason } {
   if (entries.length <= 1) {
     return {
       order: [...entries],
@@ -601,6 +735,7 @@ function buildOrder(
             input.baseStart ?? PACES[input.pace].startMin,
           )
         : input.baseStart ?? PACES[input.pace].startMin,
+      reason: entries[0] ? reasonForFirst(entries[0].profile) : "default",
     };
   }
   const frame = buildFrame(entries, input);
@@ -639,6 +774,8 @@ function buildOrder(
     return {
       order: best?.order ?? [...entries],
       startMin: best?.startMin ?? baseStart,
+      // 没有开场/收尾锚点的散日子：全傍晚型按下午出门解释，其余按默认。
+      reason: lateOnly ? "lateOnly" : "default",
     };
   }
   const middle = orderMiddle(
@@ -648,9 +785,11 @@ function buildOrder(
     frame.startMin,
     input,
   );
+  const frameTiming = frameStart(frame.opening, middle, frame.closing, input);
   return {
     order: [...frame.opening, ...middle, ...frame.closing],
-    startMin: frameStart(frame.opening, middle, frame.closing, input),
+    startMin: frameTiming.startMin,
+    reason: frameTiming.reason,
   };
 }
 
@@ -672,6 +811,7 @@ export function composeDay(input: ComposeInput): ComposedDay {
     return {
       places: input.places,
       ...summary,
+      startReason: "default",
       warnings: [],
     };
   }
@@ -680,5 +820,6 @@ export function composeDay(input: ComposeInput): ComposedDay {
   return {
     places: built.order.map((entry) => entry.place),
     ...summary,
+    startReason: built.reason,
   };
 }

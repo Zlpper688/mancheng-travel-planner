@@ -435,10 +435,10 @@ export default function DiscoverApp() {
           </div>
 
           <div className="absolute left-4 top-[calc(env(safe-area-inset-top)+76px)] z-10 flex flex-wrap items-center gap-2 sm:left-7">
-            <span className="rounded-full border border-white/20 bg-black/20 px-3 py-1.5 text-[11px] tracking-wide text-white/95 backdrop-blur-md">
+            <span className="rounded-full border border-white/20 bg-black/20 px-3 py-1.5 text-meta tracking-wide text-white/95 backdrop-blur-md">
               {current.category}
             </span>
-            <span className="flex items-center gap-1.5 rounded-full border border-white/20 bg-black/20 px-3 py-1.5 text-[10px] text-white/85 backdrop-blur-md">
+            <span className="flex items-center gap-1.5 rounded-full border border-white/20 bg-black/20 px-3 py-1.5 text-micro text-white/85 backdrop-blur-md">
               {current.type === "video" ? <Video size={12} /> : <ImageIcon size={12} />}
               {current.type === "video" ? "视频占位" : "图片占位"}
             </span>
@@ -452,7 +452,7 @@ export default function DiscoverApp() {
                 <ImageIcon size={29} strokeWidth={1.35} />
               )}
             </div>
-            <span className="text-[11px] tracking-[0.28em] text-white/80">
+            <span className="text-meta tracking-[0.28em] text-white/80">
               {current.motif}
             </span>
             <span className="mt-2 text-micro tracking-[0.18em] text-white/55">
@@ -472,8 +472,8 @@ export default function DiscoverApp() {
               <span className="grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-black/20 backdrop-blur-md transition hover:scale-105 hover:bg-black/35">
                 <Heart size={23} strokeWidth={2} />
               </span>
-              <span className="text-[10px] font-medium">Like</span>
-              <span className="text-[10px] text-white/75">{liked.length}</span>
+              <span className="text-micro font-medium">Like</span>
+              <span className="text-micro text-white/75">{liked.length}</span>
             </button>
             <button
               type="button"
@@ -486,8 +486,8 @@ export default function DiscoverApp() {
               <span className="grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-black/20 backdrop-blur-md transition hover:scale-105 hover:bg-black/35">
                 <X size={24} strokeWidth={2} />
               </span>
-              <span className="text-[10px] font-medium">Dislike</span>
-              <span className="text-[10px] text-white/75">{disliked.length}</span>
+              <span className="text-micro font-medium">Dislike</span>
+              <span className="text-micro text-white/75">{disliked.length}</span>
             </button>
             <button
               type="button"
@@ -499,7 +499,7 @@ export default function DiscoverApp() {
               <span className="grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-black/20 backdrop-blur-md transition hover:scale-105 hover:bg-black/35">
                 <Heart size={19} />
               </span>
-              <span className="text-[10px]">收藏夹</span>
+              <span className="text-micro">收藏夹</span>
             </button>
             <button
               type="button"
@@ -511,7 +511,7 @@ export default function DiscoverApp() {
               <span className="grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-black/20 backdrop-blur-md transition hover:scale-105 hover:bg-black/35">
                 <Compass size={19} />
               </span>
-              <span className="text-[10px]">跳过清单</span>
+              <span className="text-micro">跳过清单</span>
             </button>
           </aside>
 
@@ -529,10 +529,10 @@ export default function DiscoverApp() {
             <p className="mt-2 max-w-[min(76vw,580px)] text-[13px] leading-6 text-white/90 drop-shadow sm:text-sm">
               {current.caption}
             </p>
-            <p className="mt-3 text-[10px] text-white/60">
+            <p className="mt-3 text-micro text-white/60">
               占位素材 · 上滑看下一条，下滑回看历史
             </p>
-            <div className="mt-4 flex items-center gap-2 text-[10px] text-white/75">
+            <div className="mt-4 flex items-center gap-2 text-micro text-white/75">
               <span className="flex items-center gap-1">
                 <ArrowLeft size={12} /> 跳过
               </span>
@@ -637,7 +637,7 @@ export default function DiscoverApp() {
           >
             <header className="flex items-center justify-between border-b border-[#243129]/10 px-5 py-4">
               <div>
-                <p className="text-[10px] tracking-[0.18em] text-[#899084]">
+                <p className="text-micro tracking-[0.18em] text-[#899084]">
                   {poolOpen === "like" ? "SAVED INSPIRATION" : "SKIPPED PLACES"}
                 </p>
                 <h2 id="pool-title" className="mt-1 font-serif text-lg">
@@ -669,7 +669,7 @@ export default function DiscoverApp() {
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium">{place.name}</span>
-                        <span className="mt-1 block text-[11px] text-[#7b847a]">
+                        <span className="mt-1 block text-meta text-[#7b847a]">
                           {place.city} · {place.category}
                         </span>
                       </span>

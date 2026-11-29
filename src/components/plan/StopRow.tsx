@@ -64,7 +64,7 @@ export default function StopRow({
       <div className="flex items-center gap-2">
         <span
           className={cn(
-            "flex h-6 w-6 shrink-0 items-center justify-center text-[11.5px] font-semibold text-paper",
+            "flex h-6 w-6 shrink-0 items-center justify-center text-[12px] font-semibold text-paper",
             meal ? "rotate-45 rounded-[6px]" : "rounded-full",
           )}
           style={{ background: day.color }}
@@ -84,7 +84,7 @@ export default function StopRow({
                 自由选
               </span>
             ) : (
-              <span className="shrink-0 text-[10.5px] text-ink-faint">
+              <span className="shrink-0 text-[12px] text-ink-faint">
                 {STOP_KIND_LABELS[stop.kind]}
               </span>
             )}
@@ -101,7 +101,7 @@ export default function StopRow({
               </span>
             ) : null}
           </span>
-          <span className="mt-0.5 block truncate text-[10.5px] text-ink-faint">
+          <span className="mt-0.5 block truncate text-[12px] text-ink-faint">
             {clockRange(stop.startMin, stop.endMin)} · 停留 {stop.dwellMin} 分 ·{" "}
             {stop.flexible ? "用餐时段" : CATEGORY_LABELS[stop.place.category]}
           </span>
@@ -113,12 +113,12 @@ export default function StopRow({
         />
       </div>
       {stop.note ? (
-        <p className="mt-1.5 pl-8 text-[11.5px] leading-relaxed text-ink-soft">
+        <p className="mt-1.5 pl-8 text-[12px] leading-relaxed text-ink-soft">
           {stop.note}
         </p>
       ) : null}
       {stop.ticket || stop.place.rating || stop.place.openHours ? (
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 pl-8 text-[10.5px] text-ink-faint">
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 pl-8 text-[12px] text-ink-faint">
           {stop.ticket ? (
             <span className="inline-flex items-center gap-0.5">
               <Icon name="ticket" size={9} />
@@ -177,7 +177,7 @@ export default function StopRow({
           {visibleTips.map((tip) => (
             <div
               key={tip.id}
-              className="flex gap-1 text-[11px] leading-relaxed text-ink-soft"
+              className="flex gap-1 text-[12px] leading-relaxed text-ink-soft"
             >
               <Icon
                 name={TIP_ICONS[tip.kind]}
@@ -189,7 +189,7 @@ export default function StopRow({
                 <span className="text-ink-faint"> · </span>
                 {tip.body}
                 {expanded ? (
-                  <span className="mt-0.5 block text-[10px] text-ink-faint">
+                  <span className="mt-0.5 block text-[12px] text-ink-faint">
                     来源：{tip.source}
                   </span>
                 ) : null}
@@ -203,7 +203,7 @@ export default function StopRow({
                 event.stopPropagation();
                 setExpanded((value) => !value);
               }}
-              className="text-[11.5px] text-jade hover:underline"
+              className="text-[12px] text-jade hover:underline"
             >
               {expanded ? "收起点位贴士" : `展开另外 ${tips.length - 2} 条`}
             </button>
@@ -222,7 +222,7 @@ export default function StopRow({
               onToggleLock();
             }}
             className={cn(
-              "inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[11px] transition",
+              "inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[12px] transition",
               locked
                 ? "border-jade/45 bg-jade-soft text-jade"
                 : "border-line bg-card text-ink-faint hover:border-ink/25 hover:text-ink",
@@ -243,7 +243,7 @@ export default function StopRow({
             event.stopPropagation();
             onReplace();
           }}
-          className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2 py-1 text-[11px] text-ink-faint transition hover:border-ink/25 hover:text-ink"
+          className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2 py-1 text-[12px] text-ink-faint transition hover:border-ink/25 hover:text-ink"
           title="换一个同类点位，其余行程尽量不动"
         >
           <Icon name="shuffle" size={10} />
@@ -255,7 +255,7 @@ export default function StopRow({
             event.stopPropagation();
             onRemove();
           }}
-          className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2 py-1 text-[11px] text-ink-faint transition hover:border-amber/50 hover:text-amber"
+          className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2 py-1 text-[12px] text-ink-faint transition hover:border-amber/50 hover:text-amber"
           title="从行程里移除，当天会少排一个点"
         >
           <Icon name="x" size={10} />

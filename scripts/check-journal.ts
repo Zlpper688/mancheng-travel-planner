@@ -157,6 +157,9 @@ const second: TripJournal = {
   ...journal,
   id: "j-second",
   title: "成都 3 日 · 另一版",
+  // 不能写死日期：写死的时刻一旦早于实际运行时刻，倒序断言就会反转（曾踩坑）。
+  // 也不能只靠 Date.now()：上一条记录若本身更晚，仍会反转。
+  // 因此统一「以上一条 savedAt 为基准往后推一分钟」，两边意图合并到这里。
   savedAt: new Date(Date.parse(previousSavedAt) + 60_000).toISOString(),
 };
 saveJournal(second);
