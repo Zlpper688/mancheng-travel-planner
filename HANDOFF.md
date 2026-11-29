@@ -1,7 +1,7 @@
 # 漫城 HANDOFF —— 给接手 Agent 的交接文档
 
-> 最后更新：2026-11-26 21:25 ｜ 分支 `main` ｜ 远端 `github.com/Zlpper688/mancheng-travel-planner`
-> 当前 HEAD：`3adf5c8`
+> 最后更新：2026-11-29 ｜ 分支 `main` ｜ 远端 `github.com/Zlpper688/mancheng-travel-planner`
+> 当前 HEAD：以 `git log -1` 为准 —— 这里不写死，写死必然过期（上一版写的 `3adf5c8` 已经落后十几个提交）
 
 这是一份**自包含**的交接文档。你不需要看历史对话，读完这份就能接手。
 **开工前请按顺序读这三个文件：**
@@ -77,6 +77,8 @@
 | `lib/plan/audit.ts` | 硬校验：时间重叠、跨度、单段路程、吃饭窗口 |
 | `lib/plan/critic.ts` | 规则 critic（rush/backtrack/fatigue/monotony/gap…），输出 high/medium/low |
 | `lib/plan/refine.ts` | 把 audit+critic 统一映射成 **P0–P3**，按字典序选最佳版本，最多 3 轮，连续两轮无改善早停 |
+| `lib/plan/same-place.ts` | 判「是不是同一个地方」的**唯一**尺子（键 / 150 m / 名字互相包含）。audit 与选点去重必须共用，别再各写一套 |
+| `lib/plan/select/crossday.ts` | 跨天去重：同一片换点或删掉；另一道**更窄**的同日同点清理（近 + 名字相关才算重录） |
 
 ### 界面
 
@@ -168,10 +170,10 @@ npm run verify        # = typecheck + 字号护栏 + 十套纯函数回归
 ```bash
 npm run typecheck                                 # tsc --noEmit（真正的类型检查）
 npm run check:font                                # 字号护栏（禁止正文 <10px；原来叫 check:type，容易误解）
-npm run checks                                    # 下面二十二套依次跑（全部离线、约 20 秒）
+npm run checks                                    # 下面全部依次跑（离线，三十几套约 30 秒；清单以 package.json 的 scripts.checks 为准）
 npm run checks:slow                               # check-prefetch（并发/单飞，约 60 秒，不进 CI 快路径）
 
-# 十套回归，各自守一条不变量：
+# 每套回归守一条不变量（这里只列主要的，完整清单看 package.json）：
 npx tsx scripts/check-params.ts                   # PlanParams 零回归 + 乱值收敛
 npx tsx scripts/check-slots.ts                    # 6 段投影 + 空段话术 + 局部替换隔离
 npx tsx scripts/check-refine.ts                   # P0–P3 分级 + 修复判定
@@ -193,7 +195,7 @@ npx tsx scripts/check-knowledge.mjs               # 坐标合法性 + 经纬度�
 | 项 | 结果 |
 |---|---|
 | `npx tsc --noEmit` | 0 错误 |
-| 十一套回归 | 全绿（新增 `check-dedupe` / `check-rate-limit`，并入上游的 `check-photo-storage`） |
+| 回归 | 全绿（33 套，含 `check-dedupe` / `check-rate-limit` / `check-lunch` / `check-crossday` / `check-day-label`） |
 | `next build` | exit 0，编译 21.8s，19 条路由；首屏共享 JS 103 kB |
 | `POST /api/plan` 厦门 2 天 | 200，**9.98 s**，13 个点位，**p0=0 / p1=0** |
 | 冷启动（清空路线缓存） | 23 s → **12.5 s**；其中 `scheduleDays` 22.8 s → **2.6 s** |
@@ -257,5 +259,5 @@ curl -s -X POST http://127.0.0.1:3120/api/plan -H 'Content-Type: application/jso
 
 ## 9. 如果你只想做一件事
 
-先跑一遍第 6 节的八套回归 + 两个 curl 端到端，确认基线是绿的。
+先跑一遍 `npm run checks` + 两个 curl 端到端，确认基线是绿的。
 然后从第 2 节的「未做」里挑一件，**先读 `PRODUCT.md` 判断它是否符合宪法**，再动手。
