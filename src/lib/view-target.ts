@@ -11,7 +11,8 @@
  *
  * 现在的顺序：
  *   1. 图鉴永远能进（它不读 PlanResult）；
- *   2. 概览没行程时给「生成」引导卡；
+ *   2. 概览没行程时给「开始安排」的三步设置页（SetupFlow）——城市、日期、节奏都在那里问，
+ *      不再是一张「生成行程」的卡（那张卡等于什么也没问，直接拿默认值排）；
  *   3. 逐日/待办/诊断没行程时给「先排一版」的落地页（NeedsPlan），而不是空白；
  *   4. 有行程再按视图分派，逐日在 xl 是工作台、窄屏是页签版。
  *
@@ -23,7 +24,7 @@ export type AppView = "overview" | "workspace" | "catalog" | "todo" | "health";
 export type ViewTarget =
   | "catalog"
   | "overview"
-  | "overviewEmpty"
+  | "setup"
   | "needsPlan"
   | "dayWorkspace"
   | "dayTabs"
@@ -37,7 +38,7 @@ export function resolveViewTarget(
 ): ViewTarget {
   // 图鉴不读行程：没排过也该能先去挑地方。
   if (view === "catalog") return "catalog";
-  if (view === "overview") return hasPlan ? "overview" : "overviewEmpty";
+  if (view === "overview") return hasPlan ? "overview" : "setup";
   // 剩下的三页都读 PlanResult，没行程时给落地页而不是空壳。
   if (!hasPlan) return "needsPlan";
   if (view === "workspace") return wide ? "dayWorkspace" : "dayTabs";

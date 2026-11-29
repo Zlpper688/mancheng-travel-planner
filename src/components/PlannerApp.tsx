@@ -47,6 +47,7 @@ import {
   type VariantId,
 } from "@/lib/plan/variants";
 import SetupPanel from "./SetupPanel";
+import SetupFlow from "./setup/SetupFlow";
 import { cn } from "./ui";
 
 const MapView = dynamic(() => import("./MapView"), {
@@ -415,17 +416,16 @@ export default function PlannerApp({
     window.history.replaceState(null, "", next);
   }
 
-  const guideActive = guideStep !== null && !plan;
-
   function finishGuide() {
     setGuideStep(null);
     markGuideDone();
   }
 
-  /** 引导进行中，改偏好只落到本地状态——选个城市就立刻排线的话，
-   *  结果页会把向导顶掉，用户反而没机会把三件事选完。 */
+  /** 还没有行程时，改偏好只落到本地状态——选个城市就立刻排线的话，
+   *  三步设置会被结果页顶掉，用户反而没机会把城市和日期填完。
+   *  `step` 是 SetupFlow 的当前步，第一版生成后才会走到自动重排。 */
   function commitChange(overrides: PlanOverrides = {}) {
-    if (guideActive) return;
+    if (!plan) return;
     void requestPlan(overrides);
   }
 
@@ -786,9 +786,6 @@ export default function PlannerApp({
   }
 
   function handleViewChange(next: AppView) {
-    // 向导还在进行时用户主动换页：就当他把向导收起了。
-    // 不这么做的话，向导抽屉会一直 fixed 压在左边，新页面只能看右半边。
-    if (guideActive) finishGuide();
     setView(next);
     // 抽屉开着时换页：顺手收起来，否则新页面被压在遮罩下面。
     setPrefsOpen(false);
@@ -1095,29 +1092,43 @@ export default function PlannerApp({
             </p>
           </div>
 
-          {/* xl 以上品牌在竖栏里，页头换成「这是哪一趟、在看哪天」的路牌。 */}
+          {/* xl 以上品牌在竖栏里，页头换成「这是哪一趟、在看哪天」的路牌。
+              还没生成时不能写「我的行程」——那会让人以为厦门和日期是定死的。 */}
           <div className="hidden min-w-0 xl:block">
-            <h1 className="flex min-w-0 items-baseline gap-2 font-serif text-h3 leading-none tracking-[0.06em] text-ink">
-              <span className="text-ink-faint">我的行程</span>
-              <span className="text-ink-faint">·</span>
-              <span className="truncate">
-                {city.name} · {plan?.meta.days ?? days}日
-              </span>
-              {dayOfPlan ? (
-                <>
-                  <span className="text-ink-faint">/</span>
-                  <span className="shrink-0" style={{ color: dayOfPlan.color }}>
-                    Day {dayOfPlan.index}
+            {target === "setup" ? (
+              <>
+                <h1 className="flex min-w-0 items-baseline gap-2 font-serif text-h3 leading-none tracking-[0.06em] text-ink">
+                  <span className="truncate">定好这座城的三件事</span>
+                </h1>
+                <p className="mt-1.5 truncate text-micro text-ink-faint">
+                  城市 · 日期 · 玩法 · 然后生成第一版
+                </p>
+              </>
+            ) : (
+              <>
+                <h1 className="flex min-w-0 items-baseline gap-2 font-serif text-h3 leading-none tracking-[0.06em] text-ink">
+                  <span className="text-ink-faint">我的行程</span>
+                  <span className="text-ink-faint">·</span>
+                  <span className="truncate">
+                    {city.name} · {plan?.meta.days ?? days}日
                   </span>
-                </>
-              ) : null}
-            </h1>
-            <p className="mt-1.5 truncate text-micro text-ink-faint">
-              {VIEW_TITLE[view]}
-              {dayOfPlan ? ` · ${dayOfPlan.theme}` : ""}
-              {" · "}
-              {plan?.meta.subtitle ?? "从落脚片区出发 · 不走回头路 · 晚上回到住处"}
-            </p>
+                  {dayOfPlan ? (
+                    <>
+                      <span className="text-ink-faint">/</span>
+                      <span className="shrink-0" style={{ color: dayOfPlan.color }}>
+                        Day {dayOfPlan.index}
+                      </span>
+                    </>
+                  ) : null}
+                </h1>
+                <p className="mt-1.5 truncate text-micro text-ink-faint">
+                  {VIEW_TITLE[view]}
+                  {dayOfPlan ? ` · ${dayOfPlan.theme}` : ""}
+                  {" · "}
+                  {plan?.meta.subtitle ?? "从落脚片区出发 · 不走回头路 · 晚上回到住处"}
+                </p>
+              </>
+            )}
           </div>
 
           <div className="ml-auto flex items-center gap-2">
@@ -1180,45 +1191,85 @@ export default function PlannerApp({
         </div>
       </header>
 
-      {/* 偏好抽屉 / 向导的遮罩：只压在内容上（left-[68px] 不盖竖栏），点一下收起来。
-          这两个 `left-[68px]` 和「点遮罩要有反应」都是踩过坑的：
-            · 盖住竖栏 → 首访进来点导航毫无反应，用户原话「按钮又点不开了」；
-            · onClick 只写 setPrefsOpen(false) → 向导期间点遮罩等于什么也没发生。
-          现在点空白 = 「不看了」，向导和偏好抽屉一起收掉，导航在任何时候都点得动。 */}
-      {(prefsOpen || guideActive) && wide ? (
+      {/* 设置抽屉的遮罩：只压在内容上（left-[68px] 不盖竖栏），点一下收起来。
+          这两个 `left-[68px]` 和「点它要有反应」都是踩过坑的：盖住竖栏 → 点导航毫无反应；
+          onClick 落空 → 点一片没有反应的地方。 */}
+      {prefsOpen && wide ? (
         <div
           aria-hidden
-          onClick={() => {
-            if (guideActive) finishGuide();
-            setPrefsOpen(false);
-          }}
+          onClick={() => setPrefsOpen(false)}
           className="fixed inset-0 z-40 hidden bg-ink/25 xl:left-[68px] xl:block"
         />
       ) : null}
 
       <main className="mx-auto w-full max-w-[1560px] px-3 pb-24 pt-3 sm:px-4 lg:px-6 lg:pb-8">
+        {/*
+          没有行程时，主页面之前先过三步设置（去哪 / 怎么玩 / 确认）。
+          以前这里是一张「生成行程」的卡：城市、日期、节奏都用默认值，
+          用户打开链接会以为「在厦门、今天出发」是写死的。设置入口原本只在竖栏最底下。
+        */}
+        {target === "setup" ? (
+          <SetupFlow
+            city={city}
+            hotel={hotel}
+            days={days}
+            date={date}
+            pace={pace}
+            styles={styles}
+            experiences={experiences}
+            transport={transport}
+            budgetTier={budgetTier}
+            adults={adults}
+            children={children}
+            seniors={seniors}
+            farDays={farDays}
+            busy={busy}
+            picking={picking}
+            liveData={liveData}
+            fixedCount={fixedPlaces.length}
+            guideResetKey={guideResetKey}
+            step={guideStep ?? 1}
+            onStep={setGuideStep}
+            onCityChange={handleCityChange}
+            onHotelChange={handleHotelChange}
+            onHotelUndecided={handleHotelUndecided}
+            onDaysChange={handleDaysChange}
+            onDateChange={handleDateChange}
+            onPaceChange={handlePaceChange}
+            onStyleToggle={handleStyleToggle}
+            onExperienceToggle={handleExperienceToggle}
+            onTransportChange={handleTransportChange}
+            onBudgetChange={handleBudgetChange}
+            onAdultsChange={handleAdultsChange}
+            onChildrenChange={handleChildrenChange}
+            onSeniorsChange={handleSeniorsChange}
+            onFarDaysChange={handleFarDaysChange}
+            onTogglePick={() => setPicking((value) => !value)}
+            onGenerate={handlePrefsGenerate}
+            onOpenCatalog={() => handleViewChange("catalog")}
+            onGuideApply={handleGuideApply}
+            onGuideClear={handleGuideClear}
+          />
+        ) : (
         <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[392px_minmax(0,1fr)] lg:items-start xl:grid-cols-[minmax(0,1fr)_440px]">
-          {/* 手机上首次向导放在最前面：地图这时还是空的，先让人把三件事选完。 */}
           {/*
-            优先级：向导 > 设置抽屉 > 整幅页 > 收起。
+            优先级：设置抽屉 > 整幅页 > 收起。
             `immersive` 必须排在 `prefsOpen` **后面**：逐日/待办/诊断在 xl 是整幅页面，
             上一版把 hidden 放在最前，于是在这些页点「设置」什么也不发生（状态变了、面板不出现），
             看着就是「按钮点了没反应」。
+            这里不再有「首次向导」分支：向导已经升级成主区那三页 SetupFlow。
           */}
           <aside
             className={cn(
               "order-3 lg:order-none lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-stretch xl:row-span-1",
-              guideActive
-                ? // 首次三步向导在 xl 也必须是主角：收成左侧抽屉，内容区让位
-                  "order-1 max-lg:block xl:fixed xl:inset-y-0 xl:left-[68px] xl:z-50 xl:w-[480px] xl:overflow-y-auto xl:overscroll-contain xl:border-r xl:border-line xl:bg-paper xl:px-4 xl:pb-10 xl:pt-4 xl:shadow-lift"
-                : prefsOpen
-                  ? wide
-                    ? // xl：偏好面板不再是常驻第三栏，改成从竖栏「设置」拉出来的抽屉
-                      "max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:bg-paper max-lg:px-3 max-lg:pb-28 xl:fixed xl:inset-y-0 xl:left-[68px] xl:z-50 xl:w-[440px] xl:overflow-y-auto xl:overscroll-contain xl:border-r xl:border-line xl:bg-paper xl:px-4 xl:pb-10 xl:pt-3 xl:shadow-lift"
-                    : "max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:bg-paper max-lg:px-3 max-lg:pb-28"
-                  : immersive
-                    ? "hidden"
-                    : "max-lg:hidden xl:hidden",
+              prefsOpen
+                ? wide
+                  ? // xl：偏好面板不再是常驻第三栏，改成从竖栏「设置」拉出来的抽屉
+                    "max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:bg-paper max-lg:px-3 max-lg:pb-28 xl:fixed xl:inset-y-0 xl:left-[68px] xl:z-50 xl:w-[440px] xl:overflow-y-auto xl:overscroll-contain xl:border-r xl:border-line xl:bg-paper xl:px-4 xl:pb-10 xl:pt-3 xl:shadow-lift"
+                  : "max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:bg-paper max-lg:px-3 max-lg:pb-28"
+                : immersive
+                  ? "hidden"
+                  : "max-lg:hidden xl:hidden",
             )}
           >
             <div
@@ -1264,7 +1315,7 @@ export default function PlannerApp({
                 picking={picking}
                 liveData={liveData}
                 hasPlan={Boolean(plan)}
-                guideStep={guideActive ? guideStep : null}
+                guideStep={null}
                 onGuideStep={setGuideStep}
                 onGuideDone={finishGuide}
                 fixedCount={fixedPlaces.length}
@@ -1296,7 +1347,7 @@ export default function PlannerApp({
             className={cn(
               cn(
                 "h-[50vh] min-h-[340px] max-h-[560px] scroll-mt-[62px] lg:order-none lg:col-start-2 lg:row-start-1 lg:h-[460px] lg:max-h-none xl:sticky xl:top-[68px] xl:col-start-2 xl:h-[calc(100vh-84px)]",
-                guideActive ? "order-2" : "order-1",
+                "order-1",
                 immersive ? "hidden" : "",
               ),
             )}
@@ -1323,7 +1374,7 @@ export default function PlannerApp({
             className={cn(
               cn(
                 "lg:order-none lg:col-start-2 lg:row-start-2 xl:col-start-1 xl:row-start-1",
-                guideActive ? "order-3" : "order-2",
+                "order-2",
                 immersive ? "lg:col-span-full xl:col-span-full" : "",
               ),
             )}
@@ -1440,11 +1491,6 @@ export default function PlannerApp({
               />
             ) : null}
 
-            {/* 还没有行程：概览先给「生成」引导卡，不摆一堆空模块。 */}
-            {target === "overviewEmpty" ? (
-              <PlanPanel plan={null} {...planPanelProps} />
-            ) : null}
-
             {/* 逐日 / 待办 / 诊断读的是 PlanResult：没行程时给落地页，而不是一张空白。 */}
             {target === "needsPlan" && needsPlanView ? (
               <NeedsPlan
@@ -1507,6 +1553,7 @@ export default function PlannerApp({
             ) : null}
           </div>
         </div>
+        )}
 
         <footer className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3 text-micro text-ink-faint">
           <p>漫城 MANCHENG · 用真实地图，把旅行排成一个圈</p>
@@ -1514,6 +1561,8 @@ export default function PlannerApp({
         </footer>
       </main>
 
+      {/* 手机底栏：设置流程自带底部操作条，两个一起出现会叠成一坨 */}
+      {target !== "setup" ? (
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line/70 bg-card/95 pb-[max(0.6rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-md lg:hidden">
         <div className="mx-auto flex max-w-md items-center gap-2 px-3">
           <button
@@ -1552,6 +1601,7 @@ export default function PlannerApp({
           )}
         </div>
       </div>
+      ) : null}
 
       {toast ? (
         <div className="fixed bottom-20 left-1/2 z-[60] max-w-[calc(100vw-2rem)] -translate-x-1/2 animate-fade-up rounded-full border border-white/20 bg-ink/92 px-4 py-2 text-center text-micro text-paper shadow-lift backdrop-blur lg:bottom-5">
