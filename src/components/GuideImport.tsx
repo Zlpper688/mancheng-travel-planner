@@ -314,7 +314,7 @@ export default function GuideImport({
               className={cn(
                 "rounded-full py-1.5 transition",
                 mode === "library"
-                  ? "bg-card text-ink shadow-sm"
+                  ? "bg-card text-ink shadow-soft"
                   : "text-ink-faint hover:text-ink-soft",
               )}
             >
@@ -326,7 +326,7 @@ export default function GuideImport({
               className={cn(
                 "rounded-full py-1.5 transition",
                 mode === "paste"
-                  ? "bg-card text-ink shadow-sm"
+                  ? "bg-card text-ink shadow-soft"
                   : "text-ink-faint hover:text-ink-soft",
               )}
             >

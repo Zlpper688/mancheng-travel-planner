@@ -41,6 +41,7 @@ import type {
 import GuideImport from "../GuideImport";
 import { Icon } from "../Icon";
 import { Spinner, Stepper, cn } from "../ui";
+import { Button } from "../ui/primitives";
 import { CityPicker, HotelPicker } from "./pickers";
 
 const STEPS = [
@@ -636,7 +637,7 @@ export default function SetupFlow({
 
         {/* ── 右：随选择实时变化的「这一版长什么样」 ─────────────── */}
         <aside className="hidden lg:sticky lg:top-[76px] lg:block">
-          <div className="rounded-[22px] border border-line/70 bg-card/70 p-4 shadow-soft">
+          <div className="rounded-2xl border border-line/70 bg-card/70 p-4 shadow-soft">
             <p className="text-micro tracking-[0.18em] text-ink-faint">
               这一版长这样
             </p>
@@ -691,39 +692,41 @@ export default function SetupFlow({
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line/70 bg-paper/95 backdrop-blur-md xl:left-[68px]">
         <div className="mx-auto flex w-full max-w-[1180px] items-center gap-2 px-3 py-3 sm:px-4 lg:px-6">
           {step > 1 ? (
-            <button
-              type="button"
+            <Button
               onClick={() => onStep((step - 1) as 1 | 2)}
-              className="shrink-0 rounded-2xl border border-line bg-card px-4 py-3 text-meta text-ink-soft transition hover:border-ink/25 hover:text-ink"
+              size="lg"
+              className="shrink-0"
             >
               上一步
-            </button>
+            </Button>
           ) : (
-            <button
-              type="button"
+            <Button
               onClick={onGenerate}
               disabled={busy}
-              className="shrink-0 rounded-2xl border border-line bg-card px-4 py-3 text-meta text-ink-soft transition hover:border-ink/25 hover:text-ink disabled:opacity-50"
+              size="lg"
+              className="shrink-0"
             >
               跳过，直接排
-            </button>
+            </Button>
           )}
 
           {step < 3 ? (
-            <button
-              type="button"
+            <Button
               onClick={() => onStep((step + 1) as 2 | 3)}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-accent px-4 py-3 text-body font-medium tracking-wide text-paper shadow-lift transition hover:bg-accent-deep"
+              variant="primary"
+              size="lg"
+              className="flex-1"
             >
               {step === 1 ? "下一步：怎么玩" : "下一步：确认"}
               <Icon name="chevron-right" size={13} />
-            </button>
+            </Button>
           ) : (
-            <button
-              type="button"
+            <Button
               onClick={onGenerate}
               disabled={busy}
-              className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-accent px-4 py-3 text-body font-medium tracking-wide text-paper shadow-lift transition hover:bg-accent-deep disabled:cursor-not-allowed disabled:opacity-60"
+              variant="primary"
+              size="lg"
+              className="flex-1"
             >
               {busy ? (
                 <Spinner className="h-3.5 w-3.5" />
@@ -731,7 +734,7 @@ export default function SetupFlow({
                 <Icon name="sparkles" size={15} />
               )}
               {busy ? "正在安排…" : "生成我的行程"}
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -753,7 +756,7 @@ function Card({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-[22px] border border-line/70 bg-card/55 p-4 shadow-soft">
+    <div className="rounded-2xl border border-line/70 bg-card/55 p-4 shadow-soft">
       <div className="mb-3 flex items-baseline justify-between gap-2">
         <p className="flex items-baseline gap-2">
           <span className="text-micro tabular-nums text-ink-faint">

@@ -884,7 +884,7 @@ export default function MapView({
   }, [hotel, ready, showPopup]);
 
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-[26px] border border-line/70 bg-paper-deep shadow-soft">
+    <div className="relative h-full w-full overflow-hidden rounded-3xl border border-line/70 bg-paper-deep shadow-soft">
       <div className="absolute inset-0">
         <div
           ref={containerRef}
@@ -998,7 +998,7 @@ export default function MapView({
                 停留
               </span>
               <span className="flex items-center gap-1">
-                <span className="h-2 w-2 rotate-45 rounded-[2px] bg-accent" />
+                <span className="h-2 w-2 rotate-45 rounded-sm bg-accent" />
                 吃饭
               </span>
               <span className="flex items-center gap-1">

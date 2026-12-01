@@ -424,7 +424,7 @@ export default function Walkthrough({
 
   return (
     <div className="absolute inset-x-3 bottom-[100px] z-40 mx-auto max-w-[620px] lg:inset-x-auto lg:bottom-4 lg:left-[448px] lg:right-4 lg:mx-0 lg:max-w-none">
-      <div className="overflow-hidden rounded-[22px] border border-line/70 bg-card/95 shadow-lift backdrop-blur-md">
+      <div className="overflow-hidden rounded-2xl border border-line/70 bg-card/95 shadow-lift backdrop-blur-md">
         <div className="h-[3px] w-full bg-line/60">
           <div
             ref={progressRef}
@@ -608,7 +608,7 @@ export default function Walkthrough({
             <button
               type="button"
               onClick={playing ? pause : play}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-ink text-paper shadow-[0_8px_18px_-10px_rgba(35,42,36,0.8)] transition hover:bg-ink/90"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-ink text-paper shadow-soft transition hover:bg-ink/90"
               aria-label={playing ? "暂停" : "继续"}
             >
               <Icon

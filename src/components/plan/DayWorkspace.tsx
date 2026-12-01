@@ -183,7 +183,7 @@ export default function DayWorkspace({
                 className={cn(
                   "relative min-w-0 rounded-lg border px-2 py-1.5 text-left transition",
                   active
-                    ? "border-line bg-paper shadow-[0_8px_18px_-16px_rgba(21,32,28,0.6)]"
+                    ? "border-line bg-paper shadow-soft"
                     : "border-transparent hover:bg-paper/80",
                 )}
               >
@@ -341,13 +341,13 @@ export default function DayWorkspace({
                     className={cn(
                       "relative grid w-full grid-cols-[minmax(0,1fr)_auto_44px] items-center gap-x-2.5 gap-y-1 rounded-xl border p-2.5 pl-[42px] text-left transition",
                       isSelected || isFocused
-                        ? "border-line bg-card shadow-[0_8px_18px_-14px_rgba(21,32,28,0.5)]"
+                        ? "border-line bg-card shadow-soft"
                         : "border-transparent hover:bg-paper/80",
                     )}
                   >
                     <span
                       aria-hidden
-                      className="absolute left-[6px] top-1/2 z-[1] grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-micro font-bold text-white shadow-[0_0_0_3px_var(--color-card)]"
+                      className="absolute left-[6px] top-1/2 z-[1] grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-micro font-bold text-white shadow-soft"
                       style={{
                         background:
                           stop.kind === "meal" || stop.slot === "lunch" || stop.slot === "dinner"

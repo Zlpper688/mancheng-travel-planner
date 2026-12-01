@@ -87,7 +87,7 @@ export default function HistoryApp() {
         </div>
       </section>
 
-      <section className="mt-6 overflow-hidden rounded-[28px] bg-[#1d302d] shadow-lift">
+      <section className="mt-6 overflow-hidden rounded-3xl bg-[#1d302d] shadow-lift">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 text-paper sm:px-7 sm:pt-6">
           <div>
             <p className="text-meta tracking-[0.16em] text-[#c5d2be]/70">

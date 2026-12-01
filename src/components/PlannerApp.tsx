@@ -57,7 +57,7 @@ import { cn } from "./ui";
 const MapView = dynamic(() => import("./MapView"), {
   ssr: false,
   loading: () => (
-    <div className="h-full w-full animate-pulse rounded-[26px] border border-line/70 bg-paper-deep" />
+    <div className="h-full w-full animate-pulse rounded-3xl border border-line/70 bg-paper-deep" />
   ),
 });
 
@@ -1101,7 +1101,7 @@ export default function PlannerApp({
       <div className="min-w-0 flex-1">
       <header className="sticky top-0 z-40 border-b border-line/60 bg-paper/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1560px] items-center gap-3 px-3 py-2.5 sm:px-4 lg:px-6">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-paper shadow-[0_12px_24px_-14px_rgba(35,42,36,0.8)] xl:hidden">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-paper shadow-soft xl:hidden">
             <Icon name="compass" size={18} />
           </span>
           <div className="min-w-0 leading-none xl:hidden">
@@ -1414,7 +1414,7 @@ export default function PlannerApp({
                 className={cn(
                   "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-micro transition",
                   view === "overview"
-                    ? "bg-ink text-paper shadow-[0_8px_18px_-14px_rgba(35,42,36,0.8)]"
+                    ? "bg-ink text-paper shadow-soft"
                     : "text-ink-soft hover:text-ink",
                 )}
               >
@@ -1427,7 +1427,7 @@ export default function PlannerApp({
                 className={cn(
                   "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-micro transition",
                   view === "workspace"
-                    ? "bg-ink text-paper shadow-[0_8px_18px_-14px_rgba(35,42,36,0.8)]"
+                    ? "bg-ink text-paper shadow-soft"
                     : "text-ink-soft hover:text-ink",
                 )}
               >
@@ -1440,7 +1440,7 @@ export default function PlannerApp({
                 className={cn(
                   "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-micro transition",
                   view === "catalog"
-                    ? "bg-ink text-paper shadow-[0_8px_18px_-14px_rgba(35,42,36,0.8)]"
+                    ? "bg-ink text-paper shadow-soft"
                     : "text-ink-soft hover:text-ink",
                 )}
               >

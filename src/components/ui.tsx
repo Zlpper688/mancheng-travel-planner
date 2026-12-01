@@ -61,7 +61,7 @@ export function Chip({
       className={cn(
         "min-h-8 rounded-full border px-3.5 py-2 text-meta leading-none transition",
         active
-          ? "border-ink bg-ink text-paper shadow-[0_8px_18px_-14px_rgba(35,42,36,0.8)]"
+          ? "border-ink bg-ink text-paper shadow-soft"
           : "border-line bg-card/70 text-ink-soft hover:border-ink/30 hover:text-ink",
         disabled && "cursor-not-allowed opacity-40",
         className,

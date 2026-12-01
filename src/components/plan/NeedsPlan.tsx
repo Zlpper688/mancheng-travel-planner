@@ -54,7 +54,7 @@ export default function NeedsPlan({
   const copy = COPY[view];
   return (
     <div className="mx-auto max-w-[1180px]">
-      <section className="overflow-hidden rounded-[26px] border border-line/70 bg-card/88 shadow-soft backdrop-blur-sm">
+      <section className="overflow-hidden rounded-3xl border border-line/70 bg-card/88 shadow-soft backdrop-blur-sm">
         <div className="border-b border-line/60 px-4 py-4 sm:px-6 sm:py-5">
           <p className="text-micro tracking-[0.24em] text-ink-faint">{copy.eyebrow}</p>
           <h2 className="mt-1.5 font-serif text-h2 leading-tight tracking-wide text-ink">

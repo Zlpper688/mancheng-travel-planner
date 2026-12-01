@@ -100,7 +100,7 @@ export default function PlaceCatalog({
     Boolean(query.trim()) || tier !== "all" || theme !== "all" || onlySelected;
 
   return (
-    <div className="rounded-[22px] border border-line/70 bg-card/80 p-3.5 shadow-soft sm:p-4">
+    <div className="rounded-2xl border border-line/70 bg-card/80 p-3.5 shadow-soft sm:p-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="min-w-0">
           <h2 className="font-serif text-h3-lg tracking-wide text-ink">
@@ -457,7 +457,7 @@ function CatalogCard({
       className={cn(
         "group relative flex cursor-pointer flex-col rounded-xl border bg-card px-3 py-2.5 text-left transition",
         selected
-          ? "border-accent/45 bg-accent-soft/20 shadow-[0_10px_22px_-18px_rgba(193,90,54,0.6)]"
+          ? "border-accent/45 bg-accent-soft/20 shadow-soft"
           : "border-line/70 hover:border-ink/25",
         active && "ring-2 ring-accent/40",
       )}
