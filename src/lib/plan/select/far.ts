@@ -39,6 +39,9 @@ export function farReachKm(
   if (place.reachMin) {
     return Math.max(base, Math.min(320, place.reachMin * 0.9));
   }
+  // 必去点不参与「值不值得跑一趟」的距离裁剪。用户已经说了必须去，
+  // 61km 的慕田峪长城不该因为差 3km 就从行程里消失——实测北京 3 天就是这么漏的。
+  if (place.tags?.includes("must")) return Math.min(120, base + 45);
   return isFlagship(place) ? Math.min(58, base + 15) : base;
 }
 
@@ -186,6 +189,8 @@ export function farDayWorthGoing(
 ): boolean {
   if (oneWayMin <= FAR_JUSTIFY_MIN) return true;
   if (group.some((item) => (item.place.reachMin ?? 0) > 60)) return true;
+  // 组里有用户/知识库认定的必去点：值不值不由路程决定。
+  if (group.some((item) => item.place.tags?.includes("must"))) return true;
   const required =
     valueFloor *
     (group.some((item) => isPremier(item.place)) ? FAR_PREMIER_DISCOUNT : 1);
@@ -238,6 +243,8 @@ export function pickFarGroups(
         stableJitter(`far-${day}-${item.place.id}`, 0.5);
       // 大景点优先：名山、国家公园这类旗舰点位比同分的村镇街巷更值得占一个远足日。
       if (isBigOutdoor(item.place) && isFlagship(item.place)) value += 1.2;
+      // 必去点当锚点：一天只能有一个主景，先让用户点名的地方占住。
+      if (item.place.tags?.includes("must")) value += 5;
       if (previousDir !== null && angleDistance(dir, previousDir) < 55) {
         value -= 2.2;
       }
@@ -305,6 +312,35 @@ export function pickFarGroups(
       indoor: anchorProfile.indoor ? 1 : 0,
     };
     let groupBigOutdoor = isBigOutdoor(anchor.place) ? 1 : 0;
+    // 必去点先占位：远足日一天只有一个主景，但「必去」是用户说过的，
+    // 不该被距离更近的顺路点挤掉名额。大理的周城、蝴蝶泉就在喜洲北边 6–7km，
+    // 原来排在顺路补位「之后」，名额一满就永远进不来（实测 3 天漏两点）。
+    const mustPull = candidates
+      .filter(
+        (item) =>
+          item.place.tags?.includes("must") &&
+          !used.has(item.place.id) &&
+          item.place.id !== anchor.place.id,
+      )
+      .map((item) => ({
+        item,
+        km: Math.min(
+          ...group.map((entry) => placeDistance(entry.place, item.place)),
+        ),
+      }))
+      .filter((entry) => entry.km <= groupRadiusKm * 1.8)
+      .sort((a, b) => a.km - b.km);
+    for (const entry of mustPull) {
+      if (group.length >= groupCap) break;
+      const profile = rhythmOf(city, entry.item.place);
+      if (profile.sunset && groupRoles.sunset >= 1) continue;
+      group.push(entry.item);
+      used.add(entry.item.place.id);
+      groupBigOutdoor += isBigOutdoor(entry.item.place) ? 1 : 0;
+      groupRoles.sunset += profile.sunset ? 1 : 0;
+      groupRoles.sunrise += profile.sunrise ? 1 : 0;
+      groupRoles.indoor += profile.indoor ? 1 : 0;
+    }
     for (const entry of nearby) {
       if (group.length >= groupCap) break;
       // 单程已超过 45 分钟，还要顺路看一棵树、一个雕塑并不划算；
@@ -338,6 +374,7 @@ export function pickFarGroups(
     // 单程超过 45 分钟、又只有一个撑不起一天的普通点位，不值得为它单独占一天；
     // 名山、国家公园本身就能玩一整天，即使只有一个锚点也保留。
     const fillsDay =
+      anchor.place.tags?.includes("must") ||
       isFlagship(anchor.place) ||
       (BIG_OUTDOOR.has(anchor.place.category) &&
         (anchor.place.popularity ?? 0) >= 4.25);

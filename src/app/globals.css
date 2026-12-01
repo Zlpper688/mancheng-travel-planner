@@ -28,23 +28,44 @@
   --shadow-lift: 0 12px 32px -14px rgb(21 32 28 / 0.28), 0 1px 2px rgb(21 32 28 / 0.08);
 
   /*
-   * 字号阶梯（视觉方案 §3.2）：七档，界面里不许再出现任意值字号。
+   * 字号阶梯（2026-12-01 重建）。
    *
-   * 之前这里是空的——`text-micro` / `text-meta` / `text-body` 这些类被用了 40 多次，
-   * 但 @theme 里没有对应令牌，Tailwind 生成不出工具类，等于什么都没设置，
-   * 文字全部继承父级字号。护栏脚本还让人「改用 text-micro（10px）」，更错。
-   * 现在七档都落地，`scripts/check-type.mjs` 也改成禁止任何 text-[Npx]。
+   * 上一版把七档令牌补齐了，但取值挤在一起（12/13/15/16/20/24/32），
+   * 加上全站 482 处 `text-micro`，结果就是「72% 的文字一样大」——
+   * 有令牌不等于有层级。这一版做三件事：
    *
-   * 只定义字号，不定义行高：与原先 text-[Npx] 的行为一致（行高沿用父级/normal），
-   * 不做「顺手改行高」这种看不出来的连带修改。
+   * 1. 拉开比例：小字上提（12→13）、标题上提（h2 24→26、display 32→34），
+   *    让「正文 : 标题」从 15:20 拉到 15:26，层级一眼看得见。
+   * 2. 每档带行高。以前只定义字号不定义行高，行高全靠父级，
+   *    15px 的中文排在 1.2 倍行高里当然挤——这是「看着不精致」的隐形原因。
+   * 3. `text-micro` 从「默认字号」降级为「真角标」：要写一句人读的话，
+   *    用 body（15px）；只有时间、距离、单位这种附注才用 micro。
+   *
+   * 用法约定（护栏脚本 scripts/check-type.mjs 会拦）：
+   *   角标/单位 text-micro 13 ｜ 附注 text-meta 14 ｜ 正文 text-body 15
+   *   导语 text-body-lg 17 ｜ 小标题 text-h3 20 ｜ 标题 text-h2 26 ｜ 大标题 text-display 34
    */
-  --text-micro: 12px;
-  --text-meta: 13px;
+  --text-micro: 13px;
+  --text-micro--line-height: 1.45;
+  --text-meta: 14px;
+  --text-meta--line-height: 1.55;
   --text-body: 15px;
-  --text-body-lg: 16px;
+  --text-body--line-height: 1.7;
+  --text-body-lg: 17px;
+  --text-body-lg--line-height: 1.55;
   --text-h3: 20px;
-  --text-h2: 24px;
-  --text-display: 32px;
+  --text-h3--line-height: 1.35;
+  /* h3-lg / h1 是早就被组件用过、但令牌里不存在的两个档位。
+     它们一直在悄悄回落到父级字号——「标题看着不像标题」有一半是这么来的。
+     写进 @theme 之后，check-type.mjs 的白名单里也必须同时有，否则一半在用的名字还是会被静默忽略。 */
+  --text-h3-lg: 22px;
+  --text-h3-lg--line-height: 1.3;
+  --text-h1: 30px;
+  --text-h1--line-height: 1.18;
+  --text-h2: 26px;
+  --text-h2--line-height: 1.22;
+  --text-display: 34px;
+  --text-display--line-height: 1.12;
 }
 
 :root {
@@ -61,6 +82,10 @@ body {
   background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  /* 默认字号就是正文档：没写字号的地方不再落回浏览器默认的 16px，
+     也不会被上一层的 13px 角标污染。 */
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }

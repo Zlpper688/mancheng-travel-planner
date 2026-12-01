@@ -112,7 +112,7 @@ export default function HistoryApp() {
           {places === null ? null : <HistoryCity places={places} />}
           {places?.length === 0 ? (
             <div className="pointer-events-none absolute inset-x-0 bottom-5 z-10 text-center text-paper">
-              <p className="font-serif text-body-lg">这里还空着</p>
+              <p className="text-body-lg">这里还空着</p>
               <p className="mt-1 text-meta text-[#d3dfd1]/75">
                 去旅行记录里展开行程，为到访的景点打卡
               </p>

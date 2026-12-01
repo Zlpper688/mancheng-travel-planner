@@ -1308,7 +1308,7 @@ export default function PlannerApp({
               {prefsOpen ? (
                 <div className="sticky top-0 z-20 -mx-3 mb-2 flex items-center justify-between gap-3 border-b border-line/70 bg-paper/95 px-4 py-2.5 backdrop-blur xl:-mx-4">
                   <div className="min-w-0">
-                    <p className="font-serif text-body-lg tracking-wide text-ink">
+                    <p className="text-body-lg tracking-wide text-ink">
                       调整行程偏好
                     </p>
                     <p className="mt-0.5 text-micro text-ink-faint">
