@@ -26,7 +26,7 @@ import { withSlots } from "./slots";
 import { selectRegionDays } from "./select-region";
 import { isRegionSpan } from "./segments";
 import type { DiscoverOptions, DiscoverResult } from "../providers/types";
-import { cityShortName } from "../providers/normalize";
+import { cityShortName, autoSightBlocked } from "../providers/normalize";
 import {
   fetchTripWeather,
   pickDayWeather,
@@ -644,6 +644,13 @@ export async function planTrip(rawInput: TripInput): Promise<PlanResult> {
   cursor = phase("select+weather", cursor);
   const weatherByDay = new Map<number, WeatherCore | null>();
 
+  // 用户点名要去的点（攻略固定 / 自选必去 / 单点锁定）不走质量门槛：
+  // 「我就要去这个」比「这个名字像碎片」优先级高。
+  const protectedIds = new Set<string>([
+    ...(fixedPlaces ?? []).map((item) => item.place.id),
+    ...(pinnedPlaces ?? []).map((item) => item.place.id),
+  ]);
+
   for (const seedDay of selection.days) {
     const date = addDaysISO(input.date, seedDay.index - 1);
     const anchor =
@@ -672,7 +679,14 @@ export async function planTrip(rawInput: TripInput): Promise<PlanResult> {
       provider,
       usedMealIds,
       weather: core,
-      spares: planSights.filter((place) => !usedPlaceIds.has(place.id)),
+      // 补位候选也要过质量门槛：选点阶段挡住了墓塔/冷门遗址，但排程阶段
+      // 「空档补一个点」是从这份全量候选里取的，不过门槛就等于开了后门——
+      // 实测成都「十二桥烈士殉难地」「四川美术社砖楼」就是这么进来的。
+      spares: planSights.filter(
+        (place) =>
+          !usedPlaceIds.has(place.id) &&
+          (!autoSightBlocked(place) || protectedIds.has(place.id)),
+      ),
       // restFreq 在这里才用得上：说「走一会要歇」的人，站间缓冲放宽。
       prefs,
     });

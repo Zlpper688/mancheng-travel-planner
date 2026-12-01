@@ -103,7 +103,7 @@ export default function PlaceCatalog({
     <div className="rounded-[22px] border border-line/70 bg-card/80 p-3.5 shadow-soft sm:p-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="min-w-0">
-          <h2 className="font-serif text-body-lg tracking-wide text-ink">
+          <h2 className="font-serif text-h3-lg tracking-wide text-ink">
             景点图鉴
           </h2>
           <p className="mt-0.5 text-micro text-ink-faint">

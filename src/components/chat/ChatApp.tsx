@@ -663,7 +663,7 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
 
       <div className="pointer-events-none absolute left-4 top-4 z-20 lg:hidden">
         <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-line/70 bg-card/92 px-3.5 py-2 shadow-lift backdrop-blur">
-          <span className="font-serif text-body tracking-wide text-ink">漫城</span>
+          <span className="text-body tracking-wide text-ink">漫城</span>
           <span className="text-micro text-ink-faint">对话定制</span>
           <a
             href="/"
@@ -696,7 +696,7 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
           </button>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <span className="font-serif text-body-lg tracking-wide text-ink">
+              <span className="text-body-lg tracking-wide text-ink">
                 漫城
               </span>
               <button
@@ -889,7 +889,7 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
           />
           <aside className="relative h-full w-full max-w-[540px] overflow-y-auto bg-paper/95 p-3 shadow-lift sm:p-4">
             <div className="mb-2 flex items-center justify-between px-1">
-              <p className="font-serif text-body-lg tracking-wide text-ink">
+              <p className="text-body-lg tracking-wide text-ink">
                 行程手册
               </p>
               <button

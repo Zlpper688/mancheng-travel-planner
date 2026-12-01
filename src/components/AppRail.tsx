@@ -42,7 +42,7 @@ const PRIMARY: RailEntry[] = [
 ];
 
 const RAIL_ITEM =
-  "relative flex w-14 flex-col items-center gap-[3px] rounded-[10px] px-0 pb-1 pt-1.5 text-micro leading-[1.2] transition";
+  "relative flex w-14 flex-col items-center gap-[3px] rounded-[10px] px-0 pb-1 pt-1.5 text-meta leading-[1.2] transition";
 
 export default function AppRail({
   view,

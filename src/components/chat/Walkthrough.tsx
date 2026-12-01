@@ -501,7 +501,7 @@ export default function Walkthrough({
               <p className="text-micro tracking-[0.16em] text-ink-faint">
                 DAY {dayIndex} · 留白
               </p>
-              <h3 className="mt-0.5 font-serif text-body-lg leading-snug text-ink">
+              <h3 className="mt-0.5 font-serif text-h3-lg leading-snug text-ink">
                 这一天没有要走的点
               </h3>
               <p className="mt-1 text-micro leading-relaxed text-ink-soft">
@@ -513,7 +513,7 @@ export default function Walkthrough({
               <p className="text-micro tracking-[0.16em] text-ink-faint">
                 DAY {route.dayIndex} · 完成
               </p>
-              <h3 className="mt-0.5 font-serif text-body-lg leading-snug text-ink">
+              <h3 className="mt-0.5 font-serif text-h3-lg leading-snug text-ink">
                 今天的路线走完了
               </h3>
               <p className="mt-1 text-micro leading-relaxed text-ink-soft">
@@ -526,7 +526,7 @@ export default function Walkthrough({
               <p className="text-micro tracking-[0.16em] text-ink-faint">
                 DAY {route?.dayIndex} · 在路上
               </p>
-              <h3 className="mt-0.5 font-serif text-body-lg leading-snug text-ink">
+              <h3 className="mt-0.5 font-serif text-h3-lg leading-snug text-ink">
                 前往 {current.toName}
               </h3>
               <p className="mt-0.5 text-micro text-ink-faint">
@@ -543,7 +543,7 @@ export default function Walkthrough({
                 DAY {route?.dayIndex} · 第 {dwellStop.index + 1} / {totalStops} 站
               </p>
               <div className="flex flex-wrap items-baseline gap-x-2">
-                <h3 className="font-serif text-body-lg leading-snug text-ink">
+                <h3 className="font-serif text-h3-lg leading-snug text-ink">
                   {stopTitle(dwellStop)}
                 </h3>
                 <p className="text-micro text-ink-faint">

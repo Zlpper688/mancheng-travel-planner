@@ -896,7 +896,7 @@ export default function MapView({
       {mapFailed ? (
         <div className="absolute inset-0 z-20 flex items-center justify-center bg-paper/85 p-6 text-center backdrop-blur-sm">
           <div className="max-w-xs space-y-2.5">
-            <p className="font-serif text-base text-ink">地图暂时没有加载出来</p>
+            <p className="text-body text-ink">地图暂时没有加载出来</p>
             <p className="text-meta leading-relaxed text-ink-soft">
               预览窗口、后台页面或浏览器设置都可能拦住地图渲染。点下面重新加载；行程、时间和预算不受影响。
             </p>

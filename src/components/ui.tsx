@@ -22,10 +22,10 @@ export function Section({
   return (
     <section className={cn("space-y-3", className)}>
       <header className="flex items-baseline gap-2">
-        <span className="font-serif text-micro tracking-[0.22em] text-accent">
+        <span className="text-micro tracking-[0.22em] text-accent">
           {no}
         </span>
-        <h2 className="font-serif text-body-lg leading-none tracking-wide text-ink">
+        <h2 className="font-serif text-h3-lg leading-none tracking-wide text-ink">
           {title}
         </h2>
         {hint ? (
@@ -100,7 +100,7 @@ export function Stepper({
         >
           −
         </button>
-        <span className="min-w-8 text-center font-serif text-body-lg tabular-nums text-ink">
+        <span className="min-w-8 text-center text-body-lg tabular-nums text-ink">
           {value}
           {suffix ? (
             <span className="ml-0.5 text-micro text-ink-faint">{suffix}</span>

@@ -463,7 +463,7 @@ function DayCard({
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-2">
-            <h3 className="truncate font-serif text-body-lg tracking-wide text-ink">
+            <h3 className="truncate font-serif text-h3-lg tracking-wide text-ink">
               {day.theme}
             </h3>
             <span className="ml-auto shrink-0 text-micro text-ink-faint">
@@ -890,7 +890,7 @@ export default function PlanPanel({
             </div>
           ) : (
             <div className="rounded-2xl border border-dashed border-line bg-paper/50 px-4 py-8 text-center">
-              <p className="font-serif text-body-lg text-ink">
+              <p className="text-body-lg text-ink">
                 定好城市和时间，就能生成第一条路线
               </p>
               <p className="mx-auto mt-1.5 max-w-xs text-micro leading-relaxed text-ink-faint">
@@ -956,13 +956,13 @@ export default function PlanPanel({
                 {totals ? (
                   <div className="grid grid-cols-3 gap-2 rounded-2xl bg-paper/70 p-2.5 text-center">
                     <div>
-                      <p className="font-serif text-body-lg leading-none text-ink">
+                      <p className="text-body-lg leading-none text-ink">
                         {totals.stops}
                       </p>
                       <p className="mt-1 text-micro text-ink-faint">停留点</p>
                     </div>
                     <div className="border-x border-line/60">
-                      <p className="font-serif text-body-lg leading-none text-ink">
+                      <p className="text-body-lg leading-none text-ink">
                         {totals.distance.toFixed(1)}
                         <span className="ml-0.5 text-micro text-ink-faint">
                           km
@@ -971,7 +971,7 @@ export default function PlanPanel({
                       <p className="mt-1 text-micro text-ink-faint">总路程</p>
                     </div>
                     <div>
-                      <p className="font-serif text-body-lg leading-none text-ink">
+                      <p className="text-body-lg leading-none text-ink">
                         {hoursLabel(totals.travel)}
                       </p>
                       <p className="mt-1 text-micro text-ink-faint">路上时间</p>

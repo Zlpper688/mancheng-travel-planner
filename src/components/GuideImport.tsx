@@ -496,7 +496,7 @@ export default function GuideImport({
                     className="rounded-xl border border-line/80 bg-paper/45"
                   >
                     <div className="flex items-center justify-between px-2.5 py-1.5">
-                      <span className="font-serif text-meta text-ink">
+                      <span className="text-meta text-ink">
                         Day {day}
                       </span>
                       <span className="text-micro text-ink-faint">

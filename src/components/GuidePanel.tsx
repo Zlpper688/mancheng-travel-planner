@@ -358,7 +358,7 @@ function GuideMealCard({
           自由选
         </span>
       </p>
-      <h4 className="mt-1.5 flex items-center gap-1.5 font-serif text-body-lg leading-snug tracking-wide text-ink">
+      <h4 className="mt-1.5 flex items-center gap-1.5 font-serif text-h3-lg leading-snug tracking-wide text-ink">
         <Icon name="utensils" size={13} className="text-jade" />
         {stop.place.name}
       </h4>
@@ -459,7 +459,7 @@ function GuideStopCard({
             {STOP_KIND_LABELS[stop.kind]}
           </span>
         </p>
-        <h4 className="mt-1.5 font-serif text-body-lg leading-snug tracking-wide text-ink">
+        <h4 className="mt-1.5 font-serif text-h3-lg leading-snug tracking-wide text-ink">
           {stop.place.name}
         </h4>
         <p className="mt-0.5 text-micro tracking-wide text-ink-faint">

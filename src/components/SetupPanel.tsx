@@ -301,7 +301,7 @@ export default function SetupPanel({
               onChange={(event) => {
                 if (event.target.value) onDateChange(event.target.value);
               }}
-              className="bg-transparent font-serif text-body tabular-nums text-ink focus:outline-none"
+              className="bg-transparent text-body tabular-nums text-ink focus:outline-none"
             />
           </div>
           {holiday ? (
@@ -333,7 +333,7 @@ export default function SetupPanel({
                     : "border-line bg-card/70 text-ink hover:border-ink/25",
                 )}
               >
-                <span className="block font-serif text-body leading-none">
+                <span className="block text-body leading-none">
                   {option.label}
                 </span>
                 <span

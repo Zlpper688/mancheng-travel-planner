@@ -271,11 +271,15 @@ function scorePlace(
   // 连续偏好（愿不愿意走 / 怕不怕人多 / 要不要出片）。
   // 中性向量下这个值恒等于 0，所以「不传 prefs」与旧行为逐字节一致。
   const prefBonus = prefsDelta(prefs, prefContextOf(place, { steep }));
+  // 「必去点」先占位：名气/评分都够高的点不该输给一个冷门遗址。
+  // 这一项不参与风格加减——用户勾了「城市漫步」，也不代表可以把必去点换掉。
+  const mustBonus = isMustPlace(place) ? 4.2 : 0;
   return (
     affinity * 1 +
     popularity * 2 * prestige +
     fameBonus +
     mustSee +
+    mustBonus +
     metroBonus +
     ratingBonus +
     jitter +
@@ -341,7 +345,22 @@ function clusterRadiusFor(
   return Math.max(3.2, radius);
 }
 
+/**
+ * 知识库里带 `must` 标记的点：这座城市「来都来了」级别的地方。
+ *
+ * 它们和「自动挑选的点」不是一回事：引擎可以自己判断某个遗址值不值得去，
+ * 但轮不到它来判断宽窄巷子该不该出现。2026-12-01 实测成都 3 天漏掉宽窄巷子、
+ * 大理漏掉周城和蝴蝶泉，就是自动选点把它们和冷门遗址放在同一个池子里比分数。
+ */
+/** 必去点可以超出的当日时长预算（分钟）。见 mustFirst 循环里的说明。 */
+const MUST_SLACK_MIN = 60;
+
+function isMustPlace(place: Place): boolean {
+  return place.tags?.includes("must") === true;
+}
+
 function isMandatoryAnchor(place: Place): boolean {
+  if (isMustPlace(place)) return true;
   const text = `${place.name} ${place.note ?? ""} ${(place.tags ?? []).join(" ")}`;
   return (place.popularity ?? 0) >= 4.4 || /classic|必去|地标/.test(text);
 }
@@ -386,7 +405,9 @@ function roleCount(profiles: RhythmProfile[]): Record<string, number> {
 function fameOrder(pool: ScoredPlace[], prefs: TripVector): ScoredPlace[] {
   const blend = Math.min(0.65, Math.abs(prefs.novelty - 0.5) * 1.3);
   const byFame = (a: ScoredPlace, b: ScoredPlace) =>
-    (b.place.popularity ?? 0) - (a.place.popularity ?? 0) || b.score - a.score;
+    Number(isMustPlace(b.place)) - Number(isMustPlace(a.place)) ||
+    (b.place.popularity ?? 0) - (a.place.popularity ?? 0) ||
+    b.score - a.score;
   if (blend <= 0) return [...pool].sort(byFame);
   // 先各自归一化再加权：名气是 3.4~5.0，综合分是 5~16，两个量纲直接相加
   // 等于让综合分一票否决，那不是「参与」，是「取代」。
@@ -712,8 +733,11 @@ export function selectDays(input: SelectInput): SelectResult {
     (item) =>
       item.distance > nearKm &&
       item.distance <= farReachKm(styles, item.place, params) &&
-      estimateModeMinutes(reference, item.place, "taxi") <=
-        farOneWayCapFor(input.days, item.place, params),
+      // 必去点不看单程上限：慕田峪长城 61km、单程 91 分钟，比 3 天的 90 分钟
+      // 上限刚好多 1 分钟，就整条行程都见不到它了。用户说了必须去，就给它一天。
+      (isMustPlace(item.place) ||
+        estimateModeMinutes(reference, item.place, "taxi") <=
+          farOneWayCapFor(input.days, item.place, params)),
   );
   // 必去点已经占了那片：其余日期不再把同一片当主景或远足方向，
   // 否则会出现「D1 已去鼓浪屿（你点的）、D4 远足又是鼓浪屿」这种两天重复。
@@ -792,6 +816,13 @@ export function selectDays(input: SelectInput): SelectResult {
     nearStrong,
     sparseNear,
   );
+  // 必去点落在城外时，远足日不是「优化项」而是硬需求。
+  // 大理的周城、蝴蝶泉在古城北 23km，主城再够玩也得留一天往北；
+  // 北京 3 天漏掉慕田峪长城也是同一个原因（61km 被当成「不值得跑」）。
+  const mustFar = farAuto.filter((item) => isMustPlace(item.place));
+  if (mustFar.length > 0 && farCount === 0 && autoDays.length >= 2) {
+    farCount = 1;
+  }
   // 主城越够玩，远足日的门槛越高：见 farValueFloor 的三档说明。
   const valueFloor = farValueFloor(nearStrong, autoDays.length, sparseNear);
   const farGroups =
@@ -917,6 +948,48 @@ export function selectDays(input: SelectInput): SelectResult {
     const usedMinutes = anchors.map((item) =>
       rhythmBudgetMinutes(city, item.place),
     );
+    // 必去点先占位：先把知识库标了 must 的点塞进最顺的那一天，剩下的名额
+    // 再交给自动选点。开放数据的 popularity 一律 5 分（虚高），光靠打分排序，
+    // 宽窄巷子这种真必去会输给一堆名字好听的遗址——成都实测就是这么漏的。
+    const mustFirst = nearPool
+      .filter((item) => isMustPlace(item.place) && !chosenIds.has(item.place.id))
+      .sort((a, b) => b.score - a.score);
+    for (const item of mustFirst) {
+      const duration = rhythmBudgetMinutes(city, item.place);
+      const profile = rhythmOf(city, item.place);
+      let bestIndex = -1;
+      let bestKm = Number.POSITIVE_INFINITY;
+      let bestRoom = Number.NEGATIVE_INFINITY;
+      for (let index = 0; index < anchors.length; index++) {
+        if (dayBuckets[index].length >= dayLimitFor(index)) continue;
+        // 必去点允许超出当天时长预算 60 分钟：故宫要 4 小时，天安门要 1.5 小时，
+        // 按「预算一满就不许加」的规矩，故宫永远排不进天安门那天（实测北京漏故宫）。
+        // 宁可那天走得满一点，也不能把用户点名的地方悄悄丢掉。
+        if (usedMinutes[index] + duration > dayBudgetFor(index) + MUST_SLACK_MIN) {
+          continue;
+        }
+        // 跨片区塞必去点会把一天拆成两段长途：只接同一片区（放宽 1.6 倍）的点，
+        // 实在接不下就留给「必去缺口」的解释，而不是硬塞。
+        const km = placeDistance(anchors[index].place, item.place);
+        if (km > Math.max(6, clusterRadius * 1.6)) continue;
+        // 优先挑「当天还剩多少时间」最多的那天：先到先得不合适，
+        // 早排的一个小点会把后面的大点挤出去。
+        const room = dayBudgetFor(index) - usedMinutes[index];
+        if (room > bestRoom || (room === bestRoom && km < bestKm)) {
+          bestRoom = room;
+          bestKm = km;
+          bestIndex = index;
+        }
+      }
+      if (bestIndex < 0) continue;
+      dayBuckets[bestIndex].push(item);
+      chosenIds.add(item.place.id);
+      usedMinutes[bestIndex] += duration;
+      for (const role of rhythmRoles(profile)) {
+        bucketRoles[bestIndex][role] = (bucketRoles[bestIndex][role] ?? 0) + 1;
+      }
+    }
+
     const assignable = nearPool
       .filter((item) => !chosenIds.has(item.place.id))
       .slice()
@@ -1004,7 +1077,20 @@ export function selectDays(input: SelectInput): SelectResult {
       const day = autoDays[position];
       const anchor = anchors[index];
       if (!anchor) {
-        dayPlaces.set(day, []);
+        // 候选池比天数还少时会出现「整天空白」：宁可给这天塞两个高分点，
+        // 也不要交一天白纸给用户（2026-12-01 实测北京 D3 全空）。
+        // 先看城区池，城区确实被掏空了再放宽到整个候选池——但垃圾点仍然不进。
+        const leftover = (pool: ScoredPlace[]) =>
+          pool
+            .filter((item) => !chosenIds.has(item.place.id))
+            .sort((a, b) => b.score - a.score);
+        let fallback = leftover(nearPool).slice(0, 2);
+        if (!fallback.length) {
+          fallback = leftover(scored.filter((item) => !autoSightBlocked(item.place))).slice(0, 2);
+        }
+        const fallbackPlaces = fallback.map((item) => item.place);
+        for (const place of fallbackPlaces) chosenIds.add(place.id);
+        dayPlaces.set(day, fallbackPlaces);
         return;
       }
       dayPlaces.set(day, [

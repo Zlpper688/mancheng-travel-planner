@@ -1646,6 +1646,13 @@ const TAIL_HOLE_BEFORE = 17 * 60;
 export function afternoonHole(
   stops: StopPlan[],
   endLimit = 19 * 60,
+  /**
+   * 多长的空白才值得补。
+   * 默认 120 分钟是「这个下午明显空着」的口径；排程补位时用 75 分钟，
+   * 因为实测成都「15:20 逛完、17:00 吃晚饭」正好 100 分钟，按 120 永远填不上。
+   * 不做成全局常量，是为了让「等日落的空白算不算空白」这类判断留在调用方。
+   */
+  minGapMin = 120,
 ): AfternoonHole | null {
   let best: AfternoonHole | null = null;
   for (let index = 0; index < stops.length - 1; index++) {
@@ -1653,7 +1660,7 @@ export function afternoonHole(
     const next = stops[index + 1];
     const startMin = prev.endMin;
     const endMin = next.startMin;
-    if (endMin - startMin < 120) continue;
+    if (endMin - startMin < minGapMin) continue;
     // 从 12:00 起算：午饭常常在 12:05 结束，卡 12:30 会把「吃完午饭一直空到日落」
     // 这种最典型的空洞漏掉（实测厦门第 3 天就漏了 285 分钟）。
     if (startMin < 12 * 60 || endMin > 18 * 60) continue;
@@ -1684,6 +1691,9 @@ function supportFits(
   city: string,
   hasSunset: boolean,
 ): boolean {
+  // 空洞越大，越值得为它多跑两公里：100 分钟的空白里，5km 之外的顺路点
+  // 打车 15 分钟也划算；只有小空洞才该严格守着「同一街区」。
+  const reach = hole.endMin - hole.startMin >= 90 ? 1.7 : 1;
   const profile = rhythmOf(city, candidate);
   if (profile.sunrise || profile.marketMorning || profile.nightStreet) {
     return false;
@@ -1696,8 +1706,8 @@ function supportFits(
   ) {
     return false;
   }
-  if (placeDistance(prev, candidate) > 3.2) return false;
-  if (next && placeDistance(candidate, next) > 3.6) return false;
+  if (placeDistance(prev, candidate) > 3.2 * reach) return false;
+  if (next && placeDistance(candidate, next) > 3.6 * reach) return false;
   if (Boolean(prev.island) !== Boolean(candidate.island)) return false;
   if (prev.island && candidate.island && prev.island !== candidate.island) {
     return false;
@@ -1712,6 +1722,17 @@ function supportFits(
   return profile.windows.some(
     ([start, end]) => Math.min(end, slotEnd) - Math.max(start, slotStart) >= 40,
   );
+}
+
+/** 当天「什么都没干」的分钟数：窗口减去停留与车程。 */
+function idleOfDay(day: BuiltDay): number {
+  const span = Math.max(0, day.endMin - day.startMin);
+  const dwell = day.stops.reduce(
+    (sum, stop) => sum + Math.max(0, stop.endMin - stop.startMin),
+    0,
+  );
+  const travel = day.legs.reduce((sum, leg) => sum + leg.durationMin, 0);
+  return span - dwell - travel;
 }
 
 async function fillAfternoonHole(
@@ -1729,13 +1750,19 @@ async function fillAfternoonHole(
   built: BuiltDay;
 } | null> {
   if (!spares.length) return null;
-  const hole = afternoonHole(built.stops, endLimit);
+  const hole = afternoonHole(built.stops, endLimit, 75);
   if (!hole) return null;
   // 尾段空洞往末尾追加；中间空洞插在下一个点之前。
-  const nextIndex = hole.next
+  // 「下一个点」是午饭/晚饭时它并不在 attempt 里（饭点是排程自己插的），
+  // 这时把补位点追加到当天景点末尾就对了——晚饭随后会跟着顺延。
+  // 以前这里直接 return null，于是「逛完景点干等两小时才吃晚饭」永远填不上。
+  const anchorIndex = hole.next
     ? attempt.findIndex((stop) => stop.place.id === hole.next?.place.id)
     : attempt.length;
-  if (nextIndex < 0) return null;
+  if (anchorIndex < 0) {
+    if (hole.next?.kind !== "meal") return null;
+  }
+  const nextIndex = anchorIndex >= 0 ? anchorIndex : attempt.length;
   const usedIds = new Set(attempt.map((stop) => stop.place.id));
   const hasSunset = attempt.some(
     (stop) => rhythmOf(context.city, stop.place).sunset,
@@ -1790,6 +1817,10 @@ async function fillAfternoonHole(
       cafe: includeCafe,
     });
     if (!trial.stops.some((stop) => stop.place.id === candidate.id)) continue;
+    // 唯一的验收标准：空等真的变少了。补一个点是手段，不是目的——
+    // 实测厦门有一次补进一个点，窗口反而拉长 45 分钟，空等从 131 涨到 156。
+    // 只要「窗口 − 停留 − 车程」没有实质下降，这个点就是白加。
+    if (idleOfDay(trial) >= idleOfDay(built) - 10) continue;
     if (trial.endMin > cap || trial.endMin > 23 * 60 + 30) continue;
     return { attempt: nextAttempt, used: trialUsed, built: trial };
   }

@@ -198,7 +198,7 @@ export default function SetupFlow({
         <button
           type="button"
           onClick={onOpenCatalog}
-          className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-line bg-card/70 px-3 py-1.5 text-micro text-ink-soft transition hover:border-ink/25 hover:text-ink lg:hidden"
+          className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-line bg-card/70 px-3 py-1.5 text-meta text-ink-soft transition hover:border-ink/25 hover:text-ink lg:hidden"
         >
           <Icon name="compass" size={12} />
           先去图鉴挑几个地方
@@ -227,10 +227,10 @@ export default function SetupFlow({
                         : "cursor-default border-line/60 bg-card/40 text-ink-faint",
                   )}
                 >
-                  <span className="flex items-center gap-1.5 text-micro">
+                  <span className="flex items-center gap-1.5 text-meta">
                     <span
                       className={cn(
-                        "flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[0.6rem] leading-none",
+                        "flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-micro leading-none",
                         current
                           ? "bg-paper/20 text-paper"
                           : done
@@ -244,7 +244,7 @@ export default function SetupFlow({
                   </span>
                   <span
                     className={cn(
-                      "mt-1 hidden truncate text-micro sm:block",
+                      "mt-1 hidden truncate text-meta sm:block",
                       current ? "text-paper/60" : "text-ink-faint",
                     )}
                   >
@@ -258,7 +258,7 @@ export default function SetupFlow({
       </nav>
 
       {/* 手机上的摘要条：屏幕窄，把「当前前提」压成一行，别让人忘了自己在排什么 */}
-      <div className="mt-4 flex items-center gap-2 overflow-x-auto rounded-xl border border-line/70 bg-card/60 px-3 py-2 text-micro text-ink-soft scroll-thin lg:hidden">
+      <div className="mt-4 flex items-center gap-2 overflow-x-auto rounded-xl border border-line/70 bg-card/60 px-3 py-2 text-meta text-ink-soft scroll-thin lg:hidden">
         <SummaryChip icon="map-pin" text={city.name} />
         <SummaryChip icon="calendar" text={dateRange(date, days)} />
         <SummaryChip icon="route" text={`${days} 天 · ${party} 人`} />
@@ -275,13 +275,13 @@ export default function SetupFlow({
                 title="目的地"
                 hint="任意城市"
                 side={
-                  <span className="rounded-full bg-jade-soft px-2 py-0.5 text-micro text-jade">
+                  <span className="rounded-full bg-jade-soft px-2 py-0.5 text-body text-jade">
                     {city.name}
                   </span>
                 }
               >
                 <CityPicker city={city} onChange={onCityChange} variant="cards" />
-                <p className="px-1 text-micro leading-relaxed text-ink-faint">
+                <p className="px-1 text-body leading-relaxed text-ink-faint">
                   换城市会清空已锁的点和已挑的景点，再按新城市重排——免得把这座城的安排带到那座城。
                 </p>
               </Card>
@@ -291,7 +291,7 @@ export default function SetupFlow({
                 title="落脚点"
                 hint="没定也能先排"
                 side={
-                  <span className="rounded-full bg-paper-deep px-2 py-0.5 text-micro text-ink-faint">
+                  <span className="rounded-full bg-paper-deep px-2 py-0.5 text-body text-ink-faint">
                     可选
                   </span>
                 }
@@ -304,7 +304,7 @@ export default function SetupFlow({
                   picking={picking}
                   onTogglePick={onTogglePick}
                 />
-                <p className="px-1 text-micro leading-relaxed text-ink-faint">
+                <p className="px-1 text-body leading-relaxed text-ink-faint">
                   {demoCity
                     ? "厦门有内置演示点位，选常用落脚点能立刻排；换别的城市会走高德实时数据。"
                     : "定了住处，每天的出发点和回程时间更准；不定就先按景点分布推荐片区。"}
@@ -337,11 +337,11 @@ export default function SetupFlow({
                       onChange={(event) => {
                         if (event.target.value) onDateChange(event.target.value);
                       }}
-                      className="bg-transparent font-serif text-body tabular-nums text-ink focus:outline-none"
+                      className="bg-transparent text-body tabular-nums text-ink focus:outline-none"
                     />
                   </div>
                 </div>
-                <p className="px-1 text-micro leading-relaxed text-ink-faint">
+                <p className="px-1 text-body leading-relaxed text-ink-faint">
                   {dateRange(date, days)} · 共 {days} 天，{party} 人出行。
                 </p>
               </Card>
@@ -360,12 +360,12 @@ export default function SetupFlow({
                           : "border-line bg-card/70 text-ink hover:border-ink/25",
                       )}
                     >
-                      <span className="block font-serif text-body leading-none">
+                      <span className="block text-body leading-none">
                         {option.label}
                       </span>
                       <span
                         className={cn(
-                          "mt-1.5 block text-micro leading-tight",
+                          "mt-1.5 block text-meta leading-tight",
                           pace === id ? "text-paper/70" : "text-ink-faint",
                         )}
                       >
@@ -403,13 +403,13 @@ export default function SetupFlow({
                         <span className="min-w-0">
                           <span
                             className={cn(
-                              "block text-micro leading-tight",
+                              "block text-meta leading-tight",
                               active ? "text-accent-deep" : "text-ink",
                             )}
                           >
                             {style.label}
                           </span>
-                          <span className="mt-0.5 block truncate text-micro leading-tight text-ink-faint">
+                          <span className="mt-0.5 block truncate text-meta leading-tight text-ink-faint">
                             {style.tagline}
                           </span>
                         </span>
@@ -429,7 +429,7 @@ export default function SetupFlow({
                         type="button"
                         onClick={() => onExperienceToggle(option.id)}
                         className={cn(
-                          "rounded-full border px-3 py-1.5 text-micro transition",
+                          "rounded-full border px-3 py-1.5 text-meta transition",
                           active
                             ? "border-jade/55 bg-jade-soft/70 text-jade"
                             : "border-line bg-card/70 text-ink-soft hover:border-ink/25",
@@ -440,7 +440,7 @@ export default function SetupFlow({
                     );
                   })}
                 </div>
-                <p className="px-1 text-micro leading-relaxed text-ink-faint">
+                <p className="px-1 text-body leading-relaxed text-ink-faint">
                   从心愿出发，漫城会把它们落到具体点位和时段，不只看景点名气。
                 </p>
               </Card>
@@ -452,10 +452,10 @@ export default function SetupFlow({
               >
                 <Icon name="compass" size={13} className="shrink-0 text-ink-soft" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-micro text-ink">
+                  <span className="block text-meta text-ink">
                     更多偏好（交通 · 预算 · 远足 · 同行人）
                   </span>
-                  <span className="mt-0.5 block truncate text-micro text-ink-faint">
+                  <span className="mt-0.5 block truncate text-meta text-ink-faint">
                     {transportLabel} · {BUDGET_TIERS[budgetTier].label}预算 ·{" "}
                     {adults} 成人
                     {children ? ` ${children} 儿童` : ""}
@@ -512,7 +512,7 @@ export default function SetupFlow({
                           type="button"
                           onClick={() => onBudgetChange(id as BudgetTier)}
                           className={cn(
-                            "rounded-xl border px-2 py-2 text-center text-micro transition",
+                            "rounded-xl border px-2 py-2 text-center text-meta transition",
                             budgetTier === id
                               ? "border-jade/55 bg-jade-soft/70 text-jade"
                               : "border-line bg-card/70 text-ink-soft hover:border-ink/25",
@@ -535,7 +535,7 @@ export default function SetupFlow({
                           type="button"
                           onClick={() => onTransportChange(option.id)}
                           className={cn(
-                            "rounded-xl border px-2 py-2 text-center text-micro transition",
+                            "rounded-xl border px-2 py-2 text-center text-meta transition",
                             transport === option.id
                               ? "border-jade/55 bg-jade-soft/70 text-jade"
                               : "border-line bg-card/70 text-ink-soft hover:border-ink/25",
@@ -558,7 +558,7 @@ export default function SetupFlow({
                           type="button"
                           onClick={() => onFarDaysChange(option.value)}
                           className={cn(
-                            "rounded-xl border px-1 py-2 text-center text-micro transition",
+                            "rounded-xl border px-1 py-2 text-center text-meta transition",
                             farDays === option.value
                               ? "border-jade/55 bg-jade-soft/70 text-jade"
                               : "border-line bg-card/70 text-ink-soft hover:border-ink/25",
@@ -624,7 +624,7 @@ export default function SetupFlow({
                 />
               </Card>
 
-              <p className="px-1 text-micro leading-relaxed text-ink-faint">
+              <p className="px-1 text-body leading-relaxed text-ink-faint">
                 {liveData
                   ? "高德 Web 服务已连接：任意城市都能取真实商户与公交。"
                   : "免 Key 模式：厦门是内置演示城市；换其他城市会尝试走高德实时数据。"}
@@ -657,7 +657,7 @@ export default function SetupFlow({
               ) : null}
             </div>
 
-            <div className="mt-3 space-y-1.5 border-t border-line/60 pt-3 text-micro leading-relaxed text-ink-soft">
+            <div className="mt-3 space-y-1.5 border-t border-line/60 pt-3 text-body leading-relaxed text-ink-soft">
               <p className="flex items-start gap-1.5">
                 <Icon name="bed" size={12} className="mt-0.5 shrink-0 text-ink-faint" />
                 {hotel ? hotel.name : "落脚点待推荐：按景点分布挑片区"}
@@ -678,7 +678,7 @@ export default function SetupFlow({
               ) : null}
             </div>
 
-            <p className="mt-3 rounded-xl bg-paper-deep/60 px-2.5 py-2 text-micro leading-relaxed text-ink-faint">
+            <p className="mt-3 rounded-xl bg-paper-deep/60 px-2.5 py-2 text-body leading-relaxed text-ink-faint">
               排线时按「不走回头路」串点：一圈走完回住处，午饭落在当天路线中间。
             </p>
           </div>
@@ -756,7 +756,7 @@ function Card({
     <div className="rounded-[22px] border border-line/70 bg-card/55 p-4 shadow-soft">
       <div className="mb-3 flex items-baseline justify-between gap-2">
         <p className="flex items-baseline gap-2">
-          <span className="font-serif text-micro tabular-nums text-ink-faint">
+          <span className="text-micro tabular-nums text-ink-faint">
             {no}
           </span>
           <span className="font-serif text-h3 tracking-wide text-ink">{title}</span>
