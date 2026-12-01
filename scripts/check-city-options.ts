@@ -84,11 +84,11 @@ const flow = readFileSync(
   "utf8",
 );
 ok(
-  "三步设置页用 stylesForCity 渲染风格",
+  "开始安排页用 stylesForCity 渲染风格",
   /styleOptions\.map\(/.test(flow) && /stylesForCity\(city\.name\)/.test(flow),
 );
 ok(
-  "三步设置页用 experiencesForCity 渲染心愿",
+  "开始安排页用 experiencesForCity 渲染心愿",
   /experienceOptions\.map\(/.test(flow),
 );
 const panel = readFileSync(

@@ -34,11 +34,11 @@ console.log("\n导航目标映射");
   // 没行程：只有这三条路可走，一条都不能是空壳。
   ok("没行程也能进图鉴", resolveViewTarget("catalog", false, true) === "catalog");
   ok(
-    "没行程进概览 → 三步设置页",
+    "没行程进概览 → 一页式设置页",
     resolveViewTarget("overview", false, true) === "setup",
   );
   ok(
-    "窄屏没行程也是三步设置页",
+    "窄屏没行程也是一页式设置页",
     resolveViewTarget("overview", false, false) === "setup",
   );
   for (const view of ["workspace", "todo", "health"] as const) {
@@ -110,9 +110,9 @@ console.log("\n结构护栏");
     "向导期间再铺一层全屏遮罩，就是「整站点了没反应」的老毛病",
   );
 
-  // 设置不能再只藏在竖栏底下的抽屉里：没行程时主区就是三步设置页。
+  // 设置不能再只藏在竖栏底下的抽屉里：没行程时主区就是「开始安排」那一页。
   ok(
-    "没行程时主区渲染三步设置页",
+    "没行程时主区渲染「开始安排」页",
     /target === "setup"\s*\?\s*\(?\s*<SetupFlow/.test(app),
     "概览没行程却只给一张「生成行程」的卡，等于用默认值替用户做了决定",
   );
@@ -120,6 +120,43 @@ console.log("\n结构护栏");
     "向导不再塞在侧栏 aside 里",
     !/guideActive\s*\?/.test(app),
     "aside 里的向导要靠全屏遮罩才立得住，那层遮罩就是点不动的元凶",
+  );
+}
+
+console.log("\n图鉴的位置与可见性（复诊 B + 用户要求「图鉴要比直接排更显眼」）");
+{
+  const rail = readFileSync(join(process.cwd(), "src/components/AppRail.tsx"), "utf8");
+  const catalogAt = rail.indexOf('id: "catalog"');
+  const workspaceAt = rail.indexOf('id: "workspace"');
+  ok(
+    "图鉴排在逐日之前",
+    catalogAt > 0 && workspaceAt > 0 && catalogAt < workspaceAt,
+    "图鉴是排线前的动作，夹在逐日/待办这些结果页中间就没人会想到先点它",
+  );
+  ok(
+    "竖栏图鉴带角标（挑了几个随时看得见）",
+    /pickedCount/.test(rail) && /item\.id === "catalog"/.test(rail),
+  );
+
+  const flow = readFileSync(
+    join(process.cwd(), "src/components/setup/SetupFlow.tsx"),
+    "utf8",
+  );
+  ok("开始安排页有一等公民的图鉴入口", /onOpenCatalog/.test(flow));
+  ok(
+    "图鉴入口是实心强调按钮，不是普通次要按钮",
+    /variant="jade"/.test(flow),
+    "用户明确说过怕看不到图鉴；次要按钮不足以把它顶出来",
+  );
+  ok(
+    "底部操作条常驻图鉴入口",
+    /variant="jadeSoft"/.test(flow),
+    "滚动到哪儿都能一步进图鉴",
+  );
+  ok(
+    "开始安排页没有三步向导残留",
+    !/guideStep|onStep=|共 3 步/.test(flow),
+    "复诊：首次要回答 8 个问题才看到结果，第 3 步「确认」纯重复",
   );
 }
 
