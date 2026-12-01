@@ -24,6 +24,7 @@ import {
   TRANSPORT_OPTIONS,
 } from "@/lib/constants";
 import { isDemoCity } from "@/lib/demo";
+import { experiencesForCity, stylesForCity } from "@/lib/city-options";
 import { EXPERIENCE_OPTIONS } from "@/lib/plan/experience-options";
 import { todayISOLocal } from "@/lib/geo";
 import type {
@@ -155,6 +156,9 @@ export default function SetupFlow({
   onGuideClear,
 }: SetupFlowProps) {
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  // 内陆城市不出现「环海漫游」、也没有「海边 / 坐船」这两件事可勾。
+  const styleOptions = stylesForCity(city.name);
+  const experienceOptions = experiencesForCity(city.name);
   const minDate = todayISOLocal();
   const demoCity = isDemoCity(city.name);
   const party = adults + children + seniors;
@@ -374,7 +378,7 @@ export default function SetupFlow({
 
               <Card no="03" title="旅行风格" hint={`最多 3 个 · 已选 ${styles.length}`}>
                 <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-                  {STYLES.map((style) => {
+                  {styleOptions.map((style) => {
                     const active = styles.includes(style.id);
                     return (
                       <button
@@ -417,7 +421,7 @@ export default function SetupFlow({
 
               <Card no="04" title="最想做的事" hint={`最多 3 个 · 已选 ${experiences.length}`}>
                 <div className="flex flex-wrap gap-1.5">
-                  {EXPERIENCE_OPTIONS.map((option) => {
+                  {experienceOptions.map((option) => {
                     const active = experiences.includes(option.id);
                     return (
                       <button

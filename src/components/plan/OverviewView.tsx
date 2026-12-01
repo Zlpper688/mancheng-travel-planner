@@ -177,6 +177,14 @@ export default function OverviewView({
                 <span>{styles.map((id) => STYLE_LABELS[id] ?? id).join("、")}</span>
               </>
             ) : null}
+            {plan.meta.fixedKind === "selected" || plan.meta.fixedKind === "mixed" ? (
+              // 勾了「最想去」时把规则写在水面上：这些点一定在，但每天不止它们，
+              // 否则用户会以为引擎只排了自己点的几个点。
+              <Chip tone="ok" title="你勾选的景点会保留，当天其余点位仍由漫城按顺路补足">
+                <Icon name="check" size={11} />
+                自选必去 · 其余自动补位
+              </Chip>
+            ) : null}
             {audit ? (
               audit.errors === 0 ? (
                 <Chip tone="ok">

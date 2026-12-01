@@ -295,6 +295,28 @@ function anchorSameCluster(a: Place, b: Place): boolean {
   return placeDistance(a, b) < 2.3;
 }
 
+/** 把同一批必去点串成一条不回头的小线：从住处最近的开始，每次走最近的一个。 */
+function orderByProximity(places: Place[], start: Place): Place[] {
+  const remaining = [...places];
+  const ordered: Place[] = [];
+  let cursor = start;
+  while (remaining.length) {
+    let bestIndex = 0;
+    let best = Infinity;
+    remaining.forEach((place, index) => {
+      const km = placeDistance(cursor, place);
+      if (km < best) {
+        best = km;
+        bestIndex = index;
+      }
+    });
+    const [next] = remaining.splice(bestIndex, 1);
+    ordered.push(next);
+    cursor = next;
+  }
+  return ordered;
+}
+
 function canCluster(anchor: Place, place: Place, radiusKm: number): boolean {
   if (anchor.island || place.island) {
     return Boolean(
@@ -557,13 +579,11 @@ export function selectDays(input: SelectInput): SelectResult {
       .filter(([, list]) => list.length > 0)
       .map(([day]) => day),
   );
-  const autoDays = Array.from({ length: days }, (_, index) => index + 1).filter(
-    (day) => !fixedDays.has(day),
-  );
 
-  // 单点锁定：这个点必须出现在指定那天，但当天其余点位照常由算法安排。
+  // 必去点（图鉴勾选的「最想去」、以及行程里手动锁定的点）：
+  // 这个点必须出现在指定那天，但当天其余点位照常由算法按片区补满。
   // 必须与 fixedPlaces 分开处理——fixedPlaces 的语义是「整天按给定顺序走」，
-  // 若把单点锁定塞进去，锁一个点会让那一天只剩这一个点。
+  // 若把必去点塞进去，勾 6 个点就会被排成「5 天各走 1 个点」，算法整段作废。
   const lockedByDay = new Map<number, Place[]>();
   for (const locked of lockedPlaces) {
     const day = Math.round(locked.day);
@@ -591,6 +611,12 @@ export function selectDays(input: SelectInput): SelectResult {
     for (const place of list) lockedIds.add(place.id);
   }
 
+  // 有必去点的日子不再参与「锚点分片」：那天的主心骨就是用户点的这几个点，
+  // 其余位置由 fillPinnedDays 按它们的位置向外补，而不是另选一个别的片区的锚点。
+  const autoDays = Array.from({ length: days }, (_, index) => index + 1).filter(
+    (day) => !fixedDays.has(day) && !lockedByDay.has(day),
+  );
+
   // 「移除」不该被自动补位抵消：用户删掉几个点，当天就少排几个。
   const slimFor = (day: number) => {
     const raw = input.slimDays?.[day];
@@ -605,6 +631,13 @@ export function selectDays(input: SelectInput): SelectResult {
   });
 
   const seenSightNames = new Set<string>();
+  // 必去点与发现结果 id 不一致时（图鉴 / 分享链接的 id 未必等于本次发现的 id），
+  // 只能按名字把同一处景点剔出自动池：否则「南普陀寺」会被当成两个点排进同一天。
+  const lockedNameKeys = [...lockedByDay.values()]
+    .flat()
+    .map((place) => cleanNameForMatch(place.name, city))
+    .filter((key) => key.length >= 3);
+
   const baseSights = dedupePlaces(input.sights).filter((place) => {
     if (["food", "cafe", "hotel", "other"].includes(place.category)) return false;
     if (fixedIds.has(place.id)) return false;
@@ -616,6 +649,14 @@ export function selectDays(input: SelectInput): SelectResult {
     // OSM 常把同一景点录成节点和面两个 ID，坐标差几公里时 dedupePlaces 兜不住；
     // 同名只保留排行榜里靠前的一个，避免同一天逛两遍“观景平台”。
     const nameKey = cleanNameForMatch(place.name, city);
+    if (
+      nameKey &&
+      lockedNameKeys.some(
+        (key) => nameKey.includes(key) || key.includes(nameKey),
+      )
+    ) {
+      return false;
+    }
     if (nameKey && seenSightNames.has(nameKey)) return false;
     seenSightNames.add(nameKey);
     return true;
@@ -674,7 +715,31 @@ export function selectDays(input: SelectInput): SelectResult {
       estimateModeMinutes(reference, item.place, "taxi") <=
         farOneWayCapFor(input.days, item.place, params),
   );
-  const farAnchors = farCandidates.filter((item) => isFamous(item.place));
+  // 必去点已经占了那片：其余日期不再把同一片当主景或远足方向，
+  // 否则会出现「D1 已去鼓浪屿（你点的）、D4 远足又是鼓浪屿」这种两天重复。
+  // 必去日自己的补位不受影响——fillPinnedDays 用的是未过滤的 scored。
+  const pinPlaces = [...lockedByDay.values()].flat();
+  const pinNameKeys = pinPlaces.map((place) =>
+    cleanNameForMatch(place.name, city),
+  );
+  const overlapsPin = (place: Place) => {
+    const key = cleanNameForMatch(place.name, city);
+    return pinPlaces.some((pin, index) => {
+      if (pin.id === place.id) return true;
+      if (pin.island && place.island && pin.island === place.island) return true;
+      if (canCluster(pin, place, 1.2)) return true;
+      const pinKey = pinNameKeys[index];
+      return Boolean(
+        pinKey &&
+          key &&
+          key.length >= 3 &&
+          (key.includes(pinKey) || pinKey.includes(key)),
+      );
+    });
+  };
+  const nearAuto = nearCandidates.filter((item) => !overlapsPin(item.place));
+  const farAuto = farCandidates.filter((item) => !overlapsPin(item.place));
+  const farAnchors = farAuto.filter((item) => isFamous(item.place));
   // 普通 OSM attraction 不能算“主城有真景点”：一个环岛、两棵树也会被标成 attraction，
   // 否则驻马店这种点位全在城外的城市永远不会升级远足日。
   // 4.15 的底分同样不算——博物馆默认分就能达标，黄山主城只剩展馆时会被误判为“近处够玩”。
@@ -701,7 +766,10 @@ export function selectDays(input: SelectInput): SelectResult {
             estimateModeMinutes(hotel, item.place, "taxi") >= 22,
         )
       : [];
-  const farPool = [...farCandidates, ...fringeCandidates];
+  const farPool = [
+    ...farAuto,
+    ...fringeCandidates.filter((item) => !overlapsPin(item.place)),
+  ];
 
   // 3 天经典路线默认只给 1 个远足日；但像驻马店这样主城几乎没有真景点、
   // 名气全在城外的城市，再死守 1 天会把嵖岈山、南海禅寺整批丢掉。
@@ -789,7 +857,7 @@ export function selectDays(input: SelectInput): SelectResult {
   });
 
   if (nearPositions.length > 0) {
-    let nearPool = nearCandidates.filter((item) => !farIds.has(item.place.id));
+    let nearPool = nearAuto.filter((item) => !farIds.has(item.place.id));
     const need = nearPositions.length * capacity + 2;
     if (nearPool.length < need) {
       // 主城点位不够时，近处日期也要能看到城外名寺、文化园这类点位；
@@ -797,7 +865,8 @@ export function selectDays(input: SelectInput): SelectResult {
       const widened = scored.filter(
         (item) =>
           item.distance <= Math.min(farKm, nearKm * 2.4) &&
-          !farIds.has(item.place.id),
+          !farIds.has(item.place.id) &&
+          !overlapsPin(item.place),
       );
       if (widened.length > nearPool.length) {
         nearPool = widened;
@@ -1058,18 +1127,101 @@ export function selectDays(input: SelectInput): SelectResult {
     }
   }
 
-  // 把锁定的点位放到当天队列最前面：composeDay 若因时间不够删减，
-  // 删的是队尾的自动点位，锁定的点不会被顺手丢掉。
-  for (const [day, places] of lockedByDay) {
-    const current = dayPlaces.get(day) ?? [];
-    const merged = [...places];
-    for (const place of current) {
-      if (!merged.some((item) => samePlace(item, place))) merged.push(place);
+  // 必去点落到当天：先把它们串成顺路的一条，再按容量从附近补点位。
+  // 这是图鉴勾选与手动锁定的共同主路径——用户点名的点一定在，
+  // 但一天不会只剩它：同片区候选照常按口碑与顺路程度补进来，
+  // 后面 scheduleDay 再把它们排成真实时间轴。
+  const clusterKm =
+    input.clusterRadiusKm ??
+    clusterRadiusFor(styles, pace, transport, input.seniors ?? 0);
+  const usedIds = new Set<string>();
+  for (const list of fixedByDay.values()) {
+    for (const place of list) usedIds.add(place.id);
+  }
+  for (const list of dayPlaces.values()) {
+    for (const place of list) usedIds.add(place.id);
+  }
+  // 必去点可能来自图鉴/分享链接，与发现结果的 id 不一致时只能按名字判重：
+  // 否则「勾了鼓浪屿」还会把发现结果里的鼓浪屿再补进另一天。
+  const pinNames = new Set<string>();
+  for (const list of lockedByDay.values()) {
+    for (const place of list) pinNames.add(cleanNameForMatch(place.name, city));
+  }
+  for (const [day, pins] of [...lockedByDay.entries()].sort(
+    (a, b) => a[0] - b[0],
+  )) {
+    const picked = orderByProximity(pins, hotel);
+    for (const place of picked) usedIds.add(place.id);
+    const budget = dayMinuteBudget({
+      sights: capacity,
+      edge: isDepartureDay(days, day),
+      closingBonus: 0,
+    });
+    let usedMinutes = picked.reduce(
+      (sum, place) => sum + rhythmBudgetMinutes(city, place),
+      0,
+    );
+    const roles = roleCount(picked.map((place) => rhythmOf(city, place)));
+    const pool = scored
+      .filter(
+        (item) =>
+          !usedIds.has(item.place.id) &&
+          !fixedIds.has(item.place.id) &&
+          !pinNames.has(cleanNameForMatch(item.place.name, city)) &&
+          picked.some((pin) => canCluster(pin, item.place, clusterKm * 1.35)),
+      )
+      .sort((a, b) => b.score - a.score);
+    for (const item of pool) {
+      if (picked.length >= capacity) break;
+      const profile = rhythmOf(city, item.place);
+      // 同一天只留一个日落/夜市收尾，否则排程会把整个下午耗在等天黑上。
+      if (profile.sunset && (roles.sunset ?? 0) >= 1) continue;
+      if (profile.nightStreet && (roles.night ?? 0) >= 1) continue;
+      const duration = rhythmBudgetMinutes(city, item.place);
+      if (usedMinutes + duration > budget) continue;
+      picked.push(item.place);
+      usedIds.add(item.place.id);
+      usedMinutes += duration;
+      for (const role of rhythmRoles(profile)) {
+        roles[role] = (roles[role] ?? 0) + 1;
+      }
     }
-    dayPlaces.set(day, merged);
-    if (merged.length > capacity + places.length) {
+    dayPlaces.set(day, picked);
+    if (picked.length < 2) {
       warnings.push(
-        `第 ${day} 天锁定了 ${places.length} 个点位，当天会比较满，想轻松点可以解除一两个。`,
+        `第 ${day} 天附近能补的点位不多，先按你点的 ${picked.length} 个安排，其余时间可以慢逛。`,
+      );
+    }
+  }
+
+  // 补位发生在跨天去重之后，补进来的点可能和别的天撞片（尤其必去点来自
+  // 图鉴/分享链接、与发现结果 id 不同时，只能按名字判重）。这里再走一遍：
+  // 必去日冻结（用户点名的点不动），重复从自动日里换掉。
+  const pinnedDays = new Set(lockedByDay.keys());
+  const recheckDays = Array.from({ length: days }, (_, index) => index + 1)
+    .filter((day) => !fixedDays.has(day))
+    .map((day) => ({
+      day,
+      places: dayPlaces.get(day) ?? [],
+      frozen: pinnedDays.has(day) || farDaysSet.has(day),
+    }))
+    .filter((entry) => entry.places.length > 0);
+  if (recheckDays.length >= 2) {
+    const rechecked = dedupeAcrossDays({
+      days: recheckDays,
+      // 换进来的补位点不落在必去点那片，避免去重后又被塞回同一片。
+      scored: scored.filter((item) => !overlapsPin(item.place)),
+      clusterKm,
+    });
+    for (const [day, places] of rechecked.days) {
+      dayPlaces.set(day, places);
+    }
+    for (const change of rechecked.changes) {
+      if (pinnedDays.has(change.day)) continue;
+      warnings.push(
+        change.replacedBy
+          ? `「${change.name}」和${change.replacedBy}在同一片，第 ${change.day} 天换成了更顺路的点。`
+          : `「${change.name}」别的天已经去过，第 ${change.day} 天不再重复。`,
       );
     }
   }
@@ -1119,7 +1271,13 @@ export function selectDays(input: SelectInput): SelectResult {
     }
     const picked = dayPlaces.get(day) ?? [];
     const far = farDaysSet.has(day);
-    const anchorId = anchorByDay.get(day)?.[0];
+    const pins = lockedByDay.get(day) ?? [];
+    // 必去日的主景取用户点名里口碑最高的那个：composeDay 会拿它当骨架保护，
+    // 排程删减时也不会把用户点名的点当成队尾随手去掉。
+    const pinHero = [...pins].sort(
+      (a, b) => (b.popularity ?? 0) - (a.popularity ?? 0),
+    )[0];
+    const anchorId = anchorByDay.get(day)?.[0] ?? pinHero?.id;
     const anchor = anchorId
       ? picked.find((place) => place.id === anchorId) ?? picked[0]
       : picked[0];
@@ -1171,9 +1329,14 @@ export function selectDays(input: SelectInput): SelectResult {
       area: far ? `远足 · ${describeArea(picked, hotel)}` : describeArea(picked, hotel),
       theme: describeTheme(picked, seed, day, city),
       far,
-      anchorIds: composed?.protectedIds.length
-        ? composed.protectedIds
-        : anchorByDay.get(day),
+      anchorIds: Array.from(
+        new Set([
+          ...pins.map((place) => place.id),
+          ...(composed?.protectedIds.length
+            ? composed.protectedIds
+            : anchorByDay.get(day) ?? []),
+        ]),
+      ),
       startMinHint: composed?.startMinHint,
       startReason: composed?.startReason,
     });

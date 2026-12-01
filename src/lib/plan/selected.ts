@@ -204,11 +204,18 @@ export function distributeSelectedPlaces(
       `选中了 ${unique.length} 个景点，${input.days} 天按${PACES[input.pace].label}节奏平均每天超过 ${dayCap} 个，部分景点只能短暂停留，建议加天数或删减。`,
     );
   }
+  // 每天最多摊几个「最想去」：勾 6 个、5 天时不该把 4 个塞进同一天、
+  // 另外两天只剩自动点位。按天数均摊后再多给 1 个余量，既不空也不挤。
+  const spreadCap = Math.max(
+    2,
+    Math.ceil(unique.length / Math.max(1, input.days)) + 1,
+  );
+  const pinCap = Math.min(dayCap, spreadCap);
 
   const sorted = [...unique].sort(
     (a, b) => (b.popularity ?? 3.5) - (a.popularity ?? 3.5),
   );
-  const groups = clusterSelected(sorted, dayCap);
+  const groups = clusterSelected(sorted, pinCap);
 
   const assignMap = new Map<number, Place[]>();
   for (const fixed of guideFixed) {
@@ -259,7 +266,7 @@ export function distributeSelectedPlaces(
     });
   }
 
-  rebalanceDays(assignMap, targetDays, dayCap);
+  rebalanceDays(assignMap, targetDays, pinCap);
 
   for (const day of selectedDays) {
     if (guideFixed.some((fixed) => fixed.day === day)) continue;

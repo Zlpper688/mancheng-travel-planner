@@ -9,6 +9,7 @@ import {
   TRANSPORT_OPTIONS,
 } from "@/lib/constants";
 import { EXPERIENCE_OPTIONS } from "@/lib/plan/experience-options";
+import { experiencesForCity, stylesForCity } from "@/lib/city-options";
 import { todayISOLocal } from "@/lib/geo";
 import { getHoliday, isWeekend } from "@/lib/holidays";
 import type {
@@ -187,6 +188,9 @@ export default function SetupPanel({
   onGuideApply,
   onGuideClear,
 }: SetupPanelProps) {
+  // 内陆城市不出现「环海漫游」、也没有「海边 / 坐船」可勾（与三步页同一口径）。
+  const styleOptions = stylesForCity(city.name);
+  const experienceOptions = experiencesForCity(city.name);
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
   const guided = guideStep !== null;
@@ -351,7 +355,7 @@ export default function SetupPanel({
             <span>最多 3 个 · 已选 {styles.length}</span>
           </p>
           <div className="grid grid-cols-2 gap-1.5">
-            {STYLES.map((style) => {
+            {styleOptions.map((style) => {
               const active = styles.includes(style.id);
               return (
                 <button
@@ -398,7 +402,7 @@ export default function SetupPanel({
             <span>最多 3 个 · 已选 {experiences.length}</span>
           </p>
           <div className="flex flex-wrap gap-1.5">
-            {EXPERIENCE_OPTIONS.map((option) => {
+            {experienceOptions.map((option) => {
               const active = experiences.includes(option.id);
               return (
                 <button
