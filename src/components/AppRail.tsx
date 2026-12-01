@@ -42,7 +42,7 @@ const PRIMARY: RailEntry[] = [
 ];
 
 const RAIL_ITEM =
-  "relative flex w-14 flex-col items-center gap-[3px] rounded-[10px] px-0 pb-1 pt-1.5 text-meta leading-[1.2] transition";
+  "relative flex w-14 flex-col items-center gap-[3px] rounded-lg px-0 pb-1 pt-1.5 text-meta leading-[1.2] transition";
 
 export default function AppRail({
   view,
@@ -68,7 +68,7 @@ export default function AppRail({
       <Link
         href="/"
         title="漫城 · 回首页"
-        className="mb-3 grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-accent font-serif text-h3 text-paper"
+        className="mb-3 grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent font-serif text-h3 text-paper"
       >
         漫
         <span className="sr-only">漫城</span>

@@ -299,7 +299,7 @@ function DayTimeline({
       />
 
       <div className="relative flex gap-3 pb-1">
-        <span className="z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-jade text-paper shadow-[0_8px_18px_-10px_rgba(47,106,82,0.8)]">
+        <span className="z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-jade text-paper shadow-soft">
           <Icon name="home" size={14} />
         </span>
         <div className="min-w-0 pt-1">
@@ -329,7 +329,7 @@ function DayTimeline({
             ) : null}
             <div className="relative flex gap-3 pb-1.5">
               <span
-                className="z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-micro font-semibold text-paper shadow-[0_8px_18px_-12px_rgba(35,42,36,0.7)]"
+                className="z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-micro font-semibold text-paper shadow-soft"
                 style={{ background: day.color }}
               >
                 {stop.flexible ? (
@@ -452,7 +452,7 @@ function DayCard({
     <button
       type="button"
       onClick={onClick}
-      className="w-full rounded-2xl border border-line/80 bg-card p-3.5 text-left transition hover:border-ink/20 hover:shadow-[0_18px_40px_-32px_rgba(35,42,36,0.55)]"
+      className="w-full rounded-2xl border border-line/80 bg-card p-3.5 text-left transition hover:border-ink/20 hover:shadow-soft"
     >
       <div className="flex gap-3">
         <span
@@ -710,7 +710,7 @@ export default function PlanPanel({
     plan?.lodging?.bases.find((base) => base.role === "main")?.name ?? hotelName;
 
   return (
-    <section className="overflow-hidden rounded-[26px] border border-line/70 bg-card/88 shadow-soft backdrop-blur-sm">
+    <section className="overflow-hidden rounded-3xl border border-line/70 bg-card/88 shadow-soft backdrop-blur-sm">
       <div className="border-b border-line/60 px-4 pt-4 sm:px-5">
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">

@@ -177,7 +177,7 @@ function GuideDay({
       <header className="border-b border-line/50 bg-paper/45 px-3.5 py-3.5 sm:px-4">
         <div className="flex flex-wrap items-start gap-3">
           <span
-            className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-full text-paper shadow-[0_8px_18px_-12px_rgba(35,42,36,0.7)]"
+            className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-full text-paper shadow-soft"
             style={{ background: day.color }}
           >
             <span className="text-micro tracking-[0.16em] opacity-75">DAY</span>
@@ -415,7 +415,7 @@ function GuideStopCard({
         }
       }}
       className={cn(
-        "group cursor-pointer overflow-hidden rounded-xl border border-line/60 bg-paper/25 text-left transition hover:border-ink/20 hover:bg-card hover:shadow-[0_14px_30px_-26px_rgba(35,42,36,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45",
+        "group cursor-pointer overflow-hidden rounded-xl border border-line/60 bg-paper/25 text-left transition hover:border-ink/20 hover:bg-card hover:shadow-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45",
         lead && "sm:col-span-2 sm:grid sm:grid-cols-[1.1fr_1fr]",
         hero && !active && "border-amber/40",
         active && "border-accent/55 bg-card ring-1 ring-accent/20",
@@ -436,7 +436,7 @@ function GuideStopCard({
           className={lead ? "sm:h-full sm:min-h-[232px]" : undefined}
         />
         <span
-          className="absolute left-2 top-2 inline-flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 text-micro font-semibold text-paper shadow-[0_6px_14px_-8px_rgba(35,42,36,0.8)]"
+          className="absolute left-2 top-2 inline-flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 text-micro font-semibold text-paper shadow-soft"
           style={{ background: day.color }}
         >
           {number}

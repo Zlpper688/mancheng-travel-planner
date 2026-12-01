@@ -223,7 +223,7 @@ export default function SetupPanel({
   const advancedSummary = `${farLabel} · ${transportSummary} · ${BUDGET_TIERS[budgetTier].label} · ${adults} 成人${children ? ` ${children} 儿童` : ""}${seniors ? ` ${seniors} 老人` : ""}`;
 
   return (
-    <div className="space-y-5 rounded-[26px] border border-line/70 bg-card/60 p-4 shadow-soft backdrop-blur-sm sm:p-5">
+    <div className="space-y-5 rounded-3xl border border-line/70 bg-card/60 p-4 shadow-soft backdrop-blur-sm sm:p-5">
       {guideStep !== null ? (
         <GuideBar step={guideStep} onStep={onGuideStep} onDone={onGuideDone} />
       ) : null}

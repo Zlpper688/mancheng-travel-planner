@@ -105,7 +105,7 @@ function WeatherChart({
                       : ""
                   }${entry?.temp !== undefined ? ` · ${entry.temp.toFixed(1)}°C` : ""}`}
                   className={cn(
-                    "flex-1 rounded-t-[2px]",
+                    "flex-1 rounded-t-sm",
                     mm >= 0.2
                       ? "bg-[#5b7ba6]"
                       : wet

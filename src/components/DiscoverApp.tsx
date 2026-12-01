@@ -404,7 +404,7 @@ export default function DiscoverApp() {
           <div className="absolute inset-0 overflow-hidden">
             <div className="absolute -right-16 top-[18%] h-[44vh] w-[44vh] rounded-full border border-white/15 bg-white/10 blur-[1px]" />
             <div className="absolute -left-[20%] top-[30%] h-[55vh] w-[55vh] rounded-full border border-white/15 bg-black/5" />
-            <div className="absolute -bottom-[14%] left-1/2 h-[48vh] w-[130vw] -translate-x-1/2 rotate-[-8deg] rounded-[50%] border-t border-white/20 bg-black/10 blur-[1px]" />
+            <div className="absolute -bottom-[14%] left-1/2 h-[48vh] w-[130vw] -translate-x-1/2 rotate-[-8deg] rounded-full border-t border-white/20 bg-black/10 blur-[1px]" />
             <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/5 to-black/75" />
             <div className="absolute inset-y-0 right-0 w-28 bg-gradient-to-l from-black/25 to-transparent" />
           </div>
@@ -633,7 +633,7 @@ export default function DiscoverApp() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="pool-title"
-            className="max-h-[78dvh] w-full max-w-md overflow-hidden rounded-t-[24px] bg-[#fffdf8] text-[#243129] shadow-2xl sm:rounded-[24px]"
+            className="max-h-[78dvh] w-full max-w-md overflow-hidden rounded-t-3xl bg-[#fffdf8] text-[#243129] shadow-lift sm:rounded-3xl"
           >
             <header className="flex items-center justify-between border-b border-[#243129]/10 px-5 py-4">
               <div>

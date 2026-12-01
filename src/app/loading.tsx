@@ -8,9 +8,9 @@
 export default function Loading() {
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-[1440px] gap-3 px-3 py-3">
-      <div className="hidden w-[280px] shrink-0 animate-pulse rounded-[26px] border border-line/70 bg-paper-deep lg:block" />
-      <div className="min-w-0 flex-1 animate-pulse rounded-[26px] border border-line/70 bg-paper-deep" />
-      <div className="hidden w-[380px] shrink-0 animate-pulse rounded-[26px] border border-line/70 bg-paper-deep xl:block" />
+      <div className="hidden w-[280px] shrink-0 animate-pulse rounded-3xl border border-line/70 bg-paper-deep lg:block" />
+      <div className="min-w-0 flex-1 animate-pulse rounded-3xl border border-line/70 bg-paper-deep" />
+      <div className="hidden w-[380px] shrink-0 animate-pulse rounded-3xl border border-line/70 bg-paper-deep xl:block" />
       <span className="sr-only">正在打开漫城工作台</span>
     </div>
   );

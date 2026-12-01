@@ -55,7 +55,7 @@ export default function StopRow({
         }
       }}
       className={cn(
-        "group w-full cursor-pointer rounded-xl border border-line/60 bg-card px-3.5 py-3 text-left transition hover:border-ink/20 hover:shadow-[0_10px_24px_-20px_rgba(35,42,36,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40",
+        "group w-full cursor-pointer rounded-xl border border-line/60 bg-card px-3.5 py-3 text-left transition hover:border-ink/20 hover:shadow-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40",
         hero && !active && "border-amber/40 bg-amber-soft/15",
         locked && !active && "border-jade/45 ring-1 ring-jade/15",
         active && "border-accent/55 bg-accent-soft/20 ring-1 ring-accent/20",
@@ -65,7 +65,7 @@ export default function StopRow({
         <span
           className={cn(
             "flex h-6 w-6 shrink-0 items-center justify-center text-micro font-semibold text-paper",
-            meal ? "rotate-45 rounded-[6px]" : "rounded-full",
+            meal ? "rotate-45 rounded-sm" : "rounded-full",
           )}
           style={{ background: day.color }}
         >

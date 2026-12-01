@@ -676,9 +676,9 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
 
       <section
         className={cn(
-          "absolute inset-x-0 bottom-0 z-30 flex flex-col overflow-hidden rounded-t-[26px] border border-line/70 bg-card/94 shadow-lift backdrop-blur-md transition-[height] duration-300",
+          "absolute inset-x-0 bottom-0 z-30 flex flex-col overflow-hidden rounded-t-3xl border border-line/70 bg-card/94 shadow-lift backdrop-blur-md transition-[height] duration-300",
           sheetOpen ? "h-[62dvh]" : "h-[88px]",
-          "lg:inset-y-4 lg:left-4 lg:right-auto lg:h-auto lg:w-[408px] lg:rounded-[26px]",
+          "lg:inset-y-4 lg:left-4 lg:right-auto lg:h-auto lg:w-[408px] lg:rounded-3xl",
         )}
       >
         <div className="flex items-center gap-2 border-b border-line/60 px-4 py-3">
