@@ -3,7 +3,7 @@
 /**
  * 城市与酒店的选择器。
  *
- * 原本这两块写在 SetupPanel 里（侧栏抽屉用），现在「开始安排」的三步页也要用同一套，
+ * 原本这两块写在 SetupPanel 里（侧栏抽屉用），现在「开始安排」那一页也要用同一套，
  * 所以抽出来：逻辑（搜索防抖、错误兜底、地图点选）只写一遍，外观由 variant 决定。
  *
  * 关键约束：这里只管「选了什么」，不管「选了之后排不排线」——排线时机由外层控制，
@@ -144,7 +144,7 @@ export function CityPicker({
                 type="button"
                 onClick={() => onChange(option)}
                 className={cn(
-                  "group flex flex-col items-start rounded-2xl border px-3.5 py-3 text-left transition",
+                  "group flex flex-col items-start rounded-2xl border px-3 py-2.5 text-left transition",
                   active
                     ? "border-ink bg-ink text-paper shadow-lift"
                     : "border-line bg-card/70 text-ink hover:border-ink/30 hover:bg-card",
@@ -155,7 +155,7 @@ export function CityPicker({
                 </span>
                 <span
                   className={cn(
-                    "mt-1.5 line-clamp-1 text-micro",
+                    "mt-1 line-clamp-1 text-micro",
                     active ? "text-paper/65" : "text-ink-faint",
                   )}
                 >
@@ -221,6 +221,7 @@ export function HotelPicker({
   onUndecided,
   picking,
   onTogglePick,
+  canPickOnMap = true,
 }: {
   city: CityOption;
   hotel: Place | null;
@@ -228,6 +229,14 @@ export function HotelPicker({
   onUndecided: () => void;
   picking: boolean;
   onTogglePick: () => void;
+  /**
+   * 这个选择器有没有地图可点。
+   *
+   * 「开始安排」是一整页，页面上没有地图；那儿如果还摆一个「在地图上点选酒店」，
+   * 点下去只是把 picking 置真，屏幕上什么也不会发生——正是复诊里「点了没反应」
+   * 的那类按钮。没有地图的场合置 false，换成一句说清去哪儿点的实话。
+   */
+  canPickOnMap?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Place[]>([]);
@@ -334,19 +343,25 @@ export function HotelPicker({
         </button>
       ) : null}
 
-      <button
-        type="button"
-        onClick={onTogglePick}
-        className={cn(
-          "flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed px-3 py-2.5 text-micro transition",
-          picking
-            ? "border-accent bg-accent-soft/70 text-accent-deep"
-            : "border-line text-ink-soft hover:border-ink/30 hover:text-ink",
-        )}
-      >
-        <Icon name="map-pin" size={13} />
-        {picking ? "请在地图上点击位置 · 再点一次取消" : "在地图上点选酒店"}
-      </button>
+      {canPickOnMap ? (
+        <button
+          type="button"
+          onClick={onTogglePick}
+          className={cn(
+            "flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed px-3 py-2.5 text-micro transition",
+            picking
+              ? "border-accent bg-accent-soft/70 text-accent-deep"
+              : "border-line text-ink-soft hover:border-ink/30 hover:text-ink",
+          )}
+        >
+          <Icon name="map-pin" size={13} />
+          {picking ? "请在地图上点击位置 · 再点一次取消" : "在地图上点选酒店"}
+        </button>
+      ) : (
+        <p className="px-1 text-micro leading-relaxed text-ink-faint">
+          地图点选在生成后的「逐日」页可用；这里先按名字搜，或直接跳过让引擎推荐片区。
+        </p>
+      )}
 
       <div className="relative">
         <Icon

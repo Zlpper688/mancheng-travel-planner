@@ -28,6 +28,13 @@ interface RailEntry {
   needsPlan?: boolean;
 }
 
+/**
+ * 顺序即语义：概览（开始安排 / 总览）→ 图鉴（选点，排线**前**的动作）
+ * → 逐日 / 待办 / 诊断（排线**后**的结果页）。
+ *
+ * 复诊指出图鉴原来夹在「概览、逐日」两个结果页中间，而它其实是排线之前要做的事——
+ * 于是把它提到第 2 位：还没生成时，视线就是「先选点、再出结果」。
+ */
 const PRIMARY: RailEntry[] = [
   {
     id: "overview",
@@ -35,8 +42,8 @@ const PRIMARY: RailEntry[] = [
     icon: "layout",
     hint: "整趟行程：每天的样子、两版对比、行前待办、必去点覆盖、住哪、预算",
   },
-  { id: "workspace", label: "逐日", icon: "list", hint: "一天的时间轴 + 地图 + 站点细节", needsPlan: true },
   { id: "catalog", label: "图鉴", icon: "compass", hint: "这座城有哪些地方值得去，选好再排" },
+  { id: "workspace", label: "逐日", icon: "list", hint: "一天的时间轴 + 地图 + 站点细节", needsPlan: true },
   { id: "todo", label: "待办", icon: "checklist", hint: "行前要订的票、要预约的馆、要带的证件", needsPlan: true },
   { id: "health", label: "诊断", icon: "activity", hint: "引擎体检：哪里不合常理、为什么这么排", needsPlan: true },
 ];
@@ -49,11 +56,14 @@ export default function AppRail({
   onView,
   hasPlan,
   accent,
+  pickedCount = 0,
   onPrefs,
 }: {
   view: AppView;
   onView: (view: AppView) => void;
   hasPlan: boolean;
+  /** 图鉴里已经勾选的点数，挂在「图鉴」上做角标——不这么标，用户根本想不起来还有这一步。 */
+  pickedCount?: number;
   /** 当前那一天的线路色，用作选中项的指示条（设计稿里跟日期走）。 */
   accent?: string;
   /** 打开「调整偏好」抽屉：xl 以上这一栏是唯一入口，偏好面板默认收起来。 */
@@ -106,6 +116,18 @@ export default function AppRail({
             ) : null}
             <Icon name={item.icon} size={20} strokeWidth={1.7} />
             <span>{item.label}</span>
+            {item.id === "catalog" ? (
+              pickedCount > 0 ? (
+                <span className="absolute right-0.5 top-0.5 min-w-[16px] rounded-full bg-accent px-1 text-center text-micro leading-[14px] text-white">
+                  {pickedCount}
+                </span>
+              ) : (
+                <span
+                  aria-hidden
+                  className="absolute right-1.5 top-2 h-1.5 w-1.5 rounded-full bg-accent/80"
+                />
+              )
+            ) : null}
           </button>
         );
       })}

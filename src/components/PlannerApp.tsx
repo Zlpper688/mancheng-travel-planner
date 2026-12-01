@@ -54,12 +54,13 @@ import SetupPanel from "./SetupPanel";
 import SetupFlow from "./setup/SetupFlow";
 import { cn } from "./ui";
 
-/** 窄屏视图切换的唯一清单：与 AppRail 的 PRIMARY 同一组五个视图。
- *  两个字是刻意的——五个胶囊要在一行 390px 内放下，长了就得折行或滚动。 */
+/** 窄屏视图切换的唯一清单：与 AppRail 的 PRIMARY 同一组五个视图、同一顺序。
+ *  两个字是刻意的——五个胶囊要在一行 390px 内放下，长了就得折行或滚动。
+ *  图鉴排在第 2 位：它是排线**前**的选点动作，不该夹在结果页中间。 */
 const NAV_ITEMS: { id: AppView; label: string; icon: string }[] = [
   { id: "overview", label: "概览", icon: "route" },
-  { id: "workspace", label: "逐日", icon: "calendar" },
   { id: "catalog", label: "图鉴", icon: "compass" },
+  { id: "workspace", label: "逐日", icon: "calendar" },
   { id: "todo", label: "待办", icon: "checklist" },
   { id: "health", label: "诊断", icon: "activity" },
 ];
@@ -216,8 +217,7 @@ export default function PlannerApp({
   const [selectedPlaces, setSelectedPlaces] = useState<Place[]>([]);
 
   const [plan, setPlan] = useState<PlanResult | null>(null);
-  /** 首次 3 步向导：1 选目的地 → 2 调玩法 → 3 生成。null 表示不再引导。 */
-  const [guideStep, setGuideStep] = useState<1 | 2 | 3 | null>(null);
+  /** 2026-12-01：三步向导已并成一页（见 SetupFlow 顶部注释），这里不再有 guideStep。 */
   const [loading, setLoading] = useState(false);
   const [reverseLoading, setReverseLoading] = useState(false);
   const [error, setError] = useState<{ message: string; hint?: string } | null>(
@@ -431,18 +431,17 @@ export default function PlannerApp({
   }
 
   function finishGuide() {
-    setGuideStep(null);
     markGuideDone();
   }
 
   /** 还没有行程时，改偏好只落到本地状态——选个城市就立刻排线的话，
-   *  三步设置会被结果页顶掉，用户反而没机会把城市和日期填完。
-   *  `step` 是 SetupFlow 的当前步，第一版生成后才会走到自动重排。 */
+   *  设置页会被结果页顶掉，用户反而没机会把城市和日期填完。
+   *  第一版生成后，改任何一项才会自动重排。 */
   function commitChange(
     overrides: PlanOverrides = {},
     options: { force?: boolean } = {},
   ) {
-    // 还没排过行程时，改偏好只落状态、不立刻排线（三步页的三件事还没选完）。
+    // 还没排过行程时，改偏好只落状态、不立刻排线（开始安排页还没点「直接排」）。
     // 但「用这些景点安排路线」「导入攻略」这类明确的动作必须放行——
     // 否则第一次来的人在图鉴勾完点，按钮点下去毫无反应。
     if (!plan && !options.force) return;
@@ -579,10 +578,10 @@ export default function PlannerApp({
         ? null
         : decodeRecipe(window.location.search, defaultRecipe(initialDate));
     if (!shared) {
-      // 地址栏里没有上一版的参数 → 先走三步设置。
+      // 地址栏里没有上一版的参数 → 停在「开始安排」那一页。
       // 这里以前是 `void requestPlan()`：打开就用默认值（厦门 / 今天 / 适中）排一版，
       // 用户看到的是一份没人选过的行程，还以为城市和日期是写死的。
-      setGuideStep(1);
+      // 2026-12-01：那页现在只问城市和天数，不再有 step 状态要设。
       return;
     }
     if (!guideDone()) markGuideDone();
@@ -1106,6 +1105,7 @@ export default function PlannerApp({
         onView={handleViewChange}
         hasPlan={Boolean(plan)}
         accent={dayOfPlan?.color}
+        pickedCount={selectedPlaces.length}
         onPrefs={() => setPrefsOpen((open) => !open)}
       />
       <div className="min-w-0 flex-1">
@@ -1135,10 +1135,21 @@ export default function PlannerApp({
             {target === "setup" ? (
               <>
                 <h1 className="flex min-w-0 items-baseline gap-2 font-serif text-h3 leading-none tracking-[0.06em] text-ink">
-                  <span className="truncate">定好这座城的三件事</span>
+                  <span className="truncate">定个城市，先看一版</span>
                 </h1>
                 <p className="mt-1.5 truncate text-micro text-ink-faint">
-                  城市 · 日期 · 玩法 · 然后生成第一版
+                  城市 · 天数 → 直接出结果，细节生成后再调
+                </p>
+              </>
+            ) : !plan ? (
+              /* 还没生成、但人在图鉴里挑点。原来这里写「我的行程 · 厦门 · 3日」——
+                 一份还不存在的行程，等于在页头撒谎。 */
+              <>
+                <h1 className="flex min-w-0 items-baseline gap-2 font-serif text-h3 leading-none tracking-[0.06em] text-ink">
+                  <span className="truncate">还没排 · 先挑地方</span>
+                </h1>
+                <p className="mt-1.5 truncate text-micro text-ink-faint">
+                  {city.name} · 已挑 {selectedPlaces.length} 处 · 挑完回「概览」直接排
                 </p>
               </>
             ) : (
@@ -1241,9 +1252,10 @@ export default function PlannerApp({
 
       <main className="mx-auto w-full max-w-[1560px] px-3 pb-24 pt-3 sm:px-4 lg:px-6 lg:pb-8">
         {/*
-          没有行程时，主页面之前先过三步设置（去哪 / 怎么玩 / 确认）。
+          没有行程时，主页面之前先过「开始安排」：只问城市和天数，直接出结果。
           以前这里是一张「生成行程」的卡：城市、日期、节奏都用默认值，
-          用户打开链接会以为「在厦门、今天出发」是写死的。设置入口原本只在竖栏最底下。
+          用户打开链接会以为「在厦门、今天出发」是写死的。设置入口原本只在竖栏最底下；
+          2026-12-01 之前是三步向导，复诊实测「要回答 8 个问题才看到结果」，故并成一页。
         */}
         {target === "setup" ? (
           <SetupFlow
@@ -1264,9 +1276,8 @@ export default function PlannerApp({
             picking={picking}
             liveData={liveData}
             fixedCount={fixedPlaces.length}
+            selectedPlaces={selectedPlaces}
             guideResetKey={guideResetKey}
-            step={guideStep ?? 1}
-            onStep={setGuideStep}
             onCityChange={handleCityChange}
             onHotelChange={handleHotelChange}
             onHotelUndecided={handleHotelUndecided}
@@ -1352,9 +1363,6 @@ export default function PlannerApp({
                 picking={picking}
                 liveData={liveData}
                 hasPlan={Boolean(plan)}
-                guideStep={null}
-                onGuideStep={setGuideStep}
-                onGuideDone={finishGuide}
                 fixedCount={fixedPlaces.length}
                 guideResetKey={guideResetKey}
                 onCityChange={handleCityChange}

@@ -23,7 +23,7 @@ import { cn } from "../ui";
  * 这些都由 scripts/check-ui.mjs 与 check-type.mjs 守着。
  */
 
-type ButtonVariant = "primary" | "secondary" | "ghost";
+type ButtonVariant = "primary" | "secondary" | "ghost" | "jade" | "jadeSoft";
 type ButtonSize = "sm" | "md" | "lg";
 
 const BUTTON_BASE =
@@ -32,6 +32,18 @@ const BUTTON_BASE =
 const BUTTON_VARIANT: Record<ButtonVariant, string> = {
   primary:
     "bg-accent text-white shadow-soft hover:bg-accent-deep active:translate-y-px",
+  /**
+   * 第二个实心动作，用在「和主按钮并排、但语义不同」的入口上——
+   * 例如开始安排页的「打开图鉴」。都用 accent 会让两个按钮抢同一件事，
+   * 所以图鉴走青（jade），「直接排」走绿（accent）。
+   *
+   * jadeSoft 是它的弱化版（底部操作条那种常驻入口），不要用 className 覆盖
+   * secondary 的颜色——两套 bg 撞在同一个元素上，最后谁赢取决于 Tailwind 的
+   * 生成顺序，不是类名顺序。
+   */
+  jade: "bg-jade text-white shadow-soft hover:opacity-90 active:translate-y-px",
+  jadeSoft:
+    "border border-jade/45 bg-jade-soft/50 text-jade hover:border-jade hover:bg-jade-soft",
   secondary:
     "border border-line bg-card text-ink hover:border-ink/30 hover:bg-card/80",
   ghost: "text-ink-soft hover:bg-ink/5 hover:text-ink",
