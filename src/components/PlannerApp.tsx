@@ -54,6 +54,16 @@ import SetupPanel from "./SetupPanel";
 import SetupFlow from "./setup/SetupFlow";
 import { cn } from "./ui";
 
+/** 窄屏视图切换的唯一清单：与 AppRail 的 PRIMARY 同一组五个视图。
+ *  两个字是刻意的——五个胶囊要在一行 390px 内放下，长了就得折行或滚动。 */
+const NAV_ITEMS: { id: AppView; label: string; icon: string }[] = [
+  { id: "overview", label: "概览", icon: "route" },
+  { id: "workspace", label: "逐日", icon: "calendar" },
+  { id: "catalog", label: "图鉴", icon: "compass" },
+  { id: "todo", label: "待办", icon: "checklist" },
+  { id: "health", label: "诊断", icon: "activity" },
+];
+
 const MapView = dynamic(() => import("./MapView"), {
   ssr: false,
   loading: () => (
@@ -1373,7 +1383,9 @@ export default function PlannerApp({
             id="trip-map"
             className={cn(
               cn(
-                "h-[50vh] min-h-[340px] max-h-[560px] scroll-mt-[62px] lg:order-none lg:col-start-2 lg:row-start-1 lg:h-[460px] lg:max-h-none xl:sticky xl:top-[68px] xl:col-start-2 xl:h-[calc(100vh-84px)]",
+                // 手机上一屏就 844px，地图原来占 50vh + 340px 下限，
+                // 一进页面先看到半屏地图、内容要往下滚才露头。压到 38vh。
+                "h-[38vh] min-h-[280px] max-h-[560px] scroll-mt-[62px] lg:order-none lg:col-start-2 lg:row-start-1 lg:h-[460px] lg:max-h-none xl:sticky xl:top-[68px] xl:col-start-2 xl:h-[calc(100vh-84px)]",
                 "order-1",
                 immersive ? "hidden" : "",
               ),
@@ -1406,70 +1418,49 @@ export default function PlannerApp({
               ),
             )}
           >
-            {/* 窄屏（<xl）没有竖栏，视图切换留在这儿；xl 以上交给 AppRail。 */}
-            <div className="mb-2 flex w-fit items-center gap-1 rounded-full border border-line/70 bg-card/70 p-1 xl:hidden">
-              <button
-                type="button"
-                onClick={() => handleViewChange("overview")}
-                className={cn(
-                  "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-micro transition",
-                  view === "overview"
-                    ? "bg-ink text-paper shadow-soft"
-                    : "text-ink-soft hover:text-ink",
-                )}
-              >
-                <Icon name="route" size={12} />
-                行程概览
-              </button>
-              <button
-                type="button"
-                onClick={() => handleViewChange("workspace")}
-                className={cn(
-                  "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-micro transition",
-                  view === "workspace"
-                    ? "bg-ink text-paper shadow-soft"
-                    : "text-ink-soft hover:text-ink",
-                )}
-              >
-                <Icon name="calendar" size={12} />
-                逐日工作台
-              </button>
-              <button
-                type="button"
-                onClick={() => handleViewChange("catalog")}
-                className={cn(
-                  "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-micro transition",
-                  view === "catalog"
-                    ? "bg-ink text-paper shadow-soft"
-                    : "text-ink-soft hover:text-ink",
-                )}
-              >
-                <Icon name="compass" size={12} />
-                景点图鉴
-                {selectedPlaces.length ? (
-                  <span
+            {/* 窄屏（<xl）没有竖栏，视图切换留在这儿；xl 以上交给 AppRail。
+                2026-12-01：原来只有概览 / 逐日 / 图鉴三个，待办与诊断在手机上
+                根本没有入口（复诊 B：手机没有待办/诊断）。现在五个视图全在，
+                用同一份 NAV_ITEMS 渲染，标签缩短到两个字以便一行放下；
+                更窄的屏幕横向滚动，不再折成两行。 */}
+            <div
+              className="-mx-1 mb-2 flex items-center gap-1 overflow-x-auto rounded-full border border-line/70 bg-card/70 p-1 xl:hidden"
+              style={{ scrollbarWidth: "none" }}
+            >
+              {NAV_ITEMS.map((item) => {
+                const active = view === item.id;
+                // 图鉴只在这里显示「已选 N」：全城总数在 390px 宽的胶囊排里
+                // 会把「诊断」挤出屏幕，而那个数字在图鉴页标题下本来就有。
+                const badge =
+                  item.id === "catalog" && selectedPlaces.length
+                    ? `已选 ${selectedPlaces.length}`
+                    : null;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleViewChange(item.id)}
+                    aria-current={active ? "page" : undefined}
                     className={cn(
-                      "rounded-full px-1.5 py-0.5 text-micro leading-none",
-                      view === "catalog"
-                        ? "bg-paper/20 text-paper"
-                        : "bg-accent text-paper",
+                      "flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-meta transition",
+                      active ? "bg-ink text-paper" : "text-ink-soft hover:bg-ink/5 hover:text-ink",
                     )}
                   >
-                    已选 {selectedPlaces.length}
-                  </span>
-                ) : catalog ? (
-                  <span
-                    className={cn(
-                      "rounded-full px-1.5 py-0.5 text-micro leading-none",
-                      view === "catalog"
-                        ? "bg-paper/20 text-paper"
-                        : "bg-paper-deep text-ink-faint",
-                    )}
-                  >
-                    {catalog.total}
-                  </span>
-                ) : null}
-              </button>
+                    <Icon name={item.icon} size={13} />
+                    {item.label}
+                    {badge ? (
+                      <span
+                        className={cn(
+                          "rounded-full px-1.5 py-0.5 text-micro leading-none",
+                          active ? "bg-paper/20 text-paper" : "bg-accent text-paper",
+                        )}
+                      >
+                        {badge}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
             </div>
 
             {/*

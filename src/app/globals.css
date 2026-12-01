@@ -22,6 +22,10 @@
   --color-jade-soft: #e0f0f2;
   --color-amber: #8a5200;
   --color-amber-soft: #fff3dc;
+  /* 硬伤色。以前是 4 处手写的 #b3261e / #fdecea，散在诊断页和逐日页里，
+     改一次色要全文搜。现在是一个令牌，语义是「这条走不通」，不是「品牌红」。 */
+  --color-danger: #b3261e;
+  --color-danger-soft: #fdecea;
   --font-sans: "Barlow", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "ZCOOL QingKe HuangYou", "Barlow", "PingFang SC", "Microsoft YaHei", ui-sans-serif, sans-serif;
   --shadow-soft: 0 12px 32px -18px rgb(21 32 28 / 0.2);
