@@ -36,7 +36,7 @@ const SIZE_TOKENS = new Set([
 const COLOR_TOKENS = new Set([
   "ink", "ink-soft", "ink-faint", "paper", "paper-deep", "card", "line",
   "accent", "accent-deep", "accent-soft", "jade", "jade-soft", "amber",
-  "amber-soft", "white", "black", "transparent", "current", "inherit",
+  "amber-soft", "danger", "danger-soft", "white", "black", "transparent", "current", "inherit",
 ]);
 const OTHER_TEXT = new Set([
   "left", "center", "right", "justify", "start", "end", "balance", "pretty",

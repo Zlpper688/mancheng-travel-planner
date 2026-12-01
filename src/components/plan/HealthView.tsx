@@ -12,6 +12,11 @@
  *
  * 不写「按时走完 93%」这类数字：本项目没有按时完成率的统计模型，
  * 造一个百分比出来只会让人以为有依据。
+ *
+ * 2026-12-01：排版与容器全部换成 ui/primitives（Section / Metric / Features /
+ * Notice / Facts），并把手写的 #b3261e 换成 --color-danger 令牌。
+ * 这一页原先自己实现了一套「带边框的卡片 + 大数字 + 键值行」，
+ * 与概览页的卡片差 2px 内距、标题差 2px 字号——并排看就是两种产品。
  */
 import {
   HARD_CEIL_MIN,
@@ -25,6 +30,7 @@ import {
 import type { PlanResponse, PlanResult } from "@/lib/types";
 import { Icon } from "../Icon";
 import { cn } from "../ui";
+import { Facts, Metric, Notice, Section } from "../ui/primitives";
 
 const CODE_LABEL: Record<string, string> = {
   DAY_START_LATE: "出门太晚",
@@ -72,26 +78,6 @@ export default function HealthView({
     }
   }
 
-  const counter = (
-    value: string,
-    label: string,
-    note: string,
-    tone: "ok" | "warn" | "bad",
-  ) => (
-    <div className="rounded-2xl border border-line bg-card p-3.5">
-      <p
-        className={cn(
-          "tnum font-serif text-display leading-[1.15]",
-          tone === "bad" ? "text-[#b3261e]" : tone === "warn" ? "text-amber" : "text-accent",
-        )}
-      >
-        {value}
-      </p>
-      <p className="mt-1 text-meta font-medium text-ink">{label}</p>
-      <p className="mt-0.5 text-micro leading-relaxed text-ink-faint">{note}</p>
-    </div>
-  );
-
   return (
     <div className="mx-auto max-w-[1180px]">
       <header className="border-b border-line pb-4">
@@ -114,62 +100,67 @@ export default function HealthView({
       </header>
 
       <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
-        {counter(
-          String(errors.length),
-          "走不通的地方",
-          "不该出现在任何真实行程里：时间倒挂、跨午夜回店、同一天排重。",
-          errors.length ? "bad" : "ok",
-        )}
-        {counter(
-          String(warns.length),
-          "不太合理",
-          "不典型但能接受：收工早、午饭偏晚、连着同类景点。会说出来，不强改。",
-          warns.length ? "warn" : "ok",
-        )}
-        {counter(
-          coverage ? `${coverage.covered.length}/${coverage.total}` : "—",
-          "必去点覆盖",
-          coverage
-            ? "本地知识库里的必去点，排进去了几个。没排进去的在概览页的必去清单里逐条写了原因。"
-            : "这座城市还没有本地知识库，不做必去点统计，也不假装做过。",
-          coverage && coverage.missing.length ? "warn" : "ok",
-        )}
+        <Metric
+          value={errors.length}
+          label="走不通的地方"
+          note="不该出现在任何真实行程里：时间倒挂、跨午夜回店、同一天排重。"
+          tone={errors.length ? "danger" : "ok"}
+        />
+        <Metric
+          value={warns.length}
+          label="不太合理"
+          note="不典型但能接受：收工早、午饭偏晚、连着同类景点。会说出来，不强改。"
+          tone={warns.length ? "warn" : "ok"}
+        />
+        <Metric
+          value={coverage ? `${coverage.covered.length}/${coverage.total}` : "—"}
+          label="必去点覆盖"
+          note={
+            coverage
+              ? "本地知识库里的必去点，排进去了几个。没排进去的在概览页的必去清单里逐条写了原因。"
+              : "这座城市还没有本地知识库，不做必去点统计，也不假装做过。"
+          }
+          tone={coverage && coverage.missing.length ? "warn" : "ok"}
+        />
       </div>
 
       <div className="mt-3.5 grid gap-3.5 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
-        <section className="rounded-2xl border border-line bg-card p-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="text-h3 font-semibold text-ink">引擎标出的问题</h3>
+        {/* 左栏：问题 → 判定这些问题的尺子。原来「尺子」塞在右栏最底下，
+            左栏只有一张短卡片，页面下半截空着一大片。 */}
+        <div className="space-y-3.5">
+        <Section
+          title="引擎标出的问题"
+          aside={
             <span className="tnum text-micro text-ink-faint">
               {audit ? `共量出 ${issues.length} 条` : "这一版没有体检记录"}
             </span>
-          </div>
-
+          }
+        >
           {!audit ? (
-            <p className="mt-3 rounded-xl border border-dashed border-line px-3 py-3 text-meta leading-relaxed text-ink-faint">
+            <Notice dashed>
               这条行程来自旧缓存或较早的版本，当时体检结论没有随行程返回。
               改一下偏好重排一次，就会有完整的诊断。
-            </p>
+            </Notice>
           ) : issues.length === 0 ? (
-            <div className="mt-3 rounded-xl bg-accent-soft/60 px-3 py-3">
-              <p className="flex items-center gap-1.5 text-meta font-medium text-accent-deep">
-                <Icon name="check" size={14} />
-                这一版没有触发任何一条硬规则
-              </p>
-              <p className="mt-1 text-micro leading-relaxed text-ink-soft">
+            <Notice tone="ok" icon="check">
+              <p className="font-medium text-accent-deep">这一版没有触发任何一条硬规则</p>
+              <p className="mt-1 text-micro leading-relaxed">
                 这不等于「排得好」——尺子只拦离谱的情况。喜不喜欢还要你自己看：
                 逐日页可以锁定中意的点、换掉不喜欢的点。
               </p>
-            </div>
+            </Notice>
           ) : (
-            <ul className="mt-3 divide-y divide-line">
+            <ul className="divide-y divide-line">
               {issues.map((issue, i) => (
-                <li key={`${issue.code}-${issue.day ?? 0}-${i}`} className="flex gap-2.5 py-2.5 first:pt-0">
+                <li
+                  key={`${issue.code}-${issue.day ?? 0}-${i}`}
+                  className="flex gap-2.5 py-2.5 first:pt-0"
+                >
                   <span
                     className={cn(
-                      "mt-0.5 h-fit shrink-0 rounded px-1.5 py-0.5 text-micro font-medium",
+                      "mt-0.5 h-fit shrink-0 rounded-lg px-1.5 py-0.5 text-micro font-medium",
                       issue.severity === "error"
-                        ? "bg-[#fdecea] text-[#b3261e]"
+                        ? "bg-danger-soft text-danger"
                         : "bg-amber-soft text-amber",
                     )}
                   >
@@ -177,7 +168,9 @@ export default function HealthView({
                   </span>
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-baseline gap-x-2 text-meta font-medium text-ink">
-                      {issue.day ? <span className="tnum text-ink-faint">第 {issue.day} 天</span> : null}
+                      {issue.day ? (
+                        <span className="tnum text-ink-faint">第 {issue.day} 天</span>
+                      ) : null}
                       {CODE_LABEL[issue.code] ?? issue.code}
                       <span className="text-micro font-normal text-ink-faint">{issue.detail}</span>
                     </p>
@@ -194,12 +187,37 @@ export default function HealthView({
             现在这一档只报告、不自动改：改法有多种（换点、挪天数、放慢节奏），
             由你定比算法猜更靠谱。要去动手，用竖栏里的「逐日」——锁定 / 换一个 / 移除都在那儿。
           </p>
-        </section>
+        </Section>
+
+        <Section
+          title="尺子长什么样"
+          aside={
+            <span className="text-micro text-ink-faint">阈值与生成器共用同一份</span>
+          }
+        >
+          <Facts
+            items={[
+              { label: "最晚出门", value: hm(LATEST_START.balanced) },
+              { label: "最晚回店", value: hm(HARD_CEIL_MIN) },
+              { label: "午饭最晚坐下", value: hm(LUNCH_LIMIT_MIN) },
+              { label: "单段路程上限", value: `${MAX_LEG_MIN} 分钟` },
+              { label: "一天在途上限", value: `${MAX_DAY_TRAVEL_MIN} 分钟` },
+              { label: "一天跨度上限", value: `${MAX_DAY_SPAN_KM} km` },
+            ]}
+          />
+          <p className="mt-2 flex items-start gap-1.5 text-micro leading-relaxed text-ink-faint">
+            <Icon name="info" size={11} className="mt-0.5 shrink-0" />
+            <span>
+              阈值按「均衡」节奏给出；换成轻松 / 紧凑会按同一套规则放宽或收紧。
+              出现 {errors.length} 条硬伤时，这张表就是它被判定的依据。
+            </span>
+          </p>
+        </Section>
+        </div>
 
         <aside className="space-y-3.5">
-          <section className="rounded-2xl border border-line bg-card p-3.5">
-            <h3 className="text-meta font-semibold text-ink">每一天的指标</h3>
-            <div className="mt-2 space-y-1.5">
+          <Section title="每一天的指标">
+            <div className="space-y-1.5">
               {plan.days.map((day) => {
                 const bad = dayErrors.get(day.index) ?? 0;
                 return (
@@ -213,7 +231,12 @@ export default function HealthView({
                         <b className="tnum shrink-0 font-semibold text-ink">D{day.index}</b>
                         <span className="truncate text-ink-soft">{day.area}</span>
                       </span>
-                      <span className={cn("tnum shrink-0", bad ? "font-semibold text-[#b3261e]" : "text-ink-faint")}>
+                      <span
+                        className={cn(
+                          "tnum shrink-0",
+                          bad ? "font-semibold text-danger" : "text-ink-faint",
+                        )}
+                      >
                         {bad ? `${bad} 条硬伤` : "0 硬伤"}
                       </span>
                     </p>
@@ -229,41 +252,33 @@ export default function HealthView({
             <p className="mt-2 text-micro leading-relaxed text-ink-faint">
               景点数按每档 {band[0]}–{band[1]} 个为参考带；低于这个数记为提醒，不是错误。
             </p>
-          </section>
+          </Section>
 
-          <section className="rounded-2xl border border-line bg-card p-3.5">
-            <h3 className="text-meta font-semibold text-ink">引擎做了什么</h3>
-            <dl className="mt-2 divide-y divide-line text-micro">
-              <div className="flex items-baseline justify-between gap-2 py-1.5">
-                <dt className="text-ink-faint">生成 → 体检 → 修订</dt>
-                <dd className="tnum font-semibold text-ink">
-                  {refine ? `${refine.rounds} 轮` : "旧缓存，无记录"}
-                </dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-2 py-1.5">
-                <dt className="text-ink-faint">修订前的体检问题</dt>
-                <dd className="tnum font-semibold text-ink">
-                  {refine ? `${refine.issueCount} 条` : "—"}
-                </dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-2 py-1.5">
-                <dt className="text-ink-faint">版本</dt>
-                <dd className="font-semibold text-ink">{plan.meta.variant?.label ?? "经典"}</dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-2 py-1.5">
-                <dt className="text-ink-faint">数据源</dt>
-                <dd className="min-w-0 truncate text-right font-medium text-ink" title={plan.meta.sourceNote}>
-                  {plan.meta.sourceNote || plan.meta.source}
-                </dd>
-              </div>
-              {/* 原来藏在「说明」页签最后一行；页签拆成页面后放这里，和体检记录在一起。 */}
-              <div className="flex items-baseline justify-between gap-2 py-1.5">
-                <dt className="text-ink-faint">生成时间</dt>
-                <dd className="tnum font-medium text-ink">
-                  {new Date(plan.meta.generatedAt).toLocaleString("zh-CN", { hour12: false })}
-                </dd>
-              </div>
-            </dl>
+          <Section title="引擎做了什么">
+            <Facts
+              items={[
+                {
+                  label: "生成 → 体检 → 修订",
+                  value: refine ? `${refine.rounds} 轮` : "旧缓存，无记录",
+                },
+                {
+                  label: "修订前的体检问题",
+                  value: refine ? `${refine.issueCount} 条` : "—",
+                },
+                { label: "版本", value: plan.meta.variant?.label ?? "经典" },
+                {
+                  label: "数据源",
+                  value: plan.meta.sourceNote || plan.meta.source,
+                  title: plan.meta.sourceNote,
+                },
+                {
+                  label: "生成时间",
+                  value: new Date(plan.meta.generatedAt).toLocaleString("zh-CN", {
+                    hour12: false,
+                  }),
+                },
+              ]}
+            />
             {refine?.adjustments?.length ? (
               <ul className="mt-2 space-y-1">
                 {refine.adjustments.map((line) => (
@@ -287,41 +302,7 @@ export default function HealthView({
                 </ul>
               </details>
             ) : null}
-          </section>
-
-          <section className="rounded-2xl border border-line bg-card p-3.5">
-            <h3 className="text-meta font-semibold text-ink">尺子长什么样</h3>
-            <ul className="mt-2 space-y-1.5 text-micro text-ink-soft">
-              <li className="flex justify-between gap-2">
-                <span className="text-ink-faint">最晚出门</span>
-                <b className="tnum">{hm(LATEST_START.balanced)}</b>
-              </li>
-              <li className="flex justify-between gap-2">
-                <span className="text-ink-faint">最晚回店</span>
-                <b className="tnum">{hm(HARD_CEIL_MIN)}</b>
-              </li>
-              <li className="flex justify-between gap-2">
-                <span className="text-ink-faint">午饭最晚坐下</span>
-                <b className="tnum">{hm(LUNCH_LIMIT_MIN)}</b>
-              </li>
-              <li className="flex justify-between gap-2">
-                <span className="text-ink-faint">单段路程上限</span>
-                <b className="tnum">{MAX_LEG_MIN} 分钟</b>
-              </li>
-              <li className="flex justify-between gap-2">
-                <span className="text-ink-faint">一天在途上限</span>
-                <b className="tnum">{MAX_DAY_TRAVEL_MIN} 分钟</b>
-              </li>
-              <li className="flex justify-between gap-2">
-                <span className="text-ink-faint">一天跨度上限</span>
-                <b className="tnum">{MAX_DAY_SPAN_KM} km</b>
-              </li>
-            </ul>
-            <p className="mt-2 text-micro leading-relaxed text-ink-faint">
-              阈值按「均衡」节奏给出；换成轻松 / 紧凑会按同一套规则放宽或收紧。
-              出现 {errors.length} 条硬伤时，这张表就是它被判定的依据。
-            </p>
-          </section>
+          </Section>
         </aside>
       </div>
     </div>

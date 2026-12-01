@@ -31,6 +31,7 @@ import { VARIANTS, VARIANT_ORDER, type VariantId } from "@/lib/plan/variants";
 import type { PlanResult, StyleId } from "@/lib/types";
 import { Icon } from "../Icon";
 import { cn } from "../ui";
+import { Button, Chip, Notice, Section } from "../ui/primitives";
 import DayRibbon, { DayRibbonLegend } from "./DayRibbon";
 import VersionSwitch from "./VersionSwitch";
 
@@ -54,72 +55,14 @@ export interface OverviewViewProps {
   onOpenView: (view: "workspace" | "todo" | "health") => void;
 }
 
-function Card({
-  title,
-  aside,
-  children,
-  className,
-}: {
-  title: string;
-  aside?: ReactNode;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <section className={cn("overflow-hidden rounded-2xl border border-line bg-card", className)}>
-      <div className="flex min-h-[46px] flex-wrap items-center gap-x-2 gap-y-1 border-b border-line/70 px-4 py-2.5">
-        <h3 className="font-serif text-h3 leading-none tracking-wide text-ink">{title}</h3>
-        <div className="ml-auto flex flex-wrap items-center gap-2">{aside}</div>
-      </div>
-      <div className="px-4 py-3">{children}</div>
-    </section>
-  );
-}
-
-/** 卡片右上角那个「看全部」的入口。 */
+/** 卡片右上角那个「看全部」的入口。原来是自己写的一颗胶囊按钮，
+ *  与设置页的「次要按钮」不是同一套；现在就是 Button 的 ghost 小号。 */
 function MoreLink({ children, onClick }: { children: ReactNode; onClick: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-micro text-ink-faint transition hover:text-accent"
-    >
+    <Button variant="ghost" size="sm" onClick={onClick}>
       {children}
       <Icon name="chevron-right" size={11} />
-    </button>
-  );
-}
-
-function Chip({
-  children,
-  tone = "neutral",
-  onClick,
-  title,
-}: {
-  children: ReactNode;
-  tone?: "ok" | "warn" | "neutral";
-  onClick?: () => void;
-  title?: string;
-}) {
-  const look =
-    tone === "ok"
-      ? "border-accent/25 bg-accent-soft/70 text-accent-deep"
-      : tone === "warn"
-        ? "border-amber/25 bg-amber-soft text-amber"
-        : "border-line bg-card text-ink-soft";
-  const Tag = onClick ? "button" : "span";
-  return (
-    <Tag
-      {...(onClick ? { type: "button" as const, onClick } : {})}
-      title={title}
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-micro",
-        look,
-        onClick && "transition hover:brightness-[0.98]",
-      )}
-    >
-      {children}
-    </Tag>
+    </Button>
   );
 }
 
@@ -209,21 +152,17 @@ export default function OverviewView({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={onPrefs}
-            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1.5 text-micro text-ink-soft transition hover:border-ink/25 hover:text-ink"
-          >
+          <Button variant="secondary" size="sm" onClick={onPrefs}>
             <Icon name="settings" size={12} />
             调整偏好
-          </button>
+          </Button>
           <VersionSwitch value={variant} onChange={onVariant} busy={loading} />
         </div>
       </header>
 
       <div className="mt-3.5 grid gap-3.5 lg:grid-cols-2 lg:items-start">
         {/* ---------- 每一天 ---------- */}
-        <Card
+        <Section
           title="每一天"
           aside={<MoreLink onClick={() => onOpenView("workspace")}>逐日行程</MoreLink>}
         >
@@ -273,11 +212,11 @@ export default function OverviewView({
           <div className="mt-2.5 border-t border-line/70 pt-2">
             <DayRibbonLegend />
           </div>
-        </Card>
+        </Section>
 
         <div className="space-y-3.5">
           {/* ---------- 版本可选 ---------- */}
-          <Card
+          <Section
             title="版本可选"
             aside={
               <Chip tone="neutral" title="数字是把那一版真的排了一遍得到的，不是估的">
@@ -373,10 +312,10 @@ export default function OverviewView({
               设计稿画的是三版——第三个版本实测在多数城市排不出不同结果（候选池还不够厚，
               见算法方案 §4.4），与其换个名字，不如先把这两版做扎实。
             </p>
-          </Card>
+          </Section>
 
           {/* ---------- 行前待办 ---------- */}
-          <Card
+          <Section
             title="行前待办"
             aside={
               <>
@@ -428,13 +367,13 @@ export default function OverviewView({
             <p className="mt-2 text-micro leading-relaxed text-ink-faint">
               这里只提醒和跳转，不代办购买。
             </p>
-          </Card>
+          </Section>
         </div>
       </div>
 
       <div className="mt-3.5 grid gap-3.5 lg:grid-cols-2 lg:items-start">
         {/* ---------- 必去的地方 ---------- */}
-        <Card
+        <Section
           title="必去的地方"
           aside={
             coverage ? (
@@ -499,11 +438,12 @@ export default function OverviewView({
                     )}
                   </ul>
                   {coverage.missing.length > 4 ? (
-                    <button
-                      type="button"
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="mt-2"
+                      ariaExpanded={showAllMissing}
                       onClick={() => setShowAllMissing((open) => !open)}
-                      aria-expanded={showAllMissing}
-                      className="mt-2 inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-micro text-ink-soft transition hover:border-ink/25 hover:text-ink"
                     >
                       {showAllMissing
                         ? "收起"
@@ -513,7 +453,7 @@ export default function OverviewView({
                         size={11}
                         className={showAllMissing ? "rotate-180 transition" : "transition"}
                       />
-                    </button>
+                    </Button>
                   ) : null}
                 </div>
               ) : null}
@@ -523,20 +463,18 @@ export default function OverviewView({
               </p>
             </>
           ) : (
-            <div className="rounded-xl bg-paper/60 px-3 py-3">
-              <p className="text-meta text-ink-soft">
-                这趟没有必去清单可比对。
-              </p>
+            <Notice dashed>
+              <p className="text-meta text-ink-soft">这趟没有必去清单可比对。</p>
               <p className="mt-1 text-micro leading-relaxed text-ink-faint">
                 必去清单来自本地知识库，目前只有部分城市有核实过的语料；没有就按评分与路线顺路程度选点。
               </p>
-            </div>
+            </Notice>
           )}
-        </Card>
+        </Section>
 
         <div className="space-y-3.5">
           {/* ---------- 住哪一片 ---------- */}
-          <Card title="住哪一片">
+          <Section title="住哪一片">
             {mainBase ? (
               <>
                 <div className="flex items-baseline justify-between gap-2">
@@ -570,26 +508,22 @@ export default function OverviewView({
                 </p>
               </>
             )}
-            <button
-              type="button"
-              onClick={onPrefs}
-              className="mt-2.5 inline-flex items-center gap-1 text-micro text-ink-faint transition hover:text-accent"
-            >
+            <Button variant="ghost" size="sm" className="mt-2 -ml-2" onClick={onPrefs}>
               <Icon name="bed" size={11} />
               换住处会重排全部路线
               <Icon name="chevron-right" size={10} />
-            </button>
-          </Card>
+            </Button>
+          </Section>
 
           {/* ---------- 预算 ---------- */}
-          <Card
+          <Section
             title="预算"
             aside={
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
+                ariaExpanded={budgetOpen}
                 onClick={() => setBudgetOpen((open) => !open)}
-                aria-expanded={budgetOpen}
-                className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-micro text-ink-faint transition hover:text-accent"
               >
                 明细
                 <Icon
@@ -597,7 +531,7 @@ export default function OverviewView({
                   size={11}
                   className={budgetOpen ? "rotate-180 transition" : "transition"}
                 />
-              </button>
+              </Button>
             }
           >
             <p className="flex flex-wrap items-baseline gap-x-2">
@@ -652,7 +586,7 @@ export default function OverviewView({
             <p className="mt-2 text-micro leading-relaxed text-ink-faint">
               区间估算：没有真实标价的餐食和门票按同档中位数预留，因此只给范围。
             </p>
-          </Card>
+          </Section>
         </div>
       </div>
     </div>
