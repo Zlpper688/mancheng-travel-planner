@@ -718,10 +718,10 @@ export default function PlanPanel({
               <h2 className="truncate font-serif text-h3 leading-tight tracking-wide text-ink">
                 {plan ? plan.meta.title : "把一座城，走成一个圈"}
               </h2>
-              {plan?.meta.isFixed ? (
+              {plan?.meta.fixedKind ? (
                 <span className="shrink-0 rounded-full bg-jade-soft px-1.5 py-0.5 text-micro tracking-wide text-jade">
                   {plan.meta.fixedKind === "selected"
-                    ? "自选景点"
+                    ? "自选必去"
                     : plan.meta.fixedKind === "mixed"
                       ? "攻略 + 自选"
                       : "攻略复刻"}

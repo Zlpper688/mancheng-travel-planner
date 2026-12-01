@@ -36,6 +36,7 @@ import {
 } from "../weather";
 import type {
   DayPlan,
+  FixedPlace,
   PaceId,
   PlanMeta,
   PlanResult,
@@ -247,6 +248,27 @@ function stampDiscovery(result: DiscoverResult, city: string): DiscoverResult {
   };
 }
 
+/**
+ * 合并两批必去点：手动锁定（lockedPlaces）与图鉴自选（selectedPlaces）。
+ * 同一天同一个地方只留一条——两处都点过时不该在当天列表里出现两次。
+ */
+function mergePinnedPlaces(
+  locked?: FixedPlace[],
+  selected?: FixedPlace[],
+): FixedPlace[] | undefined {
+  const merged = [...(locked ?? []), ...(selected ?? [])];
+  if (!merged.length) return undefined;
+  const seen = new Set<string>();
+  const out: FixedPlace[] = [];
+  for (const entry of merged) {
+    const day = Math.round(entry.day);
+    const key = `${day}:${entry.place.id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ place: entry.place, day });
+  }
+  return out;
+}
 function buildMeta(
   input: TripInput,
   discovered: DiscoverResult,
@@ -262,7 +284,9 @@ function buildMeta(
   const prefs = prefsForVariant(variantOf(input.variant), input.prefs);
   const selectedCount = input.selectedPlaces?.length ?? 0;
   const guideCount = input.fixedPlaces?.length ?? 0;
-  const isFixed = Boolean(guideCount || selectedCount);
+  // 只有攻略导入会「整天按给定顺序走」；自选景点只是必去点，
+  // 当天照样由算法补满（体检尺子也不该因此放宽）。
+  const isFixed = Boolean(guideCount);
   const fixedKind: PlanMeta["fixedKind"] =
     guideCount && selectedCount
       ? "mixed"
@@ -312,15 +336,15 @@ function buildMeta(
   if (selectedCount) {
     dataNotes.push(
       selectedDays > 0
-        ? `已把你勾选的 ${selectedCount} 个景点按片区拆到 ${selectedDays} 天，其余日期由漫城自动补位。`
+        ? `你勾选的 ${selectedCount} 个景点是必去点，已按片区铺到 ${selectedDays} 天；每天其余点位仍由漫城按顺路与口碑补足，不会一天只走一个点。`
         : "勾选的景点与攻略中的固定点位重复，已自动合并。",
     );
   }
+  if (guideCount && selectedCount) {
+    dataNotes.push("导入攻略的日期按攻略站点顺序走；自选景点排进其余日期，当天同样由漫城补位。");
+  }
   if (fixedKind === "guide") {
     dataNotes.push("导入攻略的日期按攻略站点顺序规划，其余日期由漫城自动安排。");
-  }
-  if (fixedKind === "mixed") {
-    dataNotes.push("攻略固定点与自选景点已合并，优先占用不同日期，其余日期自动安排。");
   }
   if (archetype) {
     dataNotes.push(`${archetype.label}：${archetype.summary}`);
@@ -518,15 +542,17 @@ export async function planTrip(rawInput: TripInput): Promise<PlanResult> {
         fixedPlaces: input.fixedPlaces,
       })
     : null;
-  const fixedPlaces = selectedPlan?.fixedPlaces ?? input.fixedPlaces;
-  const fixedSource: "guide" | "selected" | "mixed" | undefined =
-    input.fixedPlaces?.length && input.selectedPlaces?.length
-      ? "mixed"
-      : input.selectedPlaces?.length
-        ? "selected"
-        : input.fixedPlaces?.length
-          ? "guide"
-          : undefined;
+  // 自选景点是「必去」，不是「整天只走这几个点」。它们按片区分到某几天后
+  // 作为必去锚点进入选点（lockedPlaces），当天其余点位照常由算法补满。
+  // 只有「导入攻略」才是 fixedPlaces——那是用户给的整日顺序，算法不该往里塞。
+  const fixedPlaces = input.fixedPlaces;
+  const pinnedPlaces = mergePinnedPlaces(
+    input.lockedPlaces,
+    selectedPlan?.fixedPlaces,
+  );
+  const fixedSource: "guide" | undefined = input.fixedPlaces?.length
+    ? "guide"
+    : undefined;
 
   const selectionInput: SelectInput = {
     sights: planSights,
@@ -543,7 +569,7 @@ export async function planTrip(rawInput: TripInput): Promise<PlanResult> {
     fixedSource,
     params,
     prefs,
-    lockedPlaces: input.lockedPlaces,
+    lockedPlaces: pinnedPlaces,
     slimDays: input.slimDays,
     farDays: input.farDays,
     farCap: archetype.maxFarDays,

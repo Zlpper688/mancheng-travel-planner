@@ -5,6 +5,10 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CatalogResult } from "@/lib/catalog";
 import { PACES, QUICK_CITIES } from "@/lib/constants";
+import {
+  compatibleExperiencesForCity,
+  compatibleStylesForCity,
+} from "@/lib/city-options";
 import type {
   BudgetTier,
   CityOption,
@@ -424,8 +428,14 @@ export default function PlannerApp({
   /** 还没有行程时，改偏好只落到本地状态——选个城市就立刻排线的话，
    *  三步设置会被结果页顶掉，用户反而没机会把城市和日期填完。
    *  `step` 是 SetupFlow 的当前步，第一版生成后才会走到自动重排。 */
-  function commitChange(overrides: PlanOverrides = {}) {
-    if (!plan) return;
+  function commitChange(
+    overrides: PlanOverrides = {},
+    options: { force?: boolean } = {},
+  ) {
+    // 还没排过行程时，改偏好只落状态、不立刻排线（三步页的三件事还没选完）。
+    // 但「用这些景点安排路线」「导入攻略」这类明确的动作必须放行——
+    // 否则第一次来的人在图鉴勾完点，按钮点下去毫无反应。
+    if (!plan && !options.force) return;
     void requestPlan(overrides);
   }
 
@@ -490,8 +500,16 @@ export default function PlannerApp({
       days: nextDays,
       date: nextDate,
       pace: nextPace,
-      styles: nextStyles,
-      experiences: nextExperiences.length ? nextExperiences : undefined,
+      // 内陆城市不该带「环海漫游 / 海边 / 坐船」：即使旧状态或分享链接里带着，
+      // 也不能原样发给引擎——那只会让选点按不存在的海做加成。
+      styles: compatibleStylesForCity(nextCity.name, nextStyles),
+      experiences: (() => {
+        const kept = compatibleExperiencesForCity(
+          nextCity.name,
+          nextExperiences,
+        );
+        return kept.length ? kept : undefined;
+      })(),
       transport: nextTransport,
       budgetTier: nextBudget,
       adults: nextAdults,
@@ -564,7 +582,7 @@ export default function PlannerApp({
     setDays(shared.days);
     setDate(shared.date);
     setPace(shared.pace);
-    setStyles(shared.styles);
+    setStyles(compatibleStylesForCity(shared.city.name, shared.styles));
     setTransport(shared.transport);
     setBudgetTier(shared.budgetTier);
     setAdults(shared.adults);
@@ -581,7 +599,16 @@ export default function PlannerApp({
 
   function handleCityChange(next: CityOption) {
     // 换城市后旧住处已经失效，直接交给行程引擎按景点分布重新推荐落脚片区。
+    // 内陆城市还要顺手把「环海漫游 / 海边 / 坐船」从已选里剔掉，
+    // 否则设置页上看不见的项会继续参与排线。
+    const nextStyles = compatibleStylesForCity(next.name, styles);
+    const nextExperiences = compatibleExperiencesForCity(
+      next.name,
+      experiences,
+    );
     setCity(next);
+    setStyles(nextStyles);
+    setExperiences(nextExperiences);
     setHotel(null);
     setPicking(false);
     setFixedPlaces([]);
@@ -607,6 +634,8 @@ export default function PlannerApp({
       lockedPlaces: [],
       excludeIds: [],
       slimDays: {},
+      styles: nextStyles,
+      experiences: nextExperiences,
     });
   }
 
@@ -772,13 +801,13 @@ export default function PlannerApp({
     setFixedPlaces(fixed);
     setDays(nextDays);
     setToast("已按攻略锁定停靠点与顺序，正在重新安排路线。");
-    commitChange({ fixedPlaces: fixed, days: nextDays });
+    commitChange({ fixedPlaces: fixed, days: nextDays }, { force: true });
   }
 
   function handleGuideClear() {
     setFixedPlaces([]);
     setToast("已取消攻略复刻，恢复自动安排。");
-    commitChange({ fixedPlaces: [] });
+    commitChange({ fixedPlaces: [] }, { force: true });
   }
 
   function handleViewChange(next: AppView) {
@@ -818,13 +847,15 @@ export default function PlannerApp({
     if (!selectedPlaces.length) return;
     const count = selectedPlaces.length;
     setView("overview");
-    setToast(`已锁定 ${count} 个自选景点，正在按位置分组安排。`);
+    setToast(
+      `已把 ${count} 个必去点按位置铺进行程，其余点位继续按顺路补足。`,
+    );
     window.setTimeout(() => {
       document
         .getElementById("trip-map")
         ?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 80);
-    commitChange({ selectedPlaces });
+    commitChange({ selectedPlaces }, { force: true });
   }
 
   function handleCatalogRefresh() {
