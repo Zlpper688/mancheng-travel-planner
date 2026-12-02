@@ -27,10 +27,11 @@ import {
   MAX_LEG_MIN,
   SIGHT_BAND,
 } from "@/lib/plan/limits";
-import type { PlanResponse, PlanResult } from "@/lib/types";
+import { proposeRepair, type RepairPlan } from "@/lib/plan/repair";
+import type { PlanAuditIssue, PlanResponse, PlanResult } from "@/lib/types";
 import { Icon } from "../Icon";
 import { cn } from "../ui";
-import { Facts, Metric, Notice, Section } from "../ui/primitives";
+import { Button, Facts, Metric, Notice, Section } from "../ui/primitives";
 
 const CODE_LABEL: Record<string, string> = {
   DAY_START_LATE: "出门太晚",
@@ -59,10 +60,18 @@ export default function HealthView({
   plan,
   refine,
   loading,
+  repairingKey,
+  onRepair,
+  onGoto,
 }: {
   plan: PlanResult;
   refine?: PlanResponse["refine"] | null;
   loading: boolean;
+  /** 正在执行的那条修复（`code-day`），用来只让那一个按钮转圈。 */
+  repairingKey?: string | null;
+  onRepair?: (issue: PlanAuditIssue, repair: RepairPlan) => void;
+  /** 没有自动改法时的去处：逐日页手动改，或去图鉴挑一个。 */
+  onGoto?: (target: "workspace" | "catalog", day?: number) => void;
 }) {
   const audit = plan.meta.audit;
   const issues = audit?.issues ?? [];
@@ -128,91 +137,126 @@ export default function HealthView({
         {/* 左栏：问题 → 判定这些问题的尺子。原来「尺子」塞在右栏最底下，
             左栏只有一张短卡片，页面下半截空着一大片。 */}
         <div className="space-y-3.5">
-        <Section
-          title="引擎标出的问题"
-          aside={
-            <span className="tnum text-micro text-ink-faint">
-              {audit ? `共量出 ${issues.length} 条` : "这一版没有体检记录"}
-            </span>
-          }
-        >
-          {!audit ? (
-            <Notice dashed>
-              这条行程来自旧缓存或较早的版本，当时体检结论没有随行程返回。
-              改一下偏好重排一次，就会有完整的诊断。
-            </Notice>
-          ) : issues.length === 0 ? (
-            <Notice tone="ok" icon="check">
-              <p className="font-medium text-accent-deep">这一版没有触发任何一条硬规则</p>
-              <p className="mt-1 text-micro leading-relaxed">
-                这不等于「排得好」——尺子只拦离谱的情况。喜不喜欢还要你自己看：
-                逐日页可以锁定中意的点、换掉不喜欢的点。
-              </p>
-            </Notice>
-          ) : (
-            <ul className="divide-y divide-line">
-              {issues.map((issue, i) => (
-                <li
-                  key={`${issue.code}-${issue.day ?? 0}-${i}`}
-                  className="flex gap-2.5 py-2.5 first:pt-0"
-                >
-                  <span
-                    className={cn(
-                      "mt-0.5 h-fit shrink-0 rounded-lg px-1.5 py-0.5 text-micro font-medium",
-                      issue.severity === "error"
-                        ? "bg-danger-soft text-danger"
-                        : "bg-amber-soft text-amber",
-                    )}
-                  >
-                    {issue.severity === "error" ? "硬伤" : "提醒"}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="flex flex-wrap items-baseline gap-x-2 text-meta font-medium text-ink">
-                      {issue.day ? (
-                        <span className="tnum text-ink-faint">第 {issue.day} 天</span>
-                      ) : null}
-                      {CODE_LABEL[issue.code] ?? issue.code}
-                      <span className="text-micro font-normal text-ink-faint">{issue.detail}</span>
-                    </p>
-                    <p className="mt-0.5 text-micro text-ink-faint">
-                      <code className="rounded bg-paper-deep px-1">{issue.code}</code>
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
+          <Section
+            title="引擎标出的问题"
+            aside={
+              <span className="tnum text-micro text-ink-faint">
+                {audit ? `共量出 ${issues.length} 条` : "这一版没有体检记录"}
+              </span>
+            }
+          >
+            {!audit ? (
+              <Notice dashed>
+                这条行程来自旧缓存或较早的版本，当时体检结论没有随行程返回。
+                改一下偏好重排一次，就会有完整的诊断。
+              </Notice>
+            ) : issues.length === 0 ? (
+              <Notice tone="ok" icon="check">
+                <p className="font-medium text-accent-deep">这一版没有触发任何一条硬规则</p>
+                <p className="mt-1 text-micro leading-relaxed">
+                  这不等于「排得好」——尺子只拦离谱的情况。喜不喜欢还要你自己看：
+                  逐日页可以锁定中意的点、换掉不喜欢的点。
+                </p>
+              </Notice>
+            ) : (
+              <ul className="divide-y divide-line">
+                {issues.map((issue, i) => {
+                  const repair = proposeRepair(issue, plan);
+                  const key = `${issue.code}-${issue.day ?? 0}-${i}`;
+                  // busy 的口径与 PlannerApp.handleRepair 一致：同一天同一 code 一起转圈。
+                  const busy = repairingKey === `${issue.code}-${issue.day ?? 0}`;
+                  return (
+                    <li key={key} className="py-3 first:pt-0 last:pb-0">
+                      <div className="flex gap-2.5">
+                        <span
+                          className={cn(
+                            "mt-0.5 h-fit shrink-0 rounded-lg px-1.5 py-0.5 text-micro font-medium",
+                            issue.severity === "error"
+                              ? "bg-danger-soft text-danger"
+                              : "bg-amber-soft text-amber",
+                          )}
+                        >
+                          {issue.severity === "error" ? "硬伤" : "提醒"}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="flex flex-wrap items-baseline gap-x-2 text-meta font-medium text-ink">
+                            {issue.day ? (
+                              <span className="tnum text-ink-faint">第 {issue.day} 天</span>
+                            ) : null}
+                            {CODE_LABEL[issue.code] ?? issue.code}
+                          </p>
+                          <p className="mt-0.5 text-micro leading-relaxed text-ink-soft">
+                            {issue.detail}
+                          </p>
+                          {/* 改法写在按钮上面而不是 tooltip 里：没点之前就得知道要牺牲什么。 */}
+                          <p className="mt-1.5 text-micro leading-relaxed text-ink-faint">
+                            {repair.tradeoff}
+                          </p>
+                          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                            {repair.label ? (
+                              <Button
+                                size="sm"
+                                onClick={() => onRepair?.(issue, repair)}
+                                disabled={busy || loading || !onRepair}
+                              >
+                                {busy ? "正在只重排这天…" : repair.label}
+                              </Button>
+                            ) : null}
+                            {repair.manual && repair.goto ? (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() =>
+                                  onGoto?.(repair.goto!, repair.day || undefined)
+                                }
+                                disabled={!onGoto}
+                              >
+                                去{repair.goto === "catalog" ? "图鉴挑一个" : "逐日页改"}
+                                <Icon name="chevron-right" size={11} />
+                              </Button>
+                            ) : null}
+                            <code className="ml-auto rounded bg-paper-deep px-1 text-micro text-ink-faint">
+                              {issue.code}
+                            </code>
+                          </div>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
 
-          <p className="mt-3 border-t border-line pt-2.5 text-micro leading-relaxed text-ink-faint">
-            现在这一档只报告、不自动改：改法有多种（换点、挪天数、放慢节奏），
-            由你定比算法猜更靠谱。要去动手，用竖栏里的「逐日」——锁定 / 换一个 / 移除都在那儿。
-          </p>
-        </Section>
+            <p className="mt-3 border-t border-line pt-2.5 text-micro leading-relaxed text-ink-faint">
+              能确定改法的给按钮——点了只重排那一天，其它天的点位会被钉住，顺序不变。
+              改法不止一种、或自动改会越改越差的，这里只写清楚为什么，并给你一个手动去处。
+            </p>
+          </Section>
 
-        <Section
-          title="尺子长什么样"
-          aside={
-            <span className="text-micro text-ink-faint">阈值与生成器共用同一份</span>
-          }
-        >
-          <Facts
-            items={[
-              { label: "最晚出门", value: hm(LATEST_START.balanced) },
-              { label: "最晚回店", value: hm(HARD_CEIL_MIN) },
-              { label: "午饭最晚坐下", value: hm(LUNCH_LIMIT_MIN) },
-              { label: "单段路程上限", value: `${MAX_LEG_MIN} 分钟` },
-              { label: "一天在途上限", value: `${MAX_DAY_TRAVEL_MIN} 分钟` },
-              { label: "一天跨度上限", value: `${MAX_DAY_SPAN_KM} km` },
-            ]}
-          />
-          <p className="mt-2 flex items-start gap-1.5 text-micro leading-relaxed text-ink-faint">
-            <Icon name="info" size={11} className="mt-0.5 shrink-0" />
-            <span>
-              阈值按「均衡」节奏给出；换成轻松 / 紧凑会按同一套规则放宽或收紧。
-              出现 {errors.length} 条硬伤时，这张表就是它被判定的依据。
-            </span>
-          </p>
-        </Section>
+          <Section
+            title="尺子长什么样"
+            aside={
+              <span className="text-micro text-ink-faint">阈值与生成器共用同一份</span>
+            }
+          >
+            <Facts
+              items={[
+                { label: "最晚出门", value: hm(LATEST_START.balanced) },
+                { label: "最晚回店", value: hm(HARD_CEIL_MIN) },
+                { label: "午饭最晚坐下", value: hm(LUNCH_LIMIT_MIN) },
+                { label: "单段路程上限", value: `${MAX_LEG_MIN} 分钟` },
+                { label: "一天在途上限", value: `${MAX_DAY_TRAVEL_MIN} 分钟` },
+                { label: "一天跨度上限", value: `${MAX_DAY_SPAN_KM} km` },
+              ]}
+            />
+            <p className="mt-2 flex items-start gap-1.5 text-micro leading-relaxed text-ink-faint">
+              <Icon name="info" size={11} className="mt-0.5 shrink-0" />
+              <span>
+                阈值按「均衡」节奏给出；换成轻松 / 紧凑会按同一套规则放宽或收紧。
+                出现 {errors.length} 条硬伤时，这张表就是它被判定的依据。
+              </span>
+            </p>
+          </Section>
         </div>
 
         <aside className="space-y-3.5">
