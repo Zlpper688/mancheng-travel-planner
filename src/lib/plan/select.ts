@@ -201,7 +201,7 @@ function styleAffinity(place: Place, styles: StyleId[]): number {
   return best + secondary;
 }
 
-function scorePlace(
+export function scorePlace(
   place: Place,
   hotel: Place,
   styles: StyleId[],
