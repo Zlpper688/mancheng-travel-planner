@@ -16,6 +16,7 @@ import type {
   FixedPlace,
   PaceId,
   Place,
+  PlanAuditIssue,
   PlanResponse,
   PlanResult,
   StyleId,
@@ -25,6 +26,12 @@ import type {
 import { Icon } from "./Icon";
 import { journalFromPlan, saveJournal } from "@/lib/journal";
 import { postPlan } from "@/lib/plan/client";
+import {
+  changedDays,
+  daySignatures,
+  pinOtherDays,
+  type RepairPlan,
+} from "@/lib/plan/repair";
 import { DEFAULT_TRIP } from "@/lib/trip-defaults";
 import {
   buildShareUrl,
@@ -230,6 +237,8 @@ export default function PlannerApp({
     null,
   );
   const [toast, setToast] = useState<string | null>(null);
+  /** 诊断页正在执行的那条修复（`code-day`），只让那一个按钮转圈。 */
+  const [repairingKey, setRepairingKey] = useState<string | null>(null);
   /**
    * 概览页「版本可选」里**另一版**的实测摘要。
    * 由 /api/variants 在行程排完之后后台补上：它要多跑一次排线（热缓存 ~0.6 秒），
@@ -242,6 +251,21 @@ export default function PlannerApp({
   const briefControllerRef = useRef<AbortController | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const autoRef = useRef(false);
+  /**
+   * 一次定点修复的「前一张底片」：修复前每天的景点签名。
+   * 重排回来之后拿它对一遍，才能如实说出「只动了第 2 天」——
+   * 而不是嘴上说只动一天、实际上把整趟都换了。
+   */
+  const repairGuardRef = useRef<{
+    key: string;
+    /** 被修的那条问题的编码：修完要回头查它到底还在不在。 */
+    code: string;
+    day: number;
+    label: string;
+    /** 这次允许重排的天（挪点改法有两天）。 */
+    freeDays: number[];
+    before: Record<number, string>;
+  } | null>(null);
   const catalogAbortRef = useRef<AbortController | null>(null);
   const catalogCityRef = useRef("");
   const catalogKeyRef = useRef(-1);
@@ -569,6 +593,53 @@ export default function PlannerApp({
       if (seq === seqRef.current) setLoading(false);
     }
   }
+
+  /**
+   * 定点修复回来之后对一遍底片。
+   *
+   * 这段存在的意义是「可验证」：诊断页说「只重排那一天」，用户点完，
+   * 这里用修复前后的每日签名对比，把结果如实说出来——真只动了一天就说一天，
+   * 连带动了别的天也会报出来，没能换掉也不假装成功。
+   */
+  useEffect(() => {
+    const guard = repairGuardRef.current;
+    if (!guard || loading) return;
+    if (error) {
+      repairGuardRef.current = null;
+      setRepairingKey(null);
+      setToast("这次没改成，行程还是原来那一版。");
+      return;
+    }
+    if (!plan) return;
+    repairGuardRef.current = null;
+    setRepairingKey(null);
+    const moved = changedDays(guard.before, daySignatures(plan));
+    const others = moved.filter((day) => !guard.freeDays.includes(day));
+    const planned =
+      guard.freeDays.length > 1
+        ? guard.freeDays.map((day) => `第 ${day} 天`).join("、")
+        : `第 ${guard.day} 天`;
+    const tail = others.length
+      ? `${planned}重排了，但第 ${others.join("、")} 天也跟着变了。`
+      : `${planned}重排了，其余 ${plan.days.length - guard.freeDays.length} 天点位未变。`;
+    if (!moved.length) {
+      setToast(
+        `${guard.label}：排完了，但第 ${guard.day} 天没能换掉——附近没有更合适的替换点。`,
+      );
+      return;
+    }
+    // 换了内容 ≠ 问题解决。回头查那条问题还在不在：不在才说「修好了」，
+    // 还在就直说还在（换了个名字的同一个毛病，比不动更气人）。
+    const still = (plan.meta.audit?.issues ?? []).some(
+      (item) => item.code === guard.code && item.day === guard.day,
+    );
+    if (still) {
+      setToast(`${guard.label}：${tail}但这条问题还在——看下面的手动改法。`);
+      return;
+    }
+    setToast(`${guard.label}：这条问题没了，${tail}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plan, loading, error]);
 
   useEffect(() => {
     if (autoRef.current) return;
@@ -1008,8 +1079,71 @@ export default function PlannerApp({
     });
   }
 
-  function handleFocusStop(_dayIndex: number, placeId: string) {
-    focusStop(placeId);
+  /**
+   * 诊断页的「按这个改」：只重排被点名的那一天。
+   *
+   * 做法不是「重排整趟再假设别的天没变」，而是把其它天的景点全部钉成固定日
+   * （见 repair.ts 的 pinOtherDays）。引擎是确定性的，同一份固定顺序排出同一条
+   * 时间轴，所以其它天原地不动；钉住了也只对这一次请求有效，不写进 state，
+   * 之后改偏好照样全局优化。
+   */
+  function handleRepair(issue: PlanAuditIssue, repair: RepairPlan) {
+    if (!plan || !repair.label || !repair.day) return;
+    const key = `${issue.code}-${issue.day ?? 0}`;
+    // 挪点这类改法会同时动两天（撤点那天也得放开），所以钉住的是「自由天以外」。
+    const freeDays = repair.freeDays?.length ? repair.freeDays : [repair.day];
+    const pins = pinOtherDays(plan, freeDays, fixedPlaces);
+    const nextExclude = [...new Set([...excludeIds, ...repair.exclude])];
+    const nextSlim = repair.slim
+      ? {
+          ...slimDays,
+          [repair.day]: Math.min(4, (slimDays[repair.day] ?? 0) + repair.slim),
+        }
+      : slimDays;
+    const nextLocked = repair.lock.length
+      ? [
+          ...lockedPlaces,
+          ...repair.lock.filter(
+            (item) =>
+              !lockedPlaces.some(
+                (kept) => kept.day === item.day && kept.place.id === item.place.id,
+              ),
+          ),
+        ]
+      : lockedPlaces;
+
+    repairGuardRef.current = {
+      key,
+      code: issue.code,
+      day: repair.day,
+      label: repair.label,
+      freeDays,
+      before: daySignatures(plan),
+    };
+    setRepairingKey(key);
+    setExcludeIds(nextExclude);
+    if (repair.slim) setSlimDays(nextSlim);
+    if (repair.lock.length) setLockedPlaces(nextLocked);
+    setToast(`正在只重排第 ${repair.day} 天，其它天的点位钉住不动…`);
+    void requestPlan({
+      excludeIds: nextExclude,
+      slimDays: nextSlim,
+      lockedPlaces: nextLocked,
+      fixedPlaces: [...fixedPlaces, ...pins],
+    });
+  }
+
+  /** 修不动的那几条：给一个能动手的地方，而不是让用户自己找。 */
+  function handleRepairGoto(target: "workspace" | "catalog", day?: number) {
+    if (target === "catalog") {
+      handleViewChange("catalog");
+      return;
+    }
+    if (typeof day === "number" && day > 0) setActiveDay(day);
+    handleViewChange("workspace");
+  }
+
+  function handleFocusStop(_dayIndex: number, placeId: string) {    focusStop(placeId);
     if (window.matchMedia("(max-width: 1023px)").matches) {
       document
         .getElementById("trip-map")
@@ -1575,7 +1709,14 @@ export default function PlannerApp({
             ) : null}
 
             {target === "health" && plan ? (
-              <HealthView plan={plan} refine={refine} loading={loading} />
+              <HealthView
+                plan={plan}
+                refine={refine}
+                loading={loading}
+                repairingKey={repairingKey}
+                onRepair={handleRepair}
+                onGoto={handleRepairGoto}
+              />
             ) : null}
           </div>
         </div>
