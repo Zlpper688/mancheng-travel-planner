@@ -14,8 +14,8 @@ import {
   mergeLocalKnowledge,
   readLocalKnowledge,
 } from "../providers/knowledge";
-import { DEFAULT_PARAMS } from "./params";
-import { describePrefs } from "./prefs";
+import { DEFAULT_PARAMS, type PlanParams } from "./params";
+import { describePrefs, type TripVector } from "./prefs";
 import {
   applyVariantParams,
   describeVariant,
@@ -37,6 +37,7 @@ import {
 import type {
   DayPlan,
   FixedPlace,
+  WishlistGoal,
   PaceId,
   PlanMeta,
   PlanResult,
@@ -44,6 +45,7 @@ import type {
   TripInput,
 } from "../types";
 import { selectTips } from "../tips/engine";
+import { cityHasSea } from "../water";
 import { enrichPlacesFromWikidata } from "../wikidata";
 import { auditPlan } from "./audit";
 import { buildBudget } from "./budget";
@@ -53,7 +55,8 @@ import { explainMustCoverage } from "./must-coverage";
 import { routeArchetypeOf, type RouteArchetype } from "./route-archetype";
 import { scheduleDay } from "./schedule";
 import { distributeSelectedPlaces } from "./selected";
-import { selectDays, type SelectInput } from "./select";
+import { nearSamePlace } from "./same-place";
+import { selectDays, type DaySeed, type SelectInput, type SelectResult } from "./select";
 import { farLimitKm } from "./select/far";
 import { avoidSteepFor, steepnessOf } from "./strenuous";
 import {
@@ -470,6 +473,122 @@ function withInputIslands(raw: TripInput): TripInput {
   return { ...raw, hotel, selectedPlaces, fixedPlaces, lockedPlaces };
 }
 
+function searchBandOf(band: [number, number]): [number, number] {
+  const hi = Math.max(band[0], band[1] - 1);
+  return [Math.min(band[0], hi), hi];
+}
+
+interface SearchHook {
+  enabled: boolean;
+  input: TripInput;
+  selection: SelectResult;
+  planSights: Place[];
+  params: PlanParams;
+  pace: PaceId;
+  prefs: TripVector;
+  radiusKm: number;
+  base: Place;
+  crowd: number;
+  wishlist: WishlistGoal[];
+  pinnedPlaces?: FixedPlace[];
+}
+
+/**
+ * 把选点结果交给搜索器再推一遍。
+ *
+ * 返回一句给 dataNotes 的话（没改善就不返回）。**只改 selection.days**，
+ * 后面所有环节（排程、解释、待办、预算、体检）看到的都是同一份新分配。
+ *
+ * 为什么放在这里而不是重构整条流水线：选点层是很好的初始解，值得保留；
+ * 搜索器要做的只是「在它基础上把整周再摆一遍」。这样上线风险可控——
+ * 搜索器一崩，把 enabled 关掉就回到原来的引擎，其它代码一行不用改。
+ */
+async function maybeSearchDays(hook: SearchHook): Promise<string | undefined> {
+  if (!hook.enabled) return undefined;
+  if (process.env.MC_SEARCH === "0") return undefined;
+  const days = hook.selection.days;
+  if (days.length < 2) return undefined;
+
+  const { searchPlan } = await import("./search");
+  const wanted = hook.input.experiences ?? [];
+  const used = new Set(days.flatMap((seed) => seed.places.map((place) => place.id)));
+  const protectedIds = new Set<string>([
+    ...(hook.input.fixedPlaces ?? []).map((item) => item.place.id),
+    ...(hook.pinnedPlaces ?? []).map((item) => item.place.id),
+  ]);
+  // 补点只从「过了质量门槛、当天没排过」的点里挑：
+  // 否则刚挡住墓塔/冷门遗址的选点层，又被搜索器从后门放进来了。
+  // 同名的「其实是同一个地方」也要挡掉：POI 库里同一个景点常有两条记录
+  // （宽窄巷子 / 宽窄巷子东门），不挡的话搜索会把「另一个 id 的同名点」补进来，
+  // 体检当场报 CROSS_DAY_REPEAT——实测成都就是这样被退回的。
+  const usedPlaces = days.flatMap((seed) => seed.places);
+  const pool = hook.planSights.filter(
+    (place) =>
+      !used.has(place.id) &&
+      (!autoSightBlocked(place) || protectedIds.has(place.id)) &&
+      !usedPlaces.some(
+        (item) => item.id === place.id || nearSamePlace(item, place),
+      ),
+  );
+  const pinned = new Map<string, number>();
+  for (const item of hook.pinnedPlaces ?? []) pinned.set(item.place.id, item.day - 1);
+  const goalBoost = new Map<string, number>();
+  if (wanted.length) {
+    for (const goal of hook.wishlist) {
+      if (wanted.includes(goal.experience)) goalBoost.set(goal.placeId, 2.2);
+    }
+  }
+
+  const outcome = searchPlan({
+    seeds: days,
+    hotel: hook.base,
+    city: hook.input.city,
+    pace: hook.pace,
+    styles: hook.input.styles,
+    transport: hook.input.transport,
+    crowd: hook.crowd,
+    radiusKm: hook.radiusKm,
+    // 搜索器用的上限是「选点层的容量」= 体检区间上限 − 1：
+    // 选点自己都是按 4 个/天筛的，搜索器不该把它顶到 5 个——那是体检的宽容带，
+    // 不是「应该排几个」。
+    band: searchBandOf(hook.params.sightsPerDay[hook.pace]),
+    slimDays: hook.input.slimDays,
+    seed: hook.input.seed,
+    prefs: hook.prefs,
+    capacityShift: variantOf(hook.input.variant).capacityShift,
+    family:
+      hook.input.children > 0 ||
+      (hook.input.seniors ?? 0) > 0 ||
+      hook.input.styles.includes("family"),
+    wanted,
+    goalBoost,
+    seniors: hook.input.seniors ?? 0,
+    avoidSteep: hook.input.avoidSteep,
+    coastal: cityHasSea(hook.input.city, hook.planSights),
+    pool,
+    // 攻略日、远足日、上岛日不参与搜索：
+    //   · 攻略日是用户给的顺序；
+    //   · 远足日一整天的意义就是「去远处」，挪散了就没有远足日；
+    //   · 上岛日有轮渡班次和「岛上/岛外不许混排」的硬约束，搜索器看不见这些。
+    //     实测厦门：搜索把鼓浪屿的两个点挪到第 1 天跟市区点混排，排程当场把它们全丢了，
+    //     第 1 天塌成「午饭 + 晚饭 + 一条步行街」。宁可这天不搜，也不能筛出这种行程。
+    frozen: days.map((seed) => Boolean(seed.fixed || seed.far || seed.places.some((p) => p.island))),
+    pinned,
+    iterations: Number(process.env.MC_SEARCH_ITERS) || undefined,
+    params: hook.params,
+  });
+  if (process.env.MC_SEARCH_DEBUG === "1") {
+    console.error(
+      "[search]",
+      days.map((seed) => seed.places.length).join("+"),
+      "→",
+      outcome.seeds.map((seed) => seed.places.length).join("+"),
+    );
+  }
+  hook.selection.days = outcome.seeds;
+  return outcome.note;
+}
+
 export async function planTrip(rawInput: TripInput): Promise<PlanResult> {
   const input = withInputIslands(rawInput);
   const provider = getProvider();
@@ -593,45 +712,47 @@ export async function planTrip(rawInput: TripInput): Promise<PlanResult> {
     : selectDays(selectionInput);
   cursor = phase(`select(${planSights.length}候选)`, cursor);
 
-  const warnings: string[] = [];
-  if (selectedPlan?.warnings.length) warnings.push(...selectedPlan.warnings);
-  const usedMealIds = new Set<string>();
-  const days: DayPlan[] = [];
-  const usedPlaceIds = new Set(
-    selection.days.flatMap((seedDay) =>
-      seedDay.places.map((place) => place.id),
-    ),
-  );
+  // 搜索器（复诊 F）：选点是很好的初始解，但它是一天一天贪心出来的，
+  // 看不出一周能不能更顺。这里用同一套目标函数把它整体再推一遍：
+  // 破坏几个点、按边际价值插回最合适的天，空档和绕路是代价项，不是补丁。
+  //
+  // 不参与的情况：导入攻略（用户给了整天顺序）、区域环线（一天一个基地，
+  // 不是「当天往返」的结构，矩阵那一套口径不适用）。
+  // 搜索器只是个优化器：它挂掉的时候，行程应该退回选点层的原样，
+  // 而不是让整条请求 500。「宁可少一个创新点，也不能让人排不出行程」。
+  // 搜索会就地改 selection.days，这里先留一份「没搜过」的底稿：
+  // 搜完体检更差时用它退回。
+  const seedsBeforeSearch = selection.days.map((seed) => ({
+    ...seed,
+    places: seed.places.slice(),
+  }));
+  let searchNote: string | undefined;
+  try {
+    searchNote = await maybeSearchDays({
+      enabled: !fixedPlaces?.length && !isRegion,
+      input,
+      selection,
+      planSights,
+      params,
+      pace,
+      prefs,
+      radiusKm,
+      base,
+      crowd,
+      wishlist,
+      pinnedPlaces,
+    });
+  } catch (error) {
+    console.error("[plan] 搜索器跳过：", (error as Error).message);
+  }
+  cursor = phase("search", cursor);
 
-  // 路线优先：住宿是排线的结果，不该反过来把选点锁在一个点上。
-  // 每天的行程从「离当天点位最近的住宿片区」出发，而不是所有天共用一个基地。
-  const lodgingBases =
-    lodging.plan.status === "recommended" ? lodging.plan.bases : [];
-  const pickDayBase = (anchor: Place): Place => {
-    if (lodgingBases.length < 2) return base;
-    let best = base;
-    let bestKm = Number.POSITIVE_INFINITY;
-    for (const candidate of lodgingBases) {
-      const spot: Place = {
-        ...base,
-        id: `lodging-${candidate.id}`,
-        name: candidate.name,
-        lat: candidate.lat,
-        lng: candidate.lng,
-        category: "hotel",
-        // 岛屿信息必须跟着基地走：住「鼓浪屿岛上」时，回岛上的酒店不是跨海，
-        // 少了这一个字段，引擎会给当天排一段 50 分钟的「返程轮渡」。
-        island: candidate.island,
-      };
-      const km = placeDistance(anchor, spot);
-      if (km < bestKm) {
-        bestKm = km;
-        best = spot;
-      }
-    }
-    return best;
-  };
-
+  // 建一遍行程：选点结果 → 逐日排程（会调真实路线）。
+  // 为什么做成函数而不是直接写在流水线上：为了能建两遍。
+  // 搜索器用的是本地估算的旅行矩阵，真实路线可能贵得多——实测北京有一次
+  // 搜索把点位挪成「估算装得下、真实排到 22 点」的一天，体检直接报 DAY_END_LATE。
+  // 所以搜索之后要跟「不搜索」的那一版比体检，差就退回去。
+  // 天气只取一次：两遍建行程用的是同一个日期、同一片城市，没必要抓两回。
   const weather = await fetchTripWeather(
     selection.days.map((seedDay) => {
       const anchor =
@@ -642,67 +763,149 @@ export async function planTrip(rawInput: TripInput): Promise<PlanResult> {
     input.days,
   );
   cursor = phase("select+weather", cursor);
-  const weatherByDay = new Map<number, WeatherCore | null>();
 
-  // 用户点名要去的点（攻略固定 / 自选必去 / 单点锁定）不走质量门槛：
-  // 「我就要去这个」比「这个名字像碎片」优先级高。
-  const protectedIds = new Set<string>([
-    ...(fixedPlaces ?? []).map((item) => item.place.id),
-    ...(pinnedPlaces ?? []).map((item) => item.place.id),
-  ]);
-
-  for (const seedDay of selection.days) {
-    const date = addDaysISO(input.date, seedDay.index - 1);
-    const anchor =
-      seedDay.places.find((place) => place.category !== "hotel") ?? base;
-    const core = weather
-      ? pickDayWeather(weather, anchor.lat, anchor.lng, date)
-      : null;
-    weatherByDay.set(seedDay.index, core);
-    const result = await scheduleDay({
-      seedDay,
-      hotel: pickDayBase(anchor),
-      meals: planMeals,
-      city: input.city,
-      family:
-        input.children > 0 ||
-        (input.seniors ?? 0) > 0 ||
-        input.styles.includes("family"),
-      date,
-      pace,
-      styles: input.styles,
-      transport: input.transport,
-      crowd,
-      color: DAY_COLORS[(seedDay.index - 1) % DAY_COLORS.length],
-      seed: input.seed,
-      dayIndex: seedDay.index,
-      provider,
-      usedMealIds,
-      weather: core,
-      // 补位候选也要过质量门槛：选点阶段挡住了墓塔/冷门遗址，但排程阶段
-      // 「空档补一个点」是从这份全量候选里取的，不过门槛就等于开了后门——
-      // 实测成都「十二桥烈士殉难地」「四川美术社砖楼」就是这么进来的。
-      spares: planSights.filter(
-        (place) =>
-          !usedPlaceIds.has(place.id) &&
-          (!autoSightBlocked(place) || protectedIds.has(place.id)),
-      ),
-      // restFreq 在这里才用得上：说「走一会要歇」的人，站间缓冲放宽。
-      prefs,
-    });
-    days.push(result.plan);
-    for (const stop of result.plan.stops) {
-      usedPlaceIds.add(stop.place.id);
-    }
-    warnings.push(
-      ...result.warnings.map((warning) =>
-        /^第\s*\d+\s*天/.test(warning)
-          ? warning
-          : `第 ${seedDay.index} 天：${warning}`,
+  const buildDays = async (
+    seeds: DaySeed[],
+  ): Promise<{
+    days: DayPlan[];
+    warnings: string[];
+    weatherByDay: Map<number, WeatherCore | null>;
+  }> => {
+    const warnings: string[] = [];
+    if (selectedPlan?.warnings.length) warnings.push(...selectedPlan.warnings);
+    const usedMealIds = new Set<string>();
+    const days: DayPlan[] = [];
+    const usedPlaceIds = new Set(
+      seeds.flatMap((seedDay) =>
+        seedDay.places.map((place) => place.id),
       ),
     );
-  }
 
+    // 路线优先：住宿是排线的结果，不该反过来把选点锁在一个点上。
+    // 每天的行程从「离当天点位最近的住宿片区」出发，而不是所有天共用一个基地。
+    const lodgingBases =
+      lodging.plan.status === "recommended" ? lodging.plan.bases : [];
+    const pickDayBase = (anchor: Place): Place => {
+      if (lodgingBases.length < 2) return base;
+      let best = base;
+      let bestKm = Number.POSITIVE_INFINITY;
+      for (const candidate of lodgingBases) {
+        const spot: Place = {
+          ...base,
+          id: `lodging-${candidate.id}`,
+          name: candidate.name,
+          lat: candidate.lat,
+          lng: candidate.lng,
+          category: "hotel",
+          // 岛屿信息必须跟着基地走：住「鼓浪屿岛上」时，回岛上的酒店不是跨海，
+          // 少了这一个字段，引擎会给当天排一段 50 分钟的「返程轮渡」。
+          island: candidate.island,
+        };
+        const km = placeDistance(anchor, spot);
+        if (km < bestKm) {
+          bestKm = km;
+          best = spot;
+        }
+      }
+      return best;
+    };
+
+    const weatherByDay = new Map<number, WeatherCore | null>();
+
+    // 用户点名要去的点（攻略固定 / 自选必去 / 单点锁定）不走质量门槛：
+    // 「我就要去这个」比「这个名字像碎片」优先级高。
+    const protectedIds = new Set<string>([
+      ...(fixedPlaces ?? []).map((item) => item.place.id),
+      ...(pinnedPlaces ?? []).map((item) => item.place.id),
+    ]);
+
+    for (const seedDay of seeds) {
+      const date = addDaysISO(input.date, seedDay.index - 1);
+      const anchor =
+        seedDay.places.find((place) => place.category !== "hotel") ?? base;
+      const core = weather
+        ? pickDayWeather(weather, anchor.lat, anchor.lng, date)
+        : null;
+      weatherByDay.set(seedDay.index, core);
+      const result = await scheduleDay({
+        seedDay,
+        hotel: pickDayBase(anchor),
+        meals: planMeals,
+        city: input.city,
+        family:
+          input.children > 0 ||
+          (input.seniors ?? 0) > 0 ||
+          input.styles.includes("family"),
+        date,
+        pace,
+        styles: input.styles,
+        transport: input.transport,
+        crowd,
+        color: DAY_COLORS[(seedDay.index - 1) % DAY_COLORS.length],
+        seed: input.seed,
+        dayIndex: seedDay.index,
+        provider,
+        usedMealIds,
+        weather: core,
+        // 补位候选也要过质量门槛：选点阶段挡住了墓塔/冷门遗址，但排程阶段
+        // 「空档补一个点」是从这份全量候选里取的，不过门槛就等于开了后门——
+        // 实测成都「十二桥烈士殉难地」「四川美术社砖楼」就是这么进来的。
+        spares: planSights.filter(
+          (place) =>
+            !usedPlaceIds.has(place.id) &&
+            (!autoSightBlocked(place) || protectedIds.has(place.id)),
+        ),
+        // restFreq 在这里才用得上：说「走一会要歇」的人，站间缓冲放宽。
+        prefs,
+      });
+      days.push(result.plan);
+      for (const stop of result.plan.stops) {
+        usedPlaceIds.add(stop.place.id);
+      }
+      warnings.push(
+        ...result.warnings.map((warning) =>
+          /^第\s*\d+\s*天/.test(warning)
+            ? warning
+            : `第 ${seedDay.index} 天：${warning}`,
+        ),
+      );
+    }
+
+    return { days, warnings, weatherByDay };
+  };
+
+  let built = await buildDays(selection.days);
+  if (searchNote) {
+    // 体检是同一把尺子：error 记 100 条 warn 的量级，只要有错就不许上。
+    const weightOf = (dayPlans: DayPlan[]) => {
+      const issues = auditPlan(
+        { days: dayPlans } as PlanResult,
+        { pace, params, isFixed: Boolean(fixedPlaces?.length) },
+      );
+      if (process.env.MC_SEARCH_DEBUG === "1") {
+        console.error("[search] 体检", issues.map((i) => `${i.code}@${i.day}`).join(","));
+      }
+      return issues.reduce(
+        (sum, issue) => sum + (issue.severity === "error" ? 100 : 1),
+        0,
+      );
+    };
+    const searched = weightOf(built.days);
+    const plain = weightOf((await buildDays(seedsBeforeSearch)).days);
+    if (plain < searched && process.env.MC_SEARCH_FORCE !== "1") {
+      // 退回选点层原样，并且把「搜索器改了什么」那句话一并撤掉：
+      // 说改好了却交回原样，比不说更糟。
+      built = await buildDays(seedsBeforeSearch);
+      selection.days = seedsBeforeSearch;
+      searchNote = undefined;
+      if (process.env.MC_SEARCH_DEBUG === "1") {
+        console.error(`[search] 体检更差（${searched} vs ${plain}），已退回`);
+      }
+    }
+  }
+  const days = built.days;
+  const warnings = built.warnings;
+  const weatherByDay = built.weatherByDay;
   // 「为什么这么排」放在天气写回之后算：日出日落时间要拿来解释出发时间。
   const seedByDay = new Map(selection.days.map((seed) => [seed.index, seed]));
   for (const day of days) {
@@ -908,6 +1111,10 @@ export async function planTrip(rawInput: TripInput): Promise<PlanResult> {
     archetype,
     lodgingPlan,
   );
+  // 搜索器改了什么，写在用户能看见的地方（宪法二：不静默改）。
+  if (searchNote) {
+    meta.dataNotes = [...meta.dataNotes, searchNote];
+  }
   const seen = new Set<string>();
 
   const plan: PlanResult = {

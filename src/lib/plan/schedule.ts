@@ -161,7 +161,7 @@ const OUTDOOR_CATEGORIES = new Set<Category>([
   "nature",
 ]);
 
-function kindOf(place: Place): StopKind {
+export function kindOf(place: Place): StopKind {
   if (place.category === "food") return "meal";
   if (place.category === "cafe") return "cafe";
   return "sight";
@@ -240,7 +240,7 @@ export function pickTransportMode(
   return "taxi";
 }
 
-function adjustDuration(
+export function adjustDuration(
   durationMin: number,
   mode: TransportMode,
   crowd: number,
@@ -250,7 +250,7 @@ function adjustDuration(
   return Math.max(1, Math.round(durationMin * factor));
 }
 
-function dwellFor(
+export function dwellFor(
   place: Place,
   kind: StopKind,
   pace: PaceId,
@@ -263,7 +263,7 @@ function dwellFor(
   return rhythmDwell(place, city, pace, styles, crowd);
 }
 
-function parseOpenWindows(value?: string): { start: number; end: number }[] {
+export function parseOpenWindows(value?: string): { start: number; end: number }[] {
   if (!value) return [];
   const windows: { start: number; end: number }[] = [];
   const regex = /(\d{1,2})[:：](\d{2})\s*[-–—~至]\s*(\d{1,2})[:：](\d{2})/g;
