@@ -4,6 +4,12 @@
 
 ## 快速开始
 
+景点发现页可通过 `PIXABAY_API_KEY` 加载 Pixabay 素材。统一接口
+`GET /api/discover-media?id=west-lake` 支持内置景点，也可使用
+`GET /api/discover-media?q=west%20lake%20hangzhou` 按关键词查询；响应包含
+`photos` 和 `videos` 数组，每项包含素材地址、来源页和作者。关键词结果仅供参考，
+不保证与景点完全匹配。接口结果缓存 24 小时；图片地址仅用于临时展示搜索结果。
+
 ```bash
 npm install
 cp .env.example .env.local   # 可选：填入高德 Key
