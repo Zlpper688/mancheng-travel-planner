@@ -181,6 +181,8 @@ const DESTINATIONS: Destination[] = [
 ];
 
 type PoolKind = "like" | "dislike";
+type MediaItem = { url: string; pageUrl: string; author: string; isAiGenerated: boolean | null };
+type MediaResult = { photos: MediaItem[]; videos: MediaItem[] };
 
 function shuffledDestinations(excludeId?: string): Destination[] {
   const shuffled = [...DESTINATIONS];
@@ -215,6 +217,27 @@ export default function DiscoverApp() {
   const stampAudioRef = useRef<HTMLAudioElement>(null);
 
   const current = deck[0];
+  const [mediaById, setMediaById] = useState<Record<string, MediaResult>>({});
+  const [failedIds, setFailedIds] = useState<string[]>([]);
+  const [progress, setProgress] = useState(0);
+  const result = current ? mediaById[current.id] : undefined;
+  const videoFailed = current && failedIds.includes(current.id);
+  const media = (!videoFailed && result?.videos[0]) || result?.photos[0];
+  const isVideo = !!result?.videos[0] && !videoFailed;
+  const nextMedia = deck[1] ? mediaById[deck[1].id]?.videos[0] : undefined;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    for (const item of deck.slice(0, 2)) {
+      if (mediaById[item.id] || failedIds.includes(item.id)) continue;
+      fetch(`/api/discover-media?id=${encodeURIComponent(item.id)}`, { signal: controller.signal })
+        .then((response) => { if (!response.ok) throw new Error("media request failed"); return response.json(); })
+        .then((data: MediaResult) => setMediaById((items) => ({ ...items, [item.id]: data })))
+        .catch(() => { if (!controller.signal.aborted) setFailedIds((items) => [...items, item.id]); });
+    }
+    return () => controller.abort();
+  }, [deck, mediaById, failedIds]);
+  useEffect(() => { setProgress(0); }, [current?.id]);
 
   useEffect(() => {
     setDeck(shuffledDestinations());
@@ -378,6 +401,7 @@ export default function DiscoverApp() {
         preload="auto"
         src="/audio/stamp.wav"
       />
+      {nextMedia && <video key={nextMedia.url} src={nextMedia.url} preload="auto" muted playsInline className="hidden" aria-hidden="true" />}
       {current ? (
         <article
           key={current.id}
@@ -402,6 +426,7 @@ export default function DiscoverApp() {
           onPointerCancel={onPointerCancel}
         >
           <div className="absolute inset-0 overflow-hidden">
+            {media && (isVideo ? <video key={media.url} src={media.url} autoPlay muted loop playsInline preload="auto" className="absolute inset-0 h-full w-full object-cover" onProgress={(event) => { const v = event.currentTarget; if (v.duration && v.buffered.length) setProgress(Math.min(100, v.buffered.end(v.buffered.length - 1) / v.duration * 100)); }} onCanPlayThrough={() => setProgress(100)} onError={() => setFailedIds((items) => [...items, current.id])} /> : <img src={media.url} alt={`${current.name}相关搜索素材`} className="absolute inset-0 h-full w-full object-cover" />)}
             <div className="absolute -right-16 top-[18%] h-[44vh] w-[44vh] rounded-full border border-white/15 bg-white/10 blur-[1px]" />
             <div className="absolute -left-[20%] top-[30%] h-[55vh] w-[55vh] rounded-full border border-white/15 bg-black/5" />
             <div className="absolute -bottom-[14%] left-1/2 h-[48vh] w-[130vw] -translate-x-1/2 rotate-[-8deg] rounded-full border-t border-white/20 bg-black/10 blur-[1px]" />
@@ -435,16 +460,13 @@ export default function DiscoverApp() {
           </div>
 
           <div className="absolute left-4 top-[calc(env(safe-area-inset-top)+76px)] z-10 flex flex-wrap items-center gap-2 sm:left-7">
-            <span className="rounded-full border border-white/20 bg-black/20 px-3 py-1.5 text-micro tracking-wide text-white/95 backdrop-blur-md">
-              {current.category}
-            </span>
             <span className="flex items-center gap-1.5 rounded-full border border-white/20 bg-black/20 px-3 py-1.5 text-micro text-white/85 backdrop-blur-md">
               {current.type === "video" ? <Video size={12} /> : <ImageIcon size={12} />}
-              {current.type === "video" ? "视频占位" : "图片占位"}
+              {media ? `Pixabay ${isVideo ? "视频" : "图片"} · 搜索素材` : failedIds.includes(current.id) ? "加载失败" : result ? "暂无素材" : "正在加载"}
             </span>
           </div>
 
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-white">
+          {!media && <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-white">
             <div className="mb-4 grid h-[76px] w-[76px] place-items-center rounded-full border border-white/30 bg-white/10 backdrop-blur-sm sm:h-[88px] sm:w-[88px]">
               {current.type === "video" ? (
                 <Play size={28} fill="currentColor" className="ml-1" />
@@ -458,7 +480,8 @@ export default function DiscoverApp() {
             <span className="mt-2 text-micro tracking-[0.18em] text-white/55">
               MEDIA PLACEHOLDER
             </span>
-          </div>
+          </div>}
+          {isVideo && <div className="absolute bottom-0 left-0 z-30 h-1 w-full bg-white/25" role="progressbar" aria-label="视频缓冲进度" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}><div className="h-full bg-white transition-all" style={{ width: `${progress}%` }} /></div>}
 
           <aside className="absolute bottom-[calc(env(safe-area-inset-bottom)+190px)] right-3 z-20 flex flex-col items-center gap-4 sm:right-6 sm:gap-5">
             <button
@@ -529,8 +552,12 @@ export default function DiscoverApp() {
             <p className="mt-2 max-w-[min(76vw,580px)] text-meta leading-6 text-white/90 drop-shadow sm:text-meta">
               {current.caption}
             </p>
+            {media && <div className="mt-2 max-w-[min(76vw,580px)] text-micro leading-relaxed text-white/85 drop-shadow">
+              <a href={media.pageUrl} target="_blank" rel="noreferrer" onPointerDown={(event) => event.stopPropagation()} className="inline-block underline decoration-white/50 underline-offset-2">素材：{media.author} / Pixabay ↗</a>
+              {isVideo && <div className="mt-1"><div>内容来自Pixabay，内容不一定准确，请仔细甄别</div>{media.isAiGenerated === true && <div>（！）内容疑似AI生成</div>}{media.isAiGenerated == null && <div>AI生成状态未知</div>}</div>}
+            </div>}
             <p className="mt-3 text-micro text-white/60">
-              占位素材 · 上滑看下一条，下滑回看历史
+              上滑看下一条，下滑回看历史
             </p>
             <div className="mt-4 flex items-center gap-2 text-micro text-white/75">
               <span className="flex items-center gap-1">
