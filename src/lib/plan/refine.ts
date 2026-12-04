@@ -8,6 +8,7 @@ import {
 import { auditPlan, type AuditIssue } from "./audit";
 import { critiquePlan, type PlanPhenomenon } from "./critic";
 import { filledSlotCount } from "./slots";
+import { applyVariantParams, variantOf } from "./variants";
 import type { PaceId } from "../types";
 
 /**
@@ -325,6 +326,10 @@ export async function refinePlan(
   }
 
   let params = input.planParams ?? DEFAULT_PARAMS;
+  // 体检读的参数必须和引擎排线时用的一致：轻松版每天少排一个点，
+  // 若拿未位移的上限去体检，会误报 SIGHT_COUNT。版本位移只在这里补一次，
+  // 传给 planTrip 的仍是未位移的 params（引擎内部再位移），不会叠加。
+  const auditParams = applyVariantParams(params, variantOf(input.variant), input.pace);
   let best: { plan: PlanResult; score: number; issues: RefineIssue[]; params: PlanParams } | null = null;
   const adjustments: string[] = [];
   let rounds = 0;
@@ -333,7 +338,7 @@ export async function refinePlan(
   for (let round = 1; round <= Math.max(1, Math.min(4, maxRounds)); round += 1) {
     rounds = round;
     const plan = await planTrip({ ...input, planParams: params });
-    const issues = collectIssues(plan, input, params, isRegion);
+    const issues = collectIssues(plan, input, auditParams, isRegion);
     const score = scoreOf(issues);
     const improved = !best || isStrictlyBetter(issues, best.issues);
     if (improved) {

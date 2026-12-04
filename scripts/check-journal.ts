@@ -2,7 +2,7 @@
  * 旅行记录闭环回归（npx tsx scripts/check-journal.ts）。
  * 只测纯函数：快照生成、分享文本、配方往返。
  */
-import { journalFromPlan, formatJournalText, saveJournal, loadJournals, deleteJournal, updateJournalNote, type TripJournal } from "../src/lib/journal";
+import { journalFromPlan, formatJournalText, saveJournal, loadJournals, deleteJournal, updateJournalNote, updateVisitedPlace, type TripJournal } from "../src/lib/journal";
 import { encodeRecipe, decodeRecipe, type TripRecipe } from "../src/lib/share";
 import type { PlanResult } from "../src/lib/types";
 
@@ -26,7 +26,9 @@ const recipe: TripRecipe = {
   budgetTier: "comfort",
   adults: 2,
   children: 0,
+  seniors: 0,
   seed: 42,
+  variant: "classic",
   farDays: null,
 };
 
@@ -157,6 +159,9 @@ const second: TripJournal = {
   ...journal,
   id: "j-second",
   title: "成都 3 日 · 另一版",
+  // 不能写死日期：写死的时刻一旦早于实际运行时刻，倒序断言就会反转（曾踩坑）。
+  // 也不能只靠 Date.now()：上一条记录若本身更晚，仍会反转。
+  // 因此统一「以上一条 savedAt 为基准往后推一分钟」，两边意图合并到这里。
   savedAt: new Date(Date.parse(previousSavedAt) + 60_000).toISOString(),
 };
 saveJournal(second);
@@ -171,6 +176,19 @@ const updated = updateJournalNote("j-second", "这条不错");
 ok("改感受生效", updated.find((j) => j.id === "j-second")?.note === "这条不错");
 ok("删除生效", deleteJournal("j-second").length === 1);
 ok("删完只剩一条", loadJournals().length === 1);
+const storedJournal = loadJournals()[0];
+const checkedInAt = new Date().toISOString();
+const visitedPlace = {
+  id: `${storedJournal.id}:1:0:宽窄巷子`,
+  name: "宽窄巷子",
+  city: "成都",
+  checkedInAt,
+};
+const withVisit = updateVisitedPlace(storedJournal.id, visitedPlace, true);
+ok("打卡写入旅行历史", withVisit[0].visitedPlaces?.[0]?.name === "宽窄巷子");
+ok("打卡时间被保存", withVisit[0].visitedPlaces?.[0]?.checkedInAt === checkedInAt);
+const withoutVisit = updateVisitedPlace(storedJournal.id, visitedPlace, false);
+ok("取消打卡移除历史立方体", withoutVisit[0].visitedPlaces?.length === 0);
 
 console.log("\n5) 坏链接不崩");
 ok("空串返回 null", decodeRecipe("", recipe) === null);

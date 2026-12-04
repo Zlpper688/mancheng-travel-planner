@@ -13,18 +13,20 @@ import {
   applyResolvedPatch,
   buildTripInput,
   cardForStep,
+  cardIsSettled,
   makeDraft,
   wizardStep,
 } from "@/lib/chat/draft";
+import { triesToFinishEarly } from "@/lib/chat/gate";
 import type {
   ChatApiResponse,
   ChatCard,
-  ChatCardKind,
   ChatDraft,
   ChatMessage,
   ResolvedPatch,
 } from "@/lib/chat/types";
 import { NETWORK_ERROR, postPlan } from "@/lib/plan/client";
+import type { VariantId } from "@/lib/plan/variants";
 import { EXPERIENCE_OPTIONS } from "@/lib/plan/experience-options";
 import type { PlanResponse, PlanResult, Place } from "@/lib/types";
 import type { WalkApi } from "../MapView";
@@ -119,27 +121,6 @@ function labelForPatch(patch: ResolvedPatch): string {
   return parts.filter(Boolean).join(" · ") || "好";
 }
 
-function cardIsSettled(kind: ChatCardKind, draft: ChatDraft): boolean {
-  switch (kind) {
-    case "city":
-      return draft.confirmed.city;
-    case "date":
-      return draft.confirmed.date;
-    case "party":
-      return draft.confirmed.party;
-    case "style":
-      return draft.confirmed.style;
-    case "pace":
-      return draft.confirmed.pace;
-    case "transport":
-      return draft.confirmed.transport;
-    case "hotel":
-      return draft.confirmed.hotel;
-    default:
-      return false;
-  }
-}
-
 function stepPrompt(draft: ChatDraft): { text: string; cards: ChatCard[] } {
   const step = wizardStep(draft);
   const card = cardForStep(step, nextId("card"));
@@ -198,6 +179,8 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
   const [busy, setBusy] = useState(false);
   const [planning, setPlanning] = useState(false);
   const [plan, setPlan] = useState<PlanResult | null>(null);
+  /** 行程版本：经典 / 轻松。与首页同一套定义，见 lib/plan/variants.ts。 */
+  const [variant, setVariant] = useState<VariantId>("classic");
   const [planError, setPlanError] = useState<{
     message: string;
     hint?: string;
@@ -219,6 +202,10 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
   const chatSeqRef = useRef(0);
   const planAbortRef = useRef<AbortController | null>(null);
   const planSeqRef = useRef(0);
+  /**
+   * 请求里的 seed 字段保留给旧版服务端与旧链接；排线已经不读它了
+   * （同输入必得同结果，见 lib/plan/variants.ts）。不要再拿它当「换一版」。
+   */
   const seedRef = useRef(42);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
@@ -371,6 +358,22 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
         resolved = applyResolvedPatch(resolved, data.reply.patch);
         commitDraft(resolved, previous);
       }
+      const step = wizardStep(resolved);
+      // 模型常在玩法那轮把节奏/出行/住处默认值打包收尾，或提前甩 confirm 卡、
+      // action:"plan"。信息没齐时一律挡回，强制追问真正缺的那一步，
+      // 否则欢迎语承诺的节奏、住处两轮就被吞掉（用户实测「少一轮问」）。
+      if (
+        triesToFinishEarly(
+          data.reply.action,
+          data.reply.cards,
+          step,
+          data.reply.say,
+        )
+      ) {
+        const prompt = stepPrompt(resolved);
+        appendAssistant(prompt.text, prompt.cards);
+        return;
+      }
       // 模型偶尔会重复追问已经确认的维度；卡片以草稿状态为准，
       // 并补上真正还缺的那一步，避免对话原地打转。
       const cards = (data.reply.cards ?? []).filter(
@@ -380,7 +383,6 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
       if (data.reply.action === "plan") {
         void runPlan(resolved);
       } else if (!cards.length) {
-        const step = wizardStep(resolved);
         if (step === "confirm") {
           appendAssistant(
             "信息齐了。有必去或不想去的地方吗？没有就直接开始安排。",
@@ -418,7 +420,10 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
     }
   }
 
-  async function runPlan(source: ChatDraft, options: { seed?: number } = {}) {
+  async function runPlan(
+    source: ChatDraft,
+    options: { seed?: number; variant?: VariantId } = {},
+  ) {
     // 模型偶尔会在城市/日期/人数没确认时直接 action:"plan"，
     // 这里兜底回到向导追问，避免拿默认值排出一条假行程。
     const missing: string[] = [];
@@ -444,7 +449,7 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
     setWalkOpen(false);
     try {
       const outcome = await postPlan(
-        buildTripInput(source, options.seed ?? seedRef.current),
+        buildTripInput(source, options.seed ?? seedRef.current, options.variant ?? variant),
         controller.signal,
       );
       if (seq !== planSeqRef.current) return;
@@ -489,11 +494,23 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
     void runPlan(draftRef.current);
   }
 
+  /**
+   * 换版本。以前这里是 seedRef += 1——排线不再看种子之后，那样点完毫无变化。
+   * 现在在「经典 / 轻松」之间切，并且把用户这句话也说给对话听。
+   */
   function shuffle() {
     if (planning) return;
-    seedRef.current += 1;
-    appendUser("换一版");
-    void runPlan(draftRef.current, { seed: seedRef.current });
+    const next: VariantId = variant === "classic" ? "easy" : "classic";
+    setVariant(next);
+    appendUser(next === "easy" ? "换成轻松一点的一版" : "换回经典版");
+    void runPlan(draftRef.current, { variant: next });
+  }
+
+  function changeVariant(next: VariantId) {
+    if (planning || next === variant) return;
+    setVariant(next);
+    appendUser(next === "easy" ? "换成轻松一点的一版" : "换回经典版");
+    void runPlan(draftRef.current, { variant: next });
   }
 
   function openWalk() {
@@ -636,7 +653,7 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
           <button
             type="button"
             onClick={openWalk}
-            className="absolute bottom-[100px] right-3 z-20 inline-flex items-center gap-1.5 rounded-full border border-line/70 bg-card/94 px-3.5 py-2 text-[11.5px] text-ink-soft shadow-lift backdrop-blur transition hover:border-ink/25 hover:text-ink lg:bottom-5 lg:right-5"
+            className="absolute bottom-[100px] right-3 z-20 inline-flex items-center gap-1.5 rounded-full border border-line/70 bg-card/94 px-3.5 py-2 text-micro text-ink-soft shadow-lift backdrop-blur transition hover:border-ink/25 hover:text-ink lg:bottom-5 lg:right-5"
           >
             <Icon name="footprints" size={13} className="text-accent" />
             导览小人
@@ -646,11 +663,11 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
 
       <div className="pointer-events-none absolute left-4 top-4 z-20 lg:hidden">
         <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-line/70 bg-card/92 px-3.5 py-2 shadow-lift backdrop-blur">
-          <span className="font-serif text-[15px] tracking-wide text-ink">漫城</span>
-          <span className="text-[10.5px] text-ink-faint">对话定制</span>
+          <span className="text-body tracking-wide text-ink">漫城</span>
+          <span className="text-micro text-ink-faint">对话定制</span>
           <a
             href="/"
-            className="ml-1 rounded-full border border-line px-2.5 py-1 text-[10.5px] text-ink-soft transition hover:border-ink/25 hover:text-ink"
+            className="ml-1 rounded-full border border-line px-2.5 py-1 text-micro text-ink-soft transition hover:border-ink/25 hover:text-ink"
           >
             经典版
           </a>
@@ -659,9 +676,9 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
 
       <section
         className={cn(
-          "absolute inset-x-0 bottom-0 z-30 flex flex-col overflow-hidden rounded-t-[26px] border border-line/70 bg-card/94 shadow-lift backdrop-blur-md transition-[height] duration-300",
+          "absolute inset-x-0 bottom-0 z-30 flex flex-col overflow-hidden rounded-t-3xl border border-line/70 bg-card/94 shadow-lift backdrop-blur-md transition-[height] duration-300",
           sheetOpen ? "h-[62dvh]" : "h-[88px]",
-          "lg:inset-y-4 lg:left-4 lg:right-auto lg:h-auto lg:w-[408px] lg:rounded-[26px]",
+          "lg:inset-y-4 lg:left-4 lg:right-auto lg:h-auto lg:w-[408px] lg:rounded-3xl",
         )}
       >
         <div className="flex items-center gap-2 border-b border-line/60 px-4 py-3">
@@ -679,7 +696,7 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
           </button>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <span className="font-serif text-[16px] tracking-wide text-ink">
+              <span className="text-body-lg tracking-wide text-ink">
                 漫城
               </span>
               <button
@@ -708,7 +725,7 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
                 {mode === "ai" ? "对话模式" : "向导模式"}
               </button>
             </div>
-            <p className="mt-0.5 truncate text-[10.5px] text-ink-faint">
+            <p className="mt-0.5 truncate text-micro text-ink-faint">
               {draft.confirmed.city
                 ? `${draft.city.name} · ${draft.days} 天 · ${draft.adults + draft.children + draft.seniors} 人`
                 : "先定城市，再定时间与玩法"}
@@ -723,7 +740,7 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
             <button
               type="button"
               onClick={() => setHandbookOpen(true)}
-              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-card px-3 py-1.5 text-[11px] text-ink-soft transition hover:border-ink/25 hover:text-ink"
+              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-card px-3 py-1.5 text-micro text-ink-soft transition hover:border-ink/25 hover:text-ink"
             >
               <Icon name="book-open" size={12} />
               行程手册
@@ -731,7 +748,7 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
           ) : null}
           <a
             href="/"
-            className="hidden shrink-0 rounded-full border border-line px-2.5 py-1.5 text-[10.5px] text-ink-faint transition hover:border-ink/25 hover:text-ink lg:inline-flex"
+            className="hidden shrink-0 rounded-full border border-line px-2.5 py-1.5 text-micro text-ink-faint transition hover:border-ink/25 hover:text-ink lg:inline-flex"
           >
             经典版
           </a>
@@ -750,13 +767,13 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
                 className={cn(
                   "max-w-[92%]",
                   message.role === "user"
-                    ? "rounded-2xl rounded-br-md bg-ink px-3.5 py-2 text-[12.5px] leading-relaxed text-paper"
+                    ? "rounded-2xl rounded-br-md bg-ink px-3.5 py-2 text-micro leading-relaxed text-paper"
                     : "w-full",
                 )}
               >
                 {message.role === "assistant" ? (
                   <div className="rounded-2xl rounded-bl-md border border-line/60 bg-paper/70 px-3.5 py-2.5">
-                    <p className="whitespace-pre-line text-[12.5px] leading-relaxed text-ink-soft">
+                    <p className="whitespace-pre-line text-micro leading-relaxed text-ink-soft">
                       {message.text}
                     </p>
                     {message.cards?.length ? (
@@ -787,13 +804,13 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
             </div>
           ))}
           {busy ? (
-            <div className="flex items-center gap-2 px-1 text-[11px] text-ink-faint">
+            <div className="flex items-center gap-2 px-1 text-micro text-ink-faint">
               <span className="h-1.5 w-1.5 animate-soft-pulse rounded-full bg-jade" />
               正在想下一步…
             </div>
           ) : null}
           {planning ? (
-            <div className="flex items-center gap-2 px-1 text-[11px] text-ink-faint">
+            <div className="flex items-center gap-2 px-1 text-micro text-ink-faint">
               <span className="h-1.5 w-1.5 animate-soft-pulse rounded-full bg-amber" />
               正在安排，第一次会多等一会儿…
             </div>
@@ -817,7 +834,7 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
                   ? "直接说：泉州三天，带娃，想住老城"
                   : "输入城市名，或点上面的卡片"
               }
-              className="min-w-0 flex-1 rounded-full border border-line bg-card px-3.5 py-2.5 text-[12.5px] text-ink outline-none placeholder:text-ink-faint/70 focus:border-jade/50 disabled:opacity-60"
+              className="min-w-0 flex-1 rounded-full border border-line bg-card px-3.5 py-2.5 text-micro text-ink outline-none placeholder:text-ink-faint/70 focus:border-jade/50 disabled:opacity-60"
             />
             <button
               type="submit"
@@ -832,7 +849,7 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
             </button>
           </div>
           {mode === "ai" ? (
-            <p className="mt-2 px-1 text-[10.5px] leading-relaxed text-ink-faint">
+            <p className="mt-2 px-1 text-micro leading-relaxed text-ink-faint">
               对话内容会发送给所配置的模型服务商用于理解需求，请不要填写身份证、手机号等敏感信息。
             </p>
           ) : null}
@@ -872,7 +889,7 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
           />
           <aside className="relative h-full w-full max-w-[540px] overflow-y-auto bg-paper/95 p-3 shadow-lift sm:p-4">
             <div className="mb-2 flex items-center justify-between px-1">
-              <p className="font-serif text-[16px] tracking-wide text-ink">
+              <p className="text-body-lg tracking-wide text-ink">
                 行程手册
               </p>
               <button
@@ -896,7 +913,8 @@ export default function ChatApp({ initialDate }: { initialDate: string }) {
                 setActiveDay(day);
                 setFocus({ placeId, nonce: Date.now() });
               }}
-              onShuffle={shuffle}
+              variant={variant}
+              onVariant={changeVariant}
               onGenerate={() => void runPlan(draftRef.current)}
             />
           </aside>

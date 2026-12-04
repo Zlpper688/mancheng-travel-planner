@@ -424,7 +424,7 @@ export default function Walkthrough({
 
   return (
     <div className="absolute inset-x-3 bottom-[100px] z-40 mx-auto max-w-[620px] lg:inset-x-auto lg:bottom-4 lg:left-[448px] lg:right-4 lg:mx-0 lg:max-w-none">
-      <div className="overflow-hidden rounded-[22px] border border-line/70 bg-card/95 shadow-lift backdrop-blur-md">
+      <div className="overflow-hidden rounded-2xl border border-line/70 bg-card/95 shadow-lift backdrop-blur-md">
         <div className="h-[3px] w-full bg-line/60">
           <div
             ref={progressRef}
@@ -446,7 +446,7 @@ export default function Walkthrough({
                 disabled={!day.stops.length}
                 onClick={() => onDayChange(day.index)}
                 className={cn(
-                  "shrink-0 rounded-full px-2 py-0.5 text-[10px] transition",
+                  "shrink-0 rounded-full px-2 py-0.5 text-micro transition",
                   day.index === dayIndex
                     ? "bg-ink text-paper"
                     : "border border-line text-ink-soft hover:border-ink/25 hover:text-ink",
@@ -501,10 +501,10 @@ export default function Walkthrough({
               <p className="text-micro tracking-[0.16em] text-ink-faint">
                 DAY {dayIndex} · 留白
               </p>
-              <h3 className="mt-0.5 font-serif text-[17px] leading-snug text-ink">
+              <h3 className="mt-0.5 font-serif text-h3-lg leading-snug text-ink">
                 这一天没有要走的点
               </h3>
-              <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
+              <p className="mt-1 text-micro leading-relaxed text-ink-soft">
                 睡到自然醒，在酒店附近随意走走也很好。换一天，或者让漫城再排一版。
               </p>
             </>
@@ -513,10 +513,10 @@ export default function Walkthrough({
               <p className="text-micro tracking-[0.16em] text-ink-faint">
                 DAY {route.dayIndex} · 完成
               </p>
-              <h3 className="mt-0.5 font-serif text-[17px] leading-snug text-ink">
+              <h3 className="mt-0.5 font-serif text-h3-lg leading-snug text-ink">
                 今天的路线走完了
               </h3>
-              <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
+              <p className="mt-1 text-micro leading-relaxed text-ink-soft">
                 回到「{hotelName}」休息。今天走了 {totalStops}{" "}
                 个停留点，吃饭的时段也留好了。
               </p>
@@ -526,14 +526,14 @@ export default function Walkthrough({
               <p className="text-micro tracking-[0.16em] text-ink-faint">
                 DAY {route?.dayIndex} · 在路上
               </p>
-              <h3 className="mt-0.5 font-serif text-[17px] leading-snug text-ink">
+              <h3 className="mt-0.5 font-serif text-h3-lg leading-snug text-ink">
                 前往 {current.toName}
               </h3>
-              <p className="mt-0.5 text-[10.5px] text-ink-faint">
+              <p className="mt-0.5 text-micro text-ink-faint">
                 {WALK_MODE_LABELS[current.mode]} {current.durationMin} 分钟 ·{" "}
                 {countdown(current.km)}
               </p>
-              <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
+              <p className="mt-1 text-micro leading-relaxed text-ink-soft">
                 {current.note ?? "顺着路线走，到了我讲这一站怎么玩。"}
               </p>
             </>
@@ -543,23 +543,23 @@ export default function Walkthrough({
                 DAY {route?.dayIndex} · 第 {dwellStop.index + 1} / {totalStops} 站
               </p>
               <div className="flex flex-wrap items-baseline gap-x-2">
-                <h3 className="font-serif text-[17px] leading-snug text-ink">
+                <h3 className="font-serif text-h3-lg leading-snug text-ink">
                   {stopTitle(dwellStop)}
                 </h3>
-                <p className="text-[10.5px] text-ink-faint">
+                <p className="text-micro text-ink-faint">
                   {clockRange(dwellStop.startMin, dwellStop.endMin)} ·{" "}
                   {dwellStop.flexible
                     ? "现场选"
                     : `停留 ${dwellStop.dwellMin} 分 · ${CATEGORY_LABELS[dwellStop.category]}`}
                 </p>
               </div>
-              <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-ink-soft">
+              <p className="mt-1 line-clamp-2 text-micro leading-relaxed text-ink-soft">
                 {dwellStop.flexible
                   ? flexibleNote(dwellStop)
                   : (dwellStop.note ?? "慢慢逛，不用赶。")}
               </p>
               {!dwellStop.flexible && dwellStop.tips[0] ? (
-                <p className="mt-1 line-clamp-1 text-[11px] leading-relaxed text-ink-faint">
+                <p className="mt-1 line-clamp-1 text-micro leading-relaxed text-ink-faint">
                   <span className="font-medium text-jade">
                     {dwellStop.tips[0].title}
                   </span>
@@ -571,7 +571,7 @@ export default function Walkthrough({
               (dwellStop.ticket ||
                 dwellStop.openHours ||
                 dwellStop.attrs.length) ? (
-                <p className="mt-1 truncate text-[10px] text-ink-faint">
+                <p className="mt-1 truncate text-micro text-ink-faint">
                   {[
                     dwellStop.ticket ? `门票 ¥${dwellStop.ticket}` : null,
                     dwellStop.openHours,
@@ -599,7 +599,7 @@ export default function Walkthrough({
             <button
               type="button"
               onClick={restart}
-              className="inline-flex h-8 items-center gap-1 rounded-full bg-ink px-3 text-[11px] text-paper transition hover:bg-ink/90"
+              className="inline-flex h-8 items-center gap-1 rounded-full bg-ink px-3 text-micro text-paper transition hover:bg-ink/90"
             >
               <Icon name="refresh" size={11} />
               再看一遍
@@ -608,7 +608,7 @@ export default function Walkthrough({
             <button
               type="button"
               onClick={playing ? pause : play}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-ink text-paper shadow-[0_8px_18px_-10px_rgba(35,42,36,0.8)] transition hover:bg-ink/90"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-ink text-paper shadow-soft transition hover:bg-ink/90"
               aria-label={playing ? "暂停" : "继续"}
             >
               <Icon
@@ -627,7 +627,7 @@ export default function Walkthrough({
           >
             <Icon name="next" size={13} />
           </button>
-          <span className="ml-1 text-[10px] text-ink-faint">
+          <span className="ml-1 text-micro text-ink-faint">
             {done ? "导览结束" : playing ? "讲解中" : "已暂停"}
           </span>
           <div className="ml-auto flex items-center gap-1.5">
@@ -635,7 +635,7 @@ export default function Walkthrough({
               <button
                 type="button"
                 onClick={() => onFocusStop(dwellStop.placeId)}
-                className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-[10.5px] text-ink-soft transition hover:border-ink/25 hover:text-ink"
+                className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-micro text-ink-soft transition hover:border-ink/25 hover:text-ink"
               >
                 <Icon name="book-open" size={10} />
                 在手册里看
@@ -645,7 +645,7 @@ export default function Walkthrough({
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-[10.5px] text-ink-soft transition hover:border-ink/25 hover:text-ink"
+                className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-micro text-ink-soft transition hover:border-ink/25 hover:text-ink"
               >
                 结束
               </button>

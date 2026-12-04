@@ -78,6 +78,7 @@ export default function PlacePhoto({
   className,
   priority = false,
   compact = false,
+  hideCredit = false,
 }: {
   name: string;
   city: string;
@@ -91,6 +92,12 @@ export default function PlacePhoto({
   className?: string;
   priority?: boolean;
   compact?: boolean;
+  /**
+   * 不挂来源角标。44px 的缩略图放不下「维基共享资源」五个字——它会被挤成两行、
+   * 盖掉半张图。缩略图点开后右栏是同一张图的大图，角标在那里出现，
+   * 署名并没有丢。
+   */
+  hideCredit?: boolean;
 }) {
   const key = `${city}|${name}|${lat?.toFixed(4) ?? ""}|${lng?.toFixed(4) ?? ""}|${qid ?? ""}|${image ?? ""}|${commons ?? ""}|${category}`;
   const containerRef = useRef<HTMLDivElement>(null);
@@ -181,7 +188,7 @@ export default function PlacePhoto({
             <span
               className={cn(
                 "font-serif leading-none",
-                compact ? "text-[20px]" : "text-[38px]",
+                compact ? "text-h3" : "text-display",
               )}
               style={{ color: tint.ink, opacity: 0.5 }}
             >
@@ -198,7 +205,7 @@ export default function PlacePhoto({
           </div>
           {compact ? null : (
             <span
-              className="absolute bottom-2.5 left-3 inline-flex items-center gap-1 text-[10px]"
+              className="absolute bottom-2.5 left-3 inline-flex items-center gap-1 text-micro"
               style={{ color: tint.ink, opacity: 0.8 }}
             >
               <Icon name={CATEGORY_ICONS[category]} size={10} />
@@ -224,7 +231,7 @@ export default function PlacePhoto({
         />
       ) : null}
 
-      {showImage && photo?.source ? (
+      {showImage && photo?.source && !hideCredit ? (
         <a
           href={photo.sourceUrl ?? "#"}
           target="_blank"

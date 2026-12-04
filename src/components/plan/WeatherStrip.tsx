@@ -105,7 +105,7 @@ function WeatherChart({
                       : ""
                   }${entry?.temp !== undefined ? ` · ${entry.temp.toFixed(1)}°C` : ""}`}
                   className={cn(
-                    "flex-1 rounded-t-[2px]",
+                    "flex-1 rounded-t-sm",
                     mm >= 0.2
                       ? "bg-[#5b7ba6]"
                       : wet
@@ -125,7 +125,7 @@ function WeatherChart({
             <span>24 时</span>
           </div>
           {labels.length ? (
-            <p className="mt-1 text-[10.5px] text-ink-faint">
+            <p className="mt-1 text-micro text-ink-faint">
               雨段 {labels.join("、")}
             </p>
           ) : null}
@@ -139,7 +139,7 @@ export default function WeatherStrip({ weather }: { weather: DayWeather }) {
   const hasDetail = Boolean(weather.tip || weather.backup || weather.estimated);
   return (
     <div className="mb-3 rounded-xl border border-line/70 bg-paper/70 px-3 py-2">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-ink-soft">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-micro text-ink-soft">
         <Icon name={weather.icon} size={14} className="text-jade" />
         <span className="font-medium text-ink">{weather.label}</span>
         <span className="tabular-nums">
@@ -159,7 +159,7 @@ export default function WeatherStrip({ weather }: { weather: DayWeather }) {
           </span>
         ) : null}
         {weather.sunrise && weather.sunset ? (
-          <span className="ml-auto inline-flex items-center gap-1 text-[10.5px] text-ink-faint">
+          <span className="ml-auto inline-flex items-center gap-1 text-micro text-ink-faint">
             <Icon name="sun" size={10} />
             日出 {weather.sunrise} · 日落 {weather.sunset}
           </span>
@@ -169,7 +169,7 @@ export default function WeatherStrip({ weather }: { weather: DayWeather }) {
         <WeatherChart hours={weather.hourly} windows={weather.rainWindows} />
       ) : null}
       {hasDetail ? (
-        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px] leading-relaxed">
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-micro leading-relaxed">
           {weather.tip ? (
             <span className="text-ink-soft">{weather.tip}</span>
           ) : null}

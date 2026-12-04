@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Activity,
   AlertTriangle,
   Baby,
   BedDouble,
@@ -28,7 +29,10 @@ import {
   Home,
   Info,
   Landmark,
+  LayoutGrid,
   Link2,
+  List,
+  ListChecks,
   Lock,
   LockOpen,
   MapPin,
@@ -38,6 +42,7 @@ import {
   RefreshCw,
   Route,
   Search,
+  Settings,
   Ship,
   Shuffle,
   SkipBack,
@@ -121,6 +126,11 @@ const ICONS: Record<string, LucideIcon> = {
   snow: CloudSnow,
   storm: CloudLightning,
   fog: CloudFog,
+  layout: LayoutGrid,
+  list: List,
+  checklist: ListChecks,
+  activity: Activity,
+  settings: Settings,
 };
 
 export function Icon({

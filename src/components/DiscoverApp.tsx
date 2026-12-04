@@ -429,7 +429,7 @@ export default function DiscoverApp() {
             {media && (isVideo ? <video key={media.url} src={media.url} autoPlay muted loop playsInline preload="auto" className="absolute inset-0 h-full w-full object-cover" onProgress={(event) => { const v = event.currentTarget; if (v.duration && v.buffered.length) setProgress(Math.min(100, v.buffered.end(v.buffered.length - 1) / v.duration * 100)); }} onCanPlayThrough={() => setProgress(100)} onError={() => setFailedIds((items) => [...items, current.id])} /> : <img src={media.url} alt={`${current.name}相关搜索素材`} className="absolute inset-0 h-full w-full object-cover" />)}
             <div className="absolute -right-16 top-[18%] h-[44vh] w-[44vh] rounded-full border border-white/15 bg-white/10 blur-[1px]" />
             <div className="absolute -left-[20%] top-[30%] h-[55vh] w-[55vh] rounded-full border border-white/15 bg-black/5" />
-            <div className="absolute -bottom-[14%] left-1/2 h-[48vh] w-[130vw] -translate-x-1/2 rotate-[-8deg] rounded-[50%] border-t border-white/20 bg-black/10 blur-[1px]" />
+            <div className="absolute -bottom-[14%] left-1/2 h-[48vh] w-[130vw] -translate-x-1/2 rotate-[-8deg] rounded-full border-t border-white/20 bg-black/10 blur-[1px]" />
             <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/5 to-black/75" />
             <div className="absolute inset-y-0 right-0 w-28 bg-gradient-to-l from-black/25 to-transparent" />
           </div>
@@ -438,13 +438,13 @@ export default function DiscoverApp() {
             <Link
               href="/"
               onPointerDown={(event) => event.stopPropagation()}
-              className="flex h-10 items-center gap-1.5 rounded-full bg-black/20 px-3 text-xs text-white/95 backdrop-blur-md transition hover:bg-black/35"
+              className="flex h-10 items-center gap-1.5 rounded-full bg-black/20 px-3 text-micro text-white/95 backdrop-blur-md transition hover:bg-black/35"
             >
               <ChevronLeft size={17} />
               <span>漫城</span>
             </Link>
             <div className="absolute left-1/2 flex -translate-x-1/2 flex-col items-center">
-              <span className="font-serif text-[17px] tracking-[0.14em]">为你推荐</span>
+              <span className="text-body-lg tracking-[0.14em]">为你推荐</span>
               <span className="mt-1 h-0.5 w-5 rounded-full bg-white/90" />
             </div>
             <button
@@ -452,7 +452,7 @@ export default function DiscoverApp() {
               aria-label="刷新景点"
               onPointerDown={(event) => event.stopPropagation()}
               onClick={refreshDeck}
-              className="flex h-10 items-center gap-2 rounded-full bg-black/20 px-3.5 text-xs text-white/95 backdrop-blur-md transition hover:bg-black/35"
+              className="flex h-10 items-center gap-2 rounded-full bg-black/20 px-3.5 text-micro text-white/95 backdrop-blur-md transition hover:bg-black/35"
             >
               <RefreshCw size={15} className={refreshing ? "animate-spin" : ""} />
               <span>换一批</span>
@@ -460,7 +460,7 @@ export default function DiscoverApp() {
           </div>
 
           <div className="absolute left-4 top-[calc(env(safe-area-inset-top)+76px)] z-10 flex flex-wrap items-center gap-2 sm:left-7">
-            <span className="flex items-center gap-1.5 rounded-full border border-white/20 bg-black/20 px-3 py-1.5 text-[10px] text-white/85 backdrop-blur-md">
+            <span className="flex items-center gap-1.5 rounded-full border border-white/20 bg-black/20 px-3 py-1.5 text-micro text-white/85 backdrop-blur-md">
               {current.type === "video" ? <Video size={12} /> : <ImageIcon size={12} />}
               {media ? `Pixabay ${isVideo ? "视频" : "图片"} · 搜索素材` : failedIds.includes(current.id) ? "加载失败" : result ? "暂无素材" : "正在加载"}
             </span>
@@ -474,7 +474,7 @@ export default function DiscoverApp() {
                 <ImageIcon size={29} strokeWidth={1.35} />
               )}
             </div>
-            <span className="text-[11px] tracking-[0.28em] text-white/80">
+            <span className="text-micro tracking-[0.28em] text-white/80">
               {current.motif}
             </span>
             <span className="mt-2 text-micro tracking-[0.18em] text-white/55">
@@ -495,8 +495,8 @@ export default function DiscoverApp() {
               <span className="grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-black/20 backdrop-blur-md transition hover:scale-105 hover:bg-black/35">
                 <Heart size={23} strokeWidth={2} />
               </span>
-              <span className="text-[10px] font-medium">Like</span>
-              <span className="text-[10px] text-white/75">{liked.length}</span>
+              <span className="text-micro font-medium">Like</span>
+              <span className="text-micro text-white/75">{liked.length}</span>
             </button>
             <button
               type="button"
@@ -509,8 +509,8 @@ export default function DiscoverApp() {
               <span className="grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-black/20 backdrop-blur-md transition hover:scale-105 hover:bg-black/35">
                 <X size={24} strokeWidth={2} />
               </span>
-              <span className="text-[10px] font-medium">Dislike</span>
-              <span className="text-[10px] text-white/75">{disliked.length}</span>
+              <span className="text-micro font-medium">Dislike</span>
+              <span className="text-micro text-white/75">{disliked.length}</span>
             </button>
             <button
               type="button"
@@ -522,7 +522,7 @@ export default function DiscoverApp() {
               <span className="grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-black/20 backdrop-blur-md transition hover:scale-105 hover:bg-black/35">
                 <Heart size={19} />
               </span>
-              <span className="text-[10px]">收藏夹</span>
+              <span className="text-micro">收藏夹</span>
             </button>
             <button
               type="button"
@@ -534,32 +534,32 @@ export default function DiscoverApp() {
               <span className="grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-black/20 backdrop-blur-md transition hover:scale-105 hover:bg-black/35">
                 <Compass size={19} />
               </span>
-              <span className="text-[10px]">跳过清单</span>
+              <span className="text-micro">跳过清单</span>
             </button>
           </aside>
 
           <div className="absolute bottom-0 left-0 right-[76px] z-10 px-5 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-28 text-white sm:left-4 sm:right-24 sm:px-6 sm:pb-8">
-            <p className="mb-2 flex items-center gap-1.5 text-xs text-white/85">
+            <p className="mb-2 flex items-center gap-1.5 text-micro text-white/85">
               <MapPin size={14} />
               {current.city}
               <span className="mx-0.5 text-white/50">·</span>
               <Sparkles size={12} />
               <span>{current.category}</span>
             </p>
-            <h1 className="max-w-[min(78vw,620px)] font-serif text-[30px] leading-tight tracking-wide drop-shadow sm:text-[38px]">
+            <h1 className="max-w-[min(78vw,620px)] font-serif text-display leading-tight tracking-wide drop-shadow">
               {current.name}
             </h1>
-            <p className="mt-2 max-w-[min(76vw,580px)] text-[13px] leading-6 text-white/90 drop-shadow sm:text-sm">
+            <p className="mt-2 max-w-[min(76vw,580px)] text-meta leading-6 text-white/90 drop-shadow sm:text-meta">
               {current.caption}
             </p>
-            {media && <div className="mt-2 max-w-[min(76vw,580px)] text-xs leading-relaxed text-white/85 drop-shadow">
+            {media && <div className="mt-2 max-w-[min(76vw,580px)] text-micro leading-relaxed text-white/85 drop-shadow">
               <a href={media.pageUrl} target="_blank" rel="noreferrer" onPointerDown={(event) => event.stopPropagation()} className="inline-block underline decoration-white/50 underline-offset-2">素材：{media.author} / Pixabay ↗</a>
               {isVideo && <div className="mt-1"><div>内容来自Pixabay，内容不一定准确，请仔细甄别</div>{media.isAiGenerated === true && <div>（！）内容疑似AI生成</div>}{media.isAiGenerated == null && <div>AI生成状态未知</div>}</div>}
             </div>}
-            <p className="mt-3 text-[10px] text-white/60">
+            <p className="mt-3 text-micro text-white/60">
               上滑看下一条，下滑回看历史
             </p>
-            <div className="mt-4 flex items-center gap-2 text-[10px] text-white/75">
+            <div className="mt-4 flex items-center gap-2 text-micro text-white/75">
               <span className="flex items-center gap-1">
                 <ArrowLeft size={12} /> 跳过
               </span>
@@ -579,22 +579,22 @@ export default function DiscoverApp() {
           </div>
 
           {drag.x > 45 ? (
-            <div className="pointer-events-none absolute left-6 top-1/2 z-20 -translate-y-1/2 rotate-[-10deg] rounded-lg border-2 border-white px-4 py-2 text-xl font-black uppercase tracking-widest text-white">
+            <div className="pointer-events-none absolute left-6 top-1/2 z-20 -translate-y-1/2 rotate-[-10deg] rounded-lg border-2 border-white px-4 py-2 text-h3 font-black uppercase tracking-widest text-white">
               Like
             </div>
           ) : null}
           {drag.x < -45 ? (
-            <div className="pointer-events-none absolute right-6 top-1/2 z-20 -translate-y-1/2 rotate-[10deg] rounded-lg border-2 border-white px-4 py-2 text-xl font-black uppercase tracking-widest text-white">
+            <div className="pointer-events-none absolute right-6 top-1/2 z-20 -translate-y-1/2 rotate-[10deg] rounded-lg border-2 border-white px-4 py-2 text-h3 font-black uppercase tracking-widest text-white">
               Nope
             </div>
           ) : null}
           {drag.y > 55 ? (
-            <div className="pointer-events-none absolute left-1/2 top-24 z-20 -translate-x-1/2 rounded-full bg-black/25 px-4 py-2 text-sm font-semibold text-white backdrop-blur">
+            <div className="pointer-events-none absolute left-1/2 top-24 z-20 -translate-x-1/2 rounded-full bg-black/25 px-4 py-2 text-meta font-semibold text-white backdrop-blur">
               {history.length ? "上一条" : "换一批"}
             </div>
           ) : null}
           {drag.y < -55 ? (
-            <div className="pointer-events-none absolute left-1/2 top-24 z-20 -translate-x-1/2 rounded-full bg-black/25 px-4 py-2 text-sm font-semibold text-white backdrop-blur">
+            <div className="pointer-events-none absolute left-1/2 top-24 z-20 -translate-x-1/2 rounded-full bg-black/25 px-4 py-2 text-meta font-semibold text-white backdrop-blur">
               下一条
             </div>
           ) : null}
@@ -644,7 +644,7 @@ export default function DiscoverApp() {
           ) : null}
         </article>
       ) : (
-        <div className="absolute inset-0 grid place-items-center bg-[#111713] text-sm text-white/70">
+        <div className="absolute inset-0 grid place-items-center bg-[#111713] text-meta text-white/70">
           正在准备下一批灵感…
         </div>
       )}
@@ -660,14 +660,14 @@ export default function DiscoverApp() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="pool-title"
-            className="max-h-[78dvh] w-full max-w-md overflow-hidden rounded-t-[24px] bg-[#fffdf8] text-[#243129] shadow-2xl sm:rounded-[24px]"
+            className="max-h-[78dvh] w-full max-w-md overflow-hidden rounded-t-3xl bg-[#fffdf8] text-[#243129] shadow-lift sm:rounded-3xl"
           >
             <header className="flex items-center justify-between border-b border-[#243129]/10 px-5 py-4">
               <div>
-                <p className="text-[10px] tracking-[0.18em] text-[#899084]">
+                <p className="text-micro tracking-[0.18em] text-[#899084]">
                   {poolOpen === "like" ? "SAVED INSPIRATION" : "SKIPPED PLACES"}
                 </p>
-                <h2 id="pool-title" className="mt-1 font-serif text-lg">
+                <h2 id="pool-title" className="mt-1 font-serif text-h3">
                   {poolOpen === "like" ? "Like 收藏" : "Dislike 跳过"}
                 </h2>
               </div>
@@ -695,8 +695,8 @@ export default function DiscoverApp() {
                         {place.type === "video" ? <Video size={17} /> : <ImageIcon size={17} />}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium">{place.name}</span>
-                        <span className="mt-1 block text-[11px] text-[#7b847a]">
+                        <span className="block truncate text-meta font-medium">{place.name}</span>
+                        <span className="mt-1 block text-micro text-[#7b847a]">
                           {place.city} · {place.category}
                         </span>
                       </span>
@@ -711,10 +711,10 @@ export default function DiscoverApp() {
                   <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[#f1efe8] text-[#8b9388]">
                     {poolOpen === "like" ? <Heart size={20} /> : <X size={20} />}
                   </span>
-                  <p className="mt-3 text-sm text-[#566257]">
+                  <p className="mt-3 text-meta text-[#566257]">
                     {poolOpen === "like" ? "还没有收藏的景点" : "还没有跳过的景点"}
                   </p>
-                  <p className="mt-1 text-xs text-[#92988f]">继续滑动，慢慢收集你的旅行灵感。</p>
+                  <p className="mt-1 text-micro text-[#92988f]">继续滑动，慢慢收集你的旅行灵感。</p>
                 </div>
               )}
             </div>

@@ -36,6 +36,37 @@ function duration(minutes: number): string {
   return m ? `${h} 小时 ${m} 分` : `${h} 小时`;
 }
 
+/**
+ * 出门时间的一句话解释，按 compose 传来的真实决定（seed.startReason）说话。
+ *
+ * 旧逻辑从 rhythm 标志反推，rhythm.early 把「上岛要赶早班船」也说成
+ * 「早市要赶早，去晚了摊位就收了」——解释和事实对不上。这里每个理由
+ * 都对应 compose.frameStartRaw 里真实存在的分支，没有理由就不解释。
+ */
+function startReasonLine(seed: DaySeed, day: DayPlan): string | null {
+  const start = minutesToTime(day.startMin);
+  switch (seed.startReason) {
+    case "gateway":
+      return `第一个点在岛上/景区门户，船班和入岛时间定死了 ${start} 出门，晚了当天就绕不成一圈。`;
+    case "market":
+      return `先去早市，摊位上午就收，${start} 出门是按摊主的节奏倒推的。`;
+    case "sunrise":
+      return `第一站是日出点位，${start} 出门是按日出时刻倒推的。`;
+    case "morningOnly":
+      return `第一个点只适合上午（过了中午就没了），${start} 出门别再晚。`;
+    case "morningWindow":
+      return `当天主景上午才进得去（开门/预约时段），${start} 出门正好接上。`;
+    case "longStay":
+      return `主景要逛大半天，${start} 出门才接得上傍晚的收尾，不会拖到天黑。`;
+    case "closing":
+      return `这一天按傍晚的收尾倒排，${start} 出门把白天的点和饭点都留出来了。`;
+    case "lateOnly":
+      return `这一天的点位都傍晚才进入状态，${start} 出门是排出来的，不是把上午丢了。`;
+    default:
+      return null;
+  }
+}
+
 export function explainDay({
   day,
   seed,
@@ -118,15 +149,18 @@ export function explainDay({
             ? `早上 ${start} 出门，比日出（${sunrise}）早 ${slack} 分钟，走到机位正好天亮。`
             : `早上 ${start} 出门，太阳（${sunrise}）已经出来了，到机位刚好赶上晨光。`,
     );
-  } else if (day.rhythm?.early) {
+  } else if (day.rhythm?.early && seed.startReason !== "gateway") {
     bullets.push(
       `早市、早场要赶早，${minutesToTime(day.startMin)} 就出门，去晚了摊位就收了。`,
     );
   } else {
+    // 优先用 compose 传来的真实决定；没有理由（老数据/固定日）才退回泛泛的时间轴。
+    const startLine = startReasonLine(seed, day);
     bullets.push(
-      `${minutesToTime(day.startMin)} 出发、${minutesToTime(
-        day.endMin,
-      )} 回酒店，路上共 ${duration(day.stats.travelMin)}，其余时间都留给了停留点。`,
+      startLine ??
+        `${minutesToTime(day.startMin)} 出发、${minutesToTime(
+          day.endMin,
+        )} 回酒店，路上共 ${duration(day.stats.travelMin)}，其余时间都留给了停留点。`,
     );
   }
 

@@ -13,6 +13,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // 开发模式的浮球（左下角那个圆点）会压住侧栏和底栏，看起来像自己画的按钮。
+  // 它不是产品的一部分，关掉；编译错误仍然会以浮层弹出来。
+  devIndicators: false,
   // 允许用独立目录做一次干净构建（NEXT_DIST_DIR=.next-build npm run build），
   // 这样验证构建时不必删掉正在用的 .next。默认仍是 .next。
   distDir: process.env.NEXT_DIST_DIR || ".next",
@@ -43,8 +46,10 @@ const nextConfig: NextConfig = {
       "default-src 'self'",
       "img-src 'self' data: blob: https:",
       "media-src 'self' https:",
-      "style-src 'self' 'unsafe-inline'",
-      "font-src 'self' data:",
+      // Google Fonts（Barlow 数字 / 站酷黄油体标题）：离线时 @import 拿不到，
+      // font-family 会自动退回系统字体，不需要为它放宽 script 或 connect。
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "font-src 'self' data: https://fonts.gstatic.com",
       "script-src 'self' 'unsafe-inline'" +
         (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""),
       "worker-src 'self' blob:",

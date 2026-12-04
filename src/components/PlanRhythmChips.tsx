@@ -31,7 +31,7 @@ export default function PlanRhythmChips({
       {active.map((chip) => (
         <span
           key={chip.key}
-          className="inline-flex items-center gap-1 rounded-full bg-paper/80 px-2 py-0.5 text-[10px] text-ink-soft"
+          className="inline-flex items-center gap-1 rounded-full bg-paper/80 px-2 py-0.5 text-micro text-ink-soft"
         >
           <Icon name={chip.icon} size={9} className="text-jade" />
           {chip.label}

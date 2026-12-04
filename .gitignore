@@ -4,6 +4,8 @@ out
 .env
 .env.local
 .env.*.local
+# 部署时由 .env.local 生成（含 AMAP_KEY），绝不进版本库
+.env.production
 .tmp
 *.log
 *.tsbuildinfo
@@ -36,3 +38,6 @@ data/warm/cache/route-miss/
 .backup-mancheng-*/
 .next-build/
 .npm-cache/
+# 本机运行时产物（路由/天气/上游健康探测）。代码里没有任何地方读它，
+# 只是某次运行被误提交进来的，运行时会自己重建。
+.tmp-cache/

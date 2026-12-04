@@ -1,4 +1,8 @@
 import { BUDGET_TIERS, PACES, STYLES } from "../constants";
+import {
+  experienceAllowedForCity,
+  styleAllowedForCity,
+} from "../city-options";
 import { TravelError } from "../errors";
 import { todayISOLocal } from "../geo";
 import type {
@@ -14,6 +18,8 @@ import type {
 } from "../types";
 import { EXPERIENCE_DEFS } from "./experience";
 import { sanitizeParams } from "./params";
+import { sanitizePrefs } from "./prefs";
+import { isVariantId } from "./variants";
 
 const CATEGORIES: Category[] = [
   "attraction",
@@ -207,7 +213,7 @@ export function sanitizeTripInput(raw: unknown): TripInput {
   const rawPace = typeof data.pace === "string" ? data.pace : "balanced";
   const pace = (PACES_IDS.has(rawPace) ? rawPace : "balanced") as PaceId;
   const rawStyles = Array.isArray(data.styles) ? data.styles : [];
-  const styles = Array.from(
+  let styles = Array.from(
     new Set(
       rawStyles.filter(
         (style): style is StyleId =>
@@ -215,9 +221,12 @@ export function sanitizeTripInput(raw: unknown): TripInput {
       ),
     ),
   ).slice(0, 3);
+  // 内陆城市不该收到「环海漫游」：设置页早已不展示，这里再兜一层，
+  // 聊天、分享链接、旧客户端都绕不过去。
+  styles = styles.filter((style) => styleAllowedForCity(city, style));
   if (!styles.length) styles.push("classic");
   const rawExperiences = Array.isArray(data.experiences) ? data.experiences : [];
-  const experiences = Array.from(
+  let experiences = Array.from(
     new Set(
       rawExperiences.filter(
         (id): id is ExperienceId =>
@@ -225,6 +234,10 @@ export function sanitizeTripInput(raw: unknown): TripInput {
       ),
     ),
   ).slice(0, 6);
+  // 同理：没有海就剔掉「海边」，没有海也没有湖就剔掉「坐船」。
+  experiences = experiences.filter((id) =>
+    experienceAllowedForCity(city, id),
+  );
   const rawTransport = typeof data.transport === "string" ? data.transport : "auto";
   const transport = (TRANSPORT_IDS.has(rawTransport) ? rawTransport : "auto") as TransportPref;
   const rawBudget = typeof data.budgetTier === "string" ? data.budgetTier : "comfort";
@@ -324,5 +337,9 @@ export function sanitizeTripInput(raw: unknown): TripInput {
     planParams: data.planParams !== undefined
       ? sanitizeParams(data.planParams, data.avoidSteep === true)
       : undefined,
+    // 连续偏好同理：非法值一律退回 0.5（中性），不传时对打分零影响。
+    prefs: data.prefs !== undefined ? sanitizePrefs(data.prefs) : undefined,
+    // 行程版本：经典 / 小众 / 轻松。非法值退回经典，旧请求不带这个字段也照常。
+    variant: isVariantId(data.variant) ? data.variant : undefined,
   };
 }

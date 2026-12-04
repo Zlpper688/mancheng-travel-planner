@@ -83,18 +83,28 @@ export function classifyPlace(
   return "other";
 }
 
-export function cleanNameForMatch(value: string): string {
-  return value
+/**
+ * 名字归一：去括号、去标点、去城市名前缀。
+ *
+ * 城市名原来写死成「厦门」——这是通用函数，别的城市过不来：
+ * 「西安大雁塔」和「大雁塔」永远对不上，实测西安 3 天把同一座塔排进了同一天。
+ * 现在城市名由调用方传入；不传就只做通用清理，不再偏袒任何一座城。
+ */
+export function cleanNameForMatch(value: string, city?: string): string {
+  let out = value
     .toLowerCase()
     .replace(/[（(【\[].*?[）)】\]]/g, "")
-    .replace(/(厦门市|厦门|景区|景点|旅游区|游客中心)/g, "")
+    .replace(/(景区|景点|旅游区|游客中心)/g, "")
     .replace(/[\s·\-—_,，。.:：;；'"“”‘’!！?？、/\\]/g, "")
     .trim();
+  const short = city?.trim().replace(/市$/, "");
+  if (short) out = out.split(short).join("").trim();
+  return out;
 }
 
-export function nameSimilarity(query: string, candidate: string): number {
-  const a = cleanNameForMatch(query);
-  const b = cleanNameForMatch(candidate);
+export function nameSimilarity(query: string, candidate: string, city?: string): number {
+  const a = cleanNameForMatch(query, city);
+  const b = cleanNameForMatch(candidate, city);
   if (!a || !b) return 0;
   if (a === b) return 1;
   if (b.includes(a) || a.includes(b)) {
@@ -135,7 +145,8 @@ export function dedupePlaces(places: Place[]): Place[] {
       const distance =
         Math.abs(existing.lat - place.lat) + Math.abs(existing.lng - place.lng);
       const sameName =
-        cleanNameForMatch(existing.name) === cleanNameForMatch(place.name);
+        cleanNameForMatch(existing.name, existing.city ?? place.city) ===
+        cleanNameForMatch(place.name, place.city ?? existing.city);
       // 同名景点在 2 km 内按同一个地方处理。
       // 原来这里只有 0.003（约 300 m），于是「厦门大学」和「厦门大学（思明校区）」
       // 会被当成两个点，排进同一次行程的两天里——跨天重复的根因之一。
@@ -199,6 +210,93 @@ export function isChainRestaurant(name: string): boolean {
   return /星巴克|瑞幸|麦当劳|肯德基|汉堡王|必胜客|赛百味|华莱士|蜜雪冰城|正新鸡排|绝味鸭脖|周黑鸭/.test(
     name,
   );
+}
+
+/**
+ * 自动选点的质量门槛。
+ *
+ * 开放数据的候选池里混着三类没有游玩价值的点（实测都在行程里出现过）：
+ *   1. 没翻译的名字 —— pingjiangroad、oceanarium，纯小写拉丁字母几乎必是碎片；
+ *   2. 墓葬碑刻类微景点 —— 段功墓、李元阳墓、张士诚纪功碑，本地人都不去；
+ *   3. 低热度的「XX遗址/旧址/故居/祠」—— 真有名的（武侯祠、金沙遗址）
+ *      评分/热度条件会把它们捞回来，只剩冷门碎片被挡住。
+ *
+ * 门槛只作用于自动选点：攻略固定点、用户锁定/勾选的点不走这条判断。
+ */
+const JUNK_NAME_RE =
+  /(墓|坟|殉难|烈士|惨案|陵园|公墓|骨灰|纪功碑|纪念碑|纪念塔|经幢|界碑|界桩|拴马桩|衣冠冢|灵塔|墓塔|舍利塔|砖楼|民居旧址)/;
+/**
+ * 「遗址 / 旧址 / 故居 / 祠堂」这一族：真名胜（金沙遗址、武侯祠、杜甫草堂）
+ * 靠名气条件放行，冷门碎片才拦。
+ *
+ * 2026-12-01 复诊实测漏网点：大理「阳苴咩城遗址」「三阳城遗址」「马龙遗址」
+ * 「杨杰故居」全部进了行程。查下来两个原因：
+ *   ① 只匹配**结尾**，带后缀的写法漏了；
+ *   ② 开放数据（OSM / Wikidata）的 popularity 一律是 5 分，靠「热度 < 4.15」
+ *      这道闸门什么也拦不住——热度在这一层是假信号。
+ * 所以改成「按标签认类型」：archaeological_site / ruins / memorial 这些标签
+ * 说明这就是一处遗迹或纪念碑，跟名气无关。
+ */
+const LOW_VALUE_NAME_RE = /(遗址|旧址|故居|祠|公馆|会馆|故居纪念馆)/;
+/** 遗迹/纪念物类标签：命中即视为微景点，除非在下面的名胜白名单里。 */
+const RELIC_TAG_RE =
+  /^(archaeological_site|ruins|memorial|monument|plaque|stone|boundary_stone|wayside_shrine|artwork|sculpture|city_gate)$/;
+/**
+ * 真名胜白名单：名字里带「遗址」但确实值得专程去的那几处。
+ * 这几位在开放数据里同样是 archaeological_site，一刀切会把它们误杀。
+ */
+const FAMOUS_RELIC_RE =
+  /(金沙遗址|三星堆|殷墟|良渚|半坡|周口店|元谋人|大明宫|未央宫|圆明园|海昏侯)/;
+const HERITAGE_FAME_FLOOR = 4.6;
+
+/** 「相机博物馆」「XX 美术馆」这类小众展馆：名不见经传的馆不值得占一个下午。 */
+const MICRO_MUSEUM_RE = /(博物馆|美术馆|展览馆|纪念馆|陈列馆)/;
+const MICRO_MUSEUM_FLOOR = 4.35;
+
+/**
+ * 开放数据把商家的经营描述直接写进 name：
+ * `Need Shop (jewelry, clothes and artwork)`、`Need Shop (bags)`。
+ * 它们照着 attraction 分类进来，评分还不低，于是被当成一个「景点」塞进行程。
+ * 判据收紧成「括号里带逗号的罗列 + 整串没有汉字」，避免误伤
+ * 「大理古城（南门，洋人街）」这种本地写法。
+ */
+const PROMO_NAME_RE = /[（(][^）)]*[,，][^）)]*[）)]/;
+const CJK_RE = /[\u4e00-\u9fa5]/;
+
+export function isJunkSightName(name: string): boolean {
+  const trimmed = name.trim();
+  // 大小写不敏感：实测青岛的开放数据里有「Oceanarium」这种首字母大写的漏网鱼。
+  if (/^[a-z0-9\s\-']+$/i.test(trimmed)) return true;
+  // 纯英文的「商家名 + 括号清单」，是 OSM 的店铺描述而不是景点。
+  if (!CJK_RE.test(trimmed) && PROMO_NAME_RE.test(trimmed)) return true;
+  return JUNK_NAME_RE.test(trimmed);
+}
+
+export function isLowValueSight(place: Place): boolean {
+  const popularity = place.popularity ?? 0;
+  const rating = place.rating ?? 0;
+  const tags = place.tags ?? [];
+  const famous = FAMOUS_RELIC_RE.test(place.name);
+  // 遗迹 / 纪念碑 / 雕塑这类标签：开放数据把它们和真景点混在一个池子里，
+  // 名字再好听也不是「来这座城市该去的地方」。
+  if (!famous && tags.some((tag) => RELIC_TAG_RE.test(tag))) return true;
+  // 遗址族按名字兜一层：没有真实口碑（评分）的，一律不进自动选点。
+  // 「热度够高就放行」优先于「没评分就拦」——武侯祠这种只有热度数据、
+  // 没有点评分的老牌名胜，不能因为评分字段是空的就被当成冷门旧居。
+  if (!famous && LOW_VALUE_NAME_RE.test(place.name)) {
+    if (popularity < HERITAGE_FAME_FLOOR && rating < 4.7) return true;
+  }
+  // 冷门小馆：地图上热度一般、口碑也没特别高的展馆，去一趟不如多走两条街。
+  if (MICRO_MUSEUM_RE.test(place.name)) {
+    if (popularity < MICRO_MUSEUM_FLOOR && rating < 4.6) return true;
+  }
+  return false;
+}
+
+/** 自动选点要不要排除这个点（带 must 标记的知识库必去点永远保留）。 */
+export function autoSightBlocked(place: Place): boolean {
+  if (place.tags?.includes("must")) return false;
+  return isJunkSightName(place.name) || isLowValueSight(place);
 }
 
 export function cityShortName(city: string): string {

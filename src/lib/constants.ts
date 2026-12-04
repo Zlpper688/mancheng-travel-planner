@@ -198,14 +198,17 @@ export const QUICK_CITIES: CityOption[] = [
   { name: "北京", lat: 39.904, lng: 116.407, address: "北京市" },
 ];
 
+// 按天线路色：像地铁线一样回答「这是哪一天」。
+// 全部校过白字对比度（4.9–5.9，≥4.5），换设计系统时一起换的，见视觉方案 §3.1。
 export const DAY_COLORS = [
-  "#C25A36",
-  "#2F6A52",
-  "#435E8C",
-  "#B68633",
-  "#7B4E6E",
-  "#2B7575",
-  "#7A5844",
+  "#C8431D",
+  "#0E7C87",
+  "#5B5BD6",
+  "#9A5F06",
+  "#B8325A",
+  "#2E7D4F",
+  "#3D63A8",
+  "#7B4FB0",
 ];
 
 export const CATEGORY_LABELS: Record<Category, string> = {
@@ -339,3 +342,17 @@ Day 3｜环岛路看海
 傍晚在黄厝海滩看日落，回住处。`;
 
 export const DEMO_CITY = "厦门";
+
+/**
+ * 预算各项的表示色。
+ *
+ * 只承担「这是哪一项」，不承担「好不好看」：住宿绿、餐饮赭、门票金、
+ * 交通蓝、零花紫。概览页的预算条与展开后的明细用同一份，免得两处颜色对不上。
+ */
+export const BUDGET_COLORS: Record<string, string> = {
+  hotel: "#2f6a52",
+  food: "#c15a36",
+  ticket: "#a97725",
+  transport: "#435e8c",
+  misc: "#7b4e6e",
+};

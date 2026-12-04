@@ -137,8 +137,20 @@ export function mulberry32(seed: number) {
   };
 }
 
-export function seededJitter(seed: number, key: string, spread = 1): number {
-  const random = mulberry32((seed ^ hashString(key)) >>> 0);
+/**
+ * 确定性平局裁决：同一个 key 永远得到同一个值，与任何种子无关。
+ *
+ * 用途：选点打分里给同分点位一个稳定的先后顺序。
+ * 之前这里用的是「种子 + id」的随机抖动——种子一换，0~0.56 的随机量
+ * 足以推翻分值差在 0.3 以内的点位，于是「换一版」等于抽奖：
+ * 实测厦门 3 天，同一个输入换种子会得到「07:30 出门」和「14:30 出门、没有午饭」
+ * 两种结果（算法方案 §1.1）。平局该由点位的稳定属性裁决，不该由运气裁决。
+ *
+ * 保留「抖动」而不是直接按 id 排序，是为了不让同片区同分的点永远按字典序扎堆；
+ * 换 key（如 `far-2-xxx`）即得到另一套顺序。
+ */
+export function stableJitter(key: string, spread = 1): number {
+  const random = mulberry32(hashString(key));
   return (random() * 2 - 1) * spread;
 }
 
